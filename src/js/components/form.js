@@ -22,7 +22,7 @@ export function field({ id, name, label, required = false, optionalHint = false,
   return `<div class="${cx('min-w-0', className)}" data-field="${escapeHtml(fieldName)}">
     ${
       label
-        ? `<label for="${escapeHtml(id)}" class="mb-1.5 block text-sm font-medium text-slate-700">${escapeHtml(label)}${
+        ? `<label for="${escapeHtml(id)}" id="${escapeHtml(id)}-label" class="mb-1.5 block text-sm font-medium text-slate-700">${escapeHtml(label)}${
             required ? '<span class="ml-0.5 text-red-500" aria-hidden="true">*</span>' : ''
           }${optionalHint ? '<span class="ml-1 font-normal text-slate-400">(opsional)</span>' : ''}</label>`
         : ''
@@ -79,26 +79,54 @@ export function searchInput({ id, value = '', placeholder = 'Cari…', ariaLabel
   });
 }
 
-/** options: [{ value, label, disabled? }] */
-export function select({ id, name, options = [], value = '', placeholder, error, required, disabled, attributes = {} } = {}) {
+let selectSeq = 0;
+
+/**
+ * Select dengan dropdown custom (D-052). options: [{ value, label, disabled? }]
+ * <select> asli tetap ada (tersembunyi) sebagai sumber nilai; `attributes` (data-*, aria-label)
+ * dipasang di <select> asli sehingga event change dan pembacaan .value tidak berubah.
+ * Perilaku buka/tutup ditangani components/custom-select.js.
+ */
+export function select({ id, name, options = [], value = '', placeholder, error, required, disabled, size = 'md', attributes = {} } = {}) {
+  const selectId = id || `select-auto-${++selectSeq}`;
   const opts = [
-    placeholder !== undefined ? `<option value="">${escapeHtml(placeholder)}</option>` : '',
-    ...options.map(
-      (o) => `<option${attrs({ value: o.value, selected: String(o.value) === String(value), disabled: o.disabled })}>${escapeHtml(o.label)}</option>`,
-    ),
-  ].join('');
-  return `<div class="relative">
+    placeholder !== undefined ? { value: '', label: placeholder } : null,
+    ...options,
+  ].filter(Boolean);
+  const selected = opts.find((o) => String(o.value) === String(value)) ?? opts[0];
+  const ariaLabel = attributes['aria-label'];
+  return `<div class="relative" data-custom-select>
     <select${attrs({
-      id,
+      id: selectId,
       name: name || id,
       required,
       disabled,
-      'aria-invalid': error ? 'true' : undefined,
-      'aria-describedby': describedBy(id, error),
-      class: controlClass(error, 'h-10 appearance-none pl-3 pr-9'),
+      tabindex: '-1',
+      'aria-hidden': 'true',
+      'data-native-select': '',
+      class: 'sr-only',
       ...attributes,
-    })}>${opts}</select>
-    <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-500">${icon('chevron-down', { size: 'sm' })}</span>
+    })}>${opts
+      .map((o) => `<option${attrs({ value: o.value, selected: o === selected, disabled: o.disabled })}>${escapeHtml(o.label)}</option>`)
+      .join('')}</select>
+    <button type="button" id="${escapeHtml(selectId)}-btn" data-select-trigger aria-haspopup="listbox" aria-expanded="false"${attrs({
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabel ? undefined : `${selectId}-label ${selectId}-btn`,
+      'aria-invalid': error ? 'true' : undefined,
+      'aria-describedby': describedBy(selectId, error),
+      disabled,
+    })} class="${cx(
+      // Tidak memakai CONTROL_BASE: <button> cocok dengan :read-only sehingga akan berlatar abu-abu.
+      'flex w-full items-center justify-between gap-2 rounded-lg border bg-white pr-2.5 pl-3 text-left text-sm transition-colors',
+      'hover:border-slate-300 focus:border-primary-400 focus:ring-2 focus:ring-primary-100 focus:outline-none',
+      'aria-expanded:border-primary-400 aria-expanded:ring-2 aria-expanded:ring-primary-100',
+      'disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500',
+      error ? 'border-red-400' : 'border-slate-200',
+      size === 'sm' ? 'h-9' : 'h-10',
+    )}">
+      <span data-select-label class="truncate ${selected?.value ? 'text-slate-800' : 'text-slate-500'}">${escapeHtml(selected?.label ?? '')}</span>
+      <span class="shrink-0 text-slate-500">${icon('chevron-down', { size: 'sm' })}</span>
+    </button>
   </div>`;
 }
 
@@ -182,7 +210,8 @@ export function setFieldError(form, fieldName, message) {
   if (!wrapper) return false;
   const errorEl = wrapper.querySelector(`[data-error-for="${CSS.escape(fieldName)}"]`);
   const hintEl = wrapper.querySelector('[data-hint-for]');
-  const control = wrapper.querySelector('input, select, textarea');
+  // Select custom: penanda error dipasang di tombol yang terlihat, bukan <select> tersembunyi.
+  const control = wrapper.querySelector('[data-select-trigger], input:not([type="hidden"]), textarea, select:not([data-native-select])');
   if (errorEl) {
     errorEl.textContent = message;
     errorEl.classList.toggle('hidden', !message);
@@ -215,7 +244,7 @@ export function applyFieldErrors(form, errors = []) {
   errors.forEach(({ field: name, message }) => {
     if (!setFieldError(form, name, message)) unmatched.push({ field: name, message });
   });
-  const first = form.querySelector('[aria-invalid="true"]');
+  const first = form.querySelector('[aria-invalid="true"]:not([data-native-select])');
   first?.focus();
   return unmatched;
 }

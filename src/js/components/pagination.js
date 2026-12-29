@@ -5,7 +5,7 @@
  * Nilai dari meta response: { page, page_size, total_items, total_pages }.
  */
 import { escapeHtml } from '../core/dom.js';
-import { icon } from '../core/icons.js';
+import { select } from './form.js';
 import { formatNumber, pageList } from '../core/utils.js';
 
 export const DEFAULT_PAGE_SIZES = [10, 25, 50];
@@ -39,16 +39,15 @@ export function pagination({ meta, pageSizes = DEFAULT_PAGE_SIZES } = {}) {
     .join('');
 
   return `<nav class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label="Pagination">
-    <label class="flex items-center gap-2 text-sm text-slate-600">
-      <span class="sr-only">Jumlah data per halaman</span>
-      <span class="relative">
-        <select data-action="page-size" class="h-9 appearance-none rounded-lg border border-slate-200 bg-white pr-8 pl-3 text-sm text-slate-700">
-          ${pageSizes.map((s) => `<option value="${s}"${s === pageSize ? ' selected' : ''}>${s}</option>`).join('')}
-        </select>
-        <span class="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-slate-500">${icon('chevron-down', { size: 14 })}</span>
-      </span>
+    <div class="flex items-center gap-2 text-sm text-slate-600">
+      <div class="w-20">${select({
+        size: 'sm',
+        value: pageSize,
+        options: pageSizes.map((s) => ({ value: s, label: String(s) })),
+        attributes: { 'data-action': 'page-size', 'aria-label': 'Jumlah data per halaman' },
+      })}</div>
       per halaman
-    </label>
+    </div>
     <div class="flex items-center gap-1.5">
       <button type="button" data-action="page" data-page="${page - 1}" class="${PAGE_BTN} border-slate-200 bg-white px-3 text-slate-700 hover:bg-slate-50"${prevDisabled ? ' disabled' : ''}>Sebelumnya</button>
       <div class="hidden items-center gap-1.5 sm:flex">${numbers}</div>

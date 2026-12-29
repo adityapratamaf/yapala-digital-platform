@@ -6,6 +6,7 @@
  */
 import { lockScroll, on, qsa, unlockScroll } from '../core/dom.js';
 import { updateCounter } from './form.js';
+import { closePanel, initCustomSelects } from './custom-select.js';
 
 const LG_QUERY = '(min-width: 1024px)';
 
@@ -74,6 +75,10 @@ export function closeAllFilterPanels() {
 }
 
 export function initUiBehaviors(root = document) {
+  // Dropdown select custom (D-052)
+  initCustomSelects(root);
+  on(root, 'click', '[data-dropdown-trigger]', () => closePanel());
+
   // Dropdown
   on(root, 'click', '[data-dropdown-trigger]', (_event, trigger) => {
     const menu = trigger.closest('[data-dropdown]')?.querySelector('[data-dropdown-menu]');
