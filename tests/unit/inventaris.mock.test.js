@@ -31,7 +31,8 @@ describe('equipment_variant.list (D-028, D-035)', () => {
     expect(res.meta.total_items).toBe(15);
     const web = res.data.find((r) => r.variant_code === 'WEB-0001');
     expect(web).toMatchObject({ id: 'VAR-0001', catalog_code: 'WEB', name: 'Webbing', tracking_type: 'NON_SERIALIZED', is_active: true });
-    expect(web.stock).toMatchObject({ AVAILABLE: 7, BORROWED: 0, total: 7 });
+    // D-056: 2 unit keluar lewat transaksi Peminjaman LN-2026-047 (simulasi D-057)
+    expect(web.stock).toMatchObject({ AVAILABLE: 5, BORROWED: 2, total: 7 });
   });
 
   it('stok di beberapa lokasi dijumlahkan (D-033)', async () => {
@@ -51,7 +52,7 @@ describe('equipment_variant.list (D-028, D-035)', () => {
 
   it('filter ketersediaan: hanya varian yang punya stok di kelompok tsb', async () => {
     const res = await req('equipment_variant.list', { filters: { availability: ['BORROWED'] } });
-    expect(res.data).toHaveLength(0);
+    expect(res.data.map((r) => r.variant_code)).toEqual(['CAR-0001', 'FIG-0002', 'TEN-0001', 'TRP-0001', 'WEB-0001']);
   });
 
   it('search mencakup merk dan kategori', async () => {
@@ -207,7 +208,7 @@ describe('stock_in (D-032, D-047)', () => {
     const v = (await req('equipment_variant.get', { id: 'VAR-0001' })).data;
     const res = await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', notes: 'Pembelian Des 2026', quantities: [{ location_id: 'LOC-002', quantity: 3 }] });
     expect(res.success).toBe(true);
-    expect(res.data.stock.AVAILABLE).toBe(10);
+    expect(res.data.stock.AVAILABLE).toBe(8); // 5 tersedia + 3 baru
     expect(res.data.locations).toHaveLength(2);
     const ledger = await req('stock_transaction.list', { filters: { variant_id: v.id } });
     expect(ledger.data[0]).toMatchObject({ type: 'STOCK_IN', notes: 'Pembelian Des 2026' });
@@ -235,5 +236,32 @@ describe('validation helper (dipakai UI)', () => {
   });
   it('validateStockInPayload tanggal wajib', () => {
     expect(validateStockInPayload({ notes: 'a', quantities: [{ location_id: 'L', quantity: 1 }] }, 'NON_SERIALIZED').map((e) => e.field)).toEqual(['date']);
+  });
+});
+
+describe('status ketersediaan mengikuti transaksi (D-056, simulasi D-057)', () => {
+  it('Peminjaman → BORROWED, Penggunaan → IN_USE', async () => {
+    const helm = (await req('equipment_variant.get', { id: 'VAR-0008' })).data;
+    expect(helm.stock).toMatchObject({ AVAILABLE: 3, IN_USE: 3, total: 6 });
+    expect(helm.units.filter((u) => u.availability === 'IN_USE').map((u) => u.inventory_code)).toEqual(['HEL-0001-01', 'HEL-0001-02', 'HEL-0001-03']);
+    const car = (await req('equipment_variant.get', { id: 'VAR-0004' })).data;
+    expect(car.units.find((u) => u.inventory_code === 'CAR-0001-01').availability).toBe('BORROWED');
+  });
+
+  it('sudah dikembalikan → AVAILABLE; rusak saat kembali → MAINTENANCE', async () => {
+    const web2 = (await req('equipment_variant.get', { id: 'VAR-0002' })).data;
+    expect(web2.stock).toMatchObject({ AVAILABLE: 3, BORROWED: 0 });
+    const hlp = (await req('equipment_variant.get', { id: 'VAR-0010' })).data;
+    expect(hlp.units.find((u) => u.inventory_code === 'HLP-0001-01').availability).toBe('MAINTENANCE');
+    expect(hlp.stock).toMatchObject({ AVAILABLE: 4, MAINTENANCE: 1 });
+  });
+
+  it('loan.list per varian menampilkan jumlah, unit, status, dan exception', async () => {
+    const res = await req('loan.list', { filters: { variant_id: 'VAR-0010' } });
+    expect(res.data).toHaveLength(1);
+    expect(res.data[0]).toMatchObject({ number: 'LN-2026-046', transaction_type: 'LOAN', is_returned: true, quantity: 1, inventory_codes: ['HLP-0001-01'] });
+    expect(res.data[0].return_exceptions[0]).toMatchObject({ to: 'MAINTENANCE' });
+    const web = await req('loan.list', { filters: { variant_id: 'VAR-0001' } });
+    expect(web.data.map((t) => [t.number, t.quantity, t.is_returned])).toEqual([['LN-2026-047', 2, false]]);
   });
 });

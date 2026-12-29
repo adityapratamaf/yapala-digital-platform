@@ -15,7 +15,7 @@ import { pageHeader } from '../../../components/page-header.js';
 import { emptyState, errorState, loadingState, notFoundState, skeletonRows } from '../../../components/states.js';
 import { toast } from '../../../components/toast.js';
 import { inventarisService } from '../../../services/logistik/inventaris.service.js';
-import { changeTimeline, headerCard, priceText, statusCard, stockLedger, stockTable } from './inventaris-parts.js';
+import { changeTimeline, headerCard, loanHistory, priceText, statusCard, stockLedger, stockTable } from './inventaris-parts.js';
 import { categoryBadge, infoList, stockDonut, TRACKING_LABEL, uomLabel } from './inventaris-ui.js';
 import { openStockInDialog } from './stock-in.dialog.js';
 
@@ -33,7 +33,6 @@ const TAB_KEYS = TABS.map((t) => t.key);
 
 /** Tab yang menunggu menu lain (D-041). */
 const PENDING_TABS = {
-  transaksi: { title: 'Belum ada riwayat transaksi', message: 'Riwayat peminjaman dan penggunaan akan tampil di sini setelah menu Transaksi tersedia.' },
   opname: { title: 'Belum ada riwayat stock opname', message: 'Riwayat penghitungan fisik akan tampil di sini setelah menu Stock Opname tersedia.' },
   perawatan: { title: 'Belum ada riwayat perawatan', message: 'Riwayat pemeriksaan dan perawatan akan tampil di sini setelah menu Perawatan tersedia.' },
 };
@@ -121,6 +120,7 @@ function createController(root, initialCtx) {
     detail = res.data;
     delete cache.ledger;
     delete cache.logs;
+    delete cache.loans;
     renderPage();
   }
 
@@ -160,6 +160,19 @@ function createController(root, initialCtx) {
       target.innerHTML = cache.ledger.success ? stockLedger(cache.ledger.data, detail) : errorState({ compact: true, message: cache.ledger.message, retryAction: 'retry-tab' });
       return;
     }
+    if (tab === 'transaksi') {
+      panel.innerHTML = card({
+        title: 'Riwayat Transaksi',
+        icon: 'arrow-left-right',
+        actions: '<span class="text-xs text-slate-500">Data contoh simulasi – menu Transaksi dibuat di Fase 4</span>',
+        body: `<div data-loans-slot>${skeletonRows({ rows: 2 })}</div>`,
+      });
+      if (!cache.loans) cache.loans = await inventarisService.loans(detail.id);
+      const target = el('[data-loans-slot]');
+      if (!target) return;
+      target.innerHTML = cache.loans.success ? loanHistory(cache.loans.data, detail) : errorState({ compact: true, message: cache.loans.message, retryAction: 'retry-tab' });
+      return;
+    }
     if (tab === 'perubahan') {
       panel.innerHTML = card({ title: 'Riwayat Perubahan', icon: 'history', body: `<div data-logs>${skeletonRows({ rows: 3 })}</div>`, actions: `<span class="text-xs text-slate-500">Dibuat ${formatDateTime(detail.created_at)} oleh ${escapeHtml(detail.created_by)}</span>` });
       if (!cache.logs) cache.logs = await inventarisService.changeLogs(detail.id);
@@ -195,6 +208,7 @@ function createController(root, initialCtx) {
         case 'retry-tab':
           delete cache.ledger;
           delete cache.logs;
+          delete cache.loans;
           renderTab();
           break;
         case 'stock-in': {

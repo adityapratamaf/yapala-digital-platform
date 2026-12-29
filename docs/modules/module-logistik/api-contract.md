@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.4 |
+| Versi | 0.5 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -451,7 +451,20 @@ Status   : Draft
 Status: belum didefinisikan (Fase 3).
 
 ## 5.3 Transaksi (Peminjaman, Penggunaan, dan Pengembalian)
-Status: belum didefinisikan (Fase 4). Menu dulu bernama Peminjaman (D-036).
+Status: belum didefinisikan secara final (Fase 4). Menu dulu bernama Peminjaman (D-036).
+
+### loan.list – SIMULASI (D-057)
+```text
+Tujuan   : Riwayat transaksi Peminjaman/Penggunaan per varian (tab Riwayat Transaksi di Detail Inventaris).
+Request  : { filters: { variant_id? } }
+Response : data = [{ id, number, transaction_type: "LOAN" | "USAGE", borrower_name, notes,
+                     loan_date, expected_return_date, returned_at | null, is_returned,
+                     quantity, inventory_codes: string[],
+                     return_exceptions: [{ inventory_code | null, quantity, to: "MAINTENANCE" | "QUARANTINE", note }] }]
+Rules    : D-056 – keluar: LOAN → BORROWED, USAGE → IN_USE; kembali → AVAILABLE; rusak → MAINTENANCE/QUARANTINE.
+Status   : Draft – SIMULASI. Struktur, field, status, dan format nomor (LN-YYYY-NNN dari mockup)
+           ditetapkan ulang di Fase 4 (OQ-LOG-004).
+```
 
 ## 5.4 Perawatan
 Status: belum didefinisikan (Fase 5).
@@ -500,3 +513,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.2 | 2026-12-29 | Standar soft delete (D-024), operasi aksi proses (D-025), optimistic locking `updated_at` (D-026), submit ganda, dan OQ-002 upload file. |
 | 0.3 | 2026-12-29 | Operasi pertama `current_user.get` (Draft, Fase 1) dan catatan operasi khusus development (§5.8). |
 | 0.4 | 2026-12-30 | Operasi Inventaris §5.1 (list, summary, export, get, equipment.list, create, update, activate/deactivate, stock_in, stock_transaction.list, change_log.list) dan master data §5.7 (Draft, Fase 2). |
+| 0.5 | 2026-12-30 | Operasi simulasi `loan.list` (§5.3) untuk D-056/D-057. |

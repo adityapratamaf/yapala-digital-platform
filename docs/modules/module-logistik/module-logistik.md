@@ -215,7 +215,8 @@ Ketentuan Fase 2:
 - Aksi **Tambah Stok/Unit** (D-032) mencatat transaksi penerimaan dengan tanggal dan **keterangan teks wajib** (D-047).
 - Tab riwayat (D-041):
   - **Riwayat Perubahan** (data master) dan **riwayat stok** (Stok Awal, Tambah Stok) sudah berfungsi.
-  - Tab Transaksi, Stock Opname, dan Perawatan menampilkan empty state sampai menu terkait selesai.
+  - Tab **Riwayat Transaksi** menampilkan data contoh simulasi (D-057) sampai menu Transaksi selesai di Fase 4.
+  - Tab Stock Opname dan Perawatan menampilkan empty state sampai menu terkait selesai.
 - Tombol **Ubah Lokasi** tidak tersedia; alur mutasi lokasi masih OPEN QUESTION (OQ-LOG-003).
 - Foto dan lampiran hanya **di-preview di UI** dan belum dikirim lewat service (D-045, OQ-002).
 - Tombol **Duplikasi** membuka form Tambah berisi data equipment dan atribut varian yang sama. Kode, stok, unit, dan riwayat tidak ikut disalin (D-044).
@@ -238,6 +239,7 @@ Kelompok ketersediaan stok/unit (D-034):
 | Karantina | `QUARANTINE` | Tidak layak pakai (disposition `UNFIT_QUARANTINE`) |
 
 - Hanya stok/unit **Tersedia** yang dapat dipakai untuk transaksi baru.
+- Perpindahan kelompok mengikuti transaksi (D-056): keluar lewat Peminjaman → Peminjaman, lewat Penggunaan → Penggunaan; setelah pengembalian → Tersedia; rusak saat kembali → Perawatan/Karantina; hilang → keluar dari stok lewat pencatatan resmi.
 - "Nonaktif" bukan kelompok stok, melainkan status master varian.
 - Kondisi unit (*condition*) belum ditampilkan; daftar nilainya diputuskan di Fase 5 (OQ-LOG-002).
 
@@ -796,3 +798,5 @@ Status per menu: untuk **Inventaris** (Daftar & Detail), Export, Duplikasi, aksi
 |---|---|---|
 | D-048 | Submenu **"Peralatan" diganti nama menjadi "Inventaris"**, dan seluruh istilah "peralatan" di aplikasi diganti "inventaris" (termasuk teks menu lain, mis. "Katalog Inventaris", "Perawatan Inventaris"). | Route `/logistik/peralatan` → `/logistik/inventaris`; folder/file `modules/logistik/peralatan/*` → `modules/logistik/inventaris/*`; `peralatan.service`, `.validation`, `.mock`, `.data` → `inventaris.*`; nav key `logistik.inventaris`; nama file export `inventaris-YYYY-MM-DD.csv`; folder mockup `ui/module-logistik/inventaris/`; dokumen diperbarui. Nama operasi API (`equipment_variant.*`, `equipment.*`) dan nama tabel/kolom berbahasa Inggris **tidak berubah**. Tidak diubah: `docs/prompts/` (prompt asli pengguna) dan `docs/modules/module-user-roles-rbac/` (diabaikan atas permintaan pengguna). |
 | D-055 | Label kelompok ketersediaan **"Dipinjam" diganti "Peminjaman"**. Kelompok menjadi: Tersedia / Penggunaan / Peminjaman / Perawatan / Karantina. Nilai teknis tetap `BORROWED`. Mengganti label pada D-034 dan D-046. | Filter Ketersediaan, ringkasan Status & Stok, donut, badge unit, kartu statistik, kolom export CSV (§3.2, §3.5). |
+| D-056 | **Status ketersediaan Inventaris mengikuti transaksi.** Barang keluar lewat transaksi **Peminjaman** → kelompok **Peminjaman** (`BORROWED`); lewat **Penggunaan** → **Penggunaan** (`IN_USE`). Setelah **pengembalian** (dari Peminjaman maupun Penggunaan) → kembali **Tersedia**. Barang yang **rusak** saat dikembalikan → **Perawatan** atau **Karantina** (dipilih saat pengembalian), tidak langsung Tersedia. Barang **hilang** → keluar dari stok melalui pencatatan kehilangan resmi. | §3.5, §4, §4.4. Detail form pengembalian dan pencatatan kehilangan dirancang di Fase 4. |
+| D-057 | **Simulasi transaksi sekarang**: mock data berisi 4 contoh transaksi dari mockup Peminjaman (`LN-2026-042` s.d. `LN-2026-047`; 3 berjalan, 1 sudah kembali dengan 1 unit rusak → Perawatan) sehingga status Inventaris dan tab **Riwayat Transaksi** di Detail sudah terisi. Struktur data minimal dan **bukan final**; format nomor `LN-YYYY-NNN` mengikuti mockup dan masih OPEN QUESTION. Mengganti sebagian D-041 untuk tab Riwayat Transaksi. | `src/js/mocks/logistik/transaksi.data.js`, operasi `loan.list` (api-contract §5.3, Draft). |
