@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApiClient } from '../../src/js/core/api-client.js';
 import { createMockAdapter } from '../../src/js/mocks/mock-adapter.js';
-import { createPeralatanStore } from '../../src/js/mocks/logistik/peralatan.mock.js';
-import { validateCreatePayload, validateStockInPayload } from '../../src/js/services/logistik/peralatan.validation.js';
+import { createInventarisStore } from '../../src/js/mocks/logistik/inventaris.mock.js';
+import { validateCreatePayload, validateStockInPayload } from '../../src/js/services/logistik/inventaris.validation.js';
 
 const user = { name: 'Penguji' };
 let api;
 
 beforeEach(() => {
-  const store = createPeralatanStore();
+  const store = createInventarisStore();
   api = createApiClient(createMockAdapter({ handlers: store.handlers, latency: { min: 0, max: 0 }, context: { user } }));
 });
 

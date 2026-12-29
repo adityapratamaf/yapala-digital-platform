@@ -30,7 +30,7 @@ export function stringifyQuery(query = {}) {
   return str ? `?${str}` : '';
 }
 
-/** "#/logistik/peralatan/detail?id=EQP-001" → { path, query } */
+/** "#/logistik/inventaris/detail?id=EQP-001" → { path, query } */
 export function parseHash(hash = '') {
   const raw = hash.replace(/^#/, '');
   const [pathPart, ...rest] = raw.split('?');

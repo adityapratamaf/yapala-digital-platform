@@ -1,5 +1,5 @@
 /**
- * Mock service Peralatan + master data (api-contract.md §5.1, §5.7).
+ * Mock service Inventaris + master data (api-contract.md §5.1, §5.7).
  * Mensimulasikan perilaku backend: validasi ulang, keunikan kode, optimistic locking
  * (updated_at, D-026), ledger stok (D-032), dan riwayat perubahan (D-041).
  * Data disimpan di memory; BUKAN persistence.
@@ -9,8 +9,8 @@ import {
   validateCreatePayload,
   validateStockInPayload,
   validateUpdatePayload,
-} from '../../services/logistik/peralatan.validation.js';
-import * as seed from './peralatan.data.js';
+} from '../../services/logistik/inventaris.validation.js';
+import * as seed from './inventaris.data.js';
 
 export const AVAILABILITY = ['AVAILABLE', 'IN_USE', 'BORROWED', 'MAINTENANCE', 'QUARANTINE'];
 const SORTABLE = ['variant_code', 'name', 'category', 'stock_available', 'stock_total'];
@@ -46,7 +46,7 @@ function toBoolArray(value) {
 
 /* ---------- store ---------- */
 
-export function createPeralatanStore() {
+export function createInventarisStore() {
   const db = {
     categories: structuredClone(seed.categories),
     brands: structuredClone(seed.brands),
@@ -135,7 +135,7 @@ export function createPeralatanStore() {
     const variant = { ...rest, photos: [], updated_at: sv.created_at, created_by: seed.SEED_USER, updated_by: seed.SEED_USER };
     db.variants.push(variant);
     db.seq.variant = Math.max(db.seq.variant, Number(sv.id.split('-').pop()));
-    log(variant.id, 'CREATE', 'Data peralatan dibuat pertama kali', sv.created_at, seed.SEED_USER);
+    log(variant.id, 'CREATE', 'Data inventaris dibuat pertama kali', sv.created_at, seed.SEED_USER);
     receiveStock(variant, { type: 'INITIAL_STOCK', date: sv.created_at.slice(0, 10), notes: 'Stok awal', quantities: stock, units }, sv.created_at, seed.SEED_USER);
   });
   seed.extraChangeLogs.forEach((c) => {
@@ -298,7 +298,7 @@ export function createPeralatanStore() {
   }
 
   function checkVersion(variant, updatedAt) {
-    if (!variant) return fail(ERROR_CODES.NOT_FOUND, 'Data peralatan tidak ditemukan.');
+    if (!variant) return fail(ERROR_CODES.NOT_FOUND, 'Data inventaris tidak ditemukan.');
     if (variant.updated_at !== updatedAt) {
       return fail(ERROR_CODES.CONFLICT, `Data ${variant.variant_code} sudah diubah oleh pengguna lain. Muat ulang data lalu coba lagi.`);
     }
@@ -370,18 +370,18 @@ export function createPeralatanStore() {
 
     'equipment_variant.get': ({ id } = {}) => {
       const variant = typeof id === 'string' ? find(db.variants, id) : null;
-      return variant ? ok(detail(variant)) : fail(ERROR_CODES.NOT_FOUND, 'Data peralatan tidak ditemukan.');
+      return variant ? ok(detail(variant)) : fail(ERROR_CODES.NOT_FOUND, 'Data inventaris tidak ditemukan.');
     },
 
     'equipment.create': (payload = {}, { user } = {}) => {
       const existing = payload.equipment_id ? find(db.equipment, payload.equipment_id) : null;
-      if (payload.equipment_id && !existing) return fail(ERROR_CODES.VALIDATION_ERROR, 'Data tidak valid.', [{ field: 'equipment_id', message: 'Peralatan tidak ditemukan.' }]);
+      if (payload.equipment_id && !existing) return fail(ERROR_CODES.VALIDATION_ERROR, 'Data tidak valid.', [{ field: 'equipment_id', message: 'Inventaris tidak ditemukan.' }]);
       const trackingType = existing?.tracking_type ?? payload.equipment?.tracking_type;
       const errors = validateCreatePayload(payload, { trackingType });
       if (!existing && payload.equipment) {
         checkMasterRefs(errors, payload.equipment);
         if (payload.equipment.catalog_code && db.equipment.some((e) => e.catalog_code === payload.equipment.catalog_code)) {
-          errors.push({ field: 'equipment.catalog_code', message: 'Kode katalog sudah dipakai. Pilih "Tambah varian ke peralatan yang ada" atau gunakan kode lain.' });
+          errors.push({ field: 'equipment.catalog_code', message: 'Kode katalog sudah dipakai. Pilih "Tambah varian ke inventaris yang ada" atau gunakan kode lain.' });
         }
       }
       (payload.variants ?? []).forEach((v, i) => {
@@ -432,11 +432,11 @@ export function createPeralatanStore() {
           updated_by: by,
         };
         db.variants.push(variant);
-        log(variant.id, 'CREATE', 'Data peralatan dibuat pertama kali', at, by);
+        log(variant.id, 'CREATE', 'Data inventaris dibuat pertama kali', at, by);
         receiveStock(variant, { type: 'INITIAL_STOCK', date: at.slice(0, 10), notes: 'Stok awal', quantities: v.initial_stock ?? [], units: v.units ?? [] }, at, by);
         return row(variant);
       });
-      return ok({ equipment_id: equipment.id, variants: created }, `${created.length} varian peralatan berhasil ditambahkan.`);
+      return ok({ equipment_id: equipment.id, variants: created }, `${created.length} varian inventaris berhasil ditambahkan.`);
     },
 
     'equipment_variant.update': (payload = {}, { user } = {}) => {
@@ -481,7 +481,7 @@ export function createPeralatanStore() {
         // Field equipment berlaku untuk seluruh varian (D-040) → versi varian lain ikut berubah.
         db.variants.filter((v) => v.equipment_id === e.id && v.id !== variant.id).forEach((v) => {
           v.updated_at = at;
-          log(v.id, 'UPDATE', `Perubahan data peralatan melalui ${variant.variant_code}: ${changed.join(', ')}`, at, by);
+          log(v.id, 'UPDATE', `Perubahan data inventaris melalui ${variant.variant_code}: ${changed.join(', ')}`, at, by);
         });
       }
       log(variant.id, 'UPDATE', `Perubahan: ${changed.join(', ')}`, at, by);
@@ -530,7 +530,7 @@ export function createPeralatanStore() {
   /** Nonaktifkan/aktifkan satu atau banyak varian (D-037, D-044). Semua-atau-tidak sama sekali. */
   function setActive({ items = [] } = {}, isActive, { user } = {}) {
     if (!Array.isArray(items) || items.length === 0) {
-      return fail(ERROR_CODES.VALIDATION_ERROR, 'Data tidak valid.', [{ field: 'items', message: 'Pilih minimal satu peralatan.' }]);
+      return fail(ERROR_CODES.VALIDATION_ERROR, 'Data tidak valid.', [{ field: 'items', message: 'Pilih minimal satu inventaris.' }]);
     }
     for (const item of items) {
       const err = checkVersion(find(db.variants, item.id), item.updated_at);
@@ -551,7 +551,7 @@ export function createPeralatanStore() {
     const verb = isActive ? 'diaktifkan' : 'dinonaktifkan';
     return ok(
       { items: items.map((i) => ({ id: i.id, is_active: isActive, updated_at: find(db.variants, i.id).updated_at })) },
-      changed.length ? `${changed.length} peralatan berhasil ${verb}.` : `Peralatan sudah ${verb}.`,
+      changed.length ? `${changed.length} inventaris berhasil ${verb}.` : `Inventaris sudah ${verb}.`,
     );
   }
 

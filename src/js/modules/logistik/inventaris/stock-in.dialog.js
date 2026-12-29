@@ -13,10 +13,10 @@ import { applyFieldErrors, dateInput, field, select, textarea, textInput } from 
 import { openModal } from '../../../components/overlay.js';
 import { toast } from '../../../components/toast.js';
 import { masterDataService } from '../../../services/logistik/master-data.service.js';
-import { peralatanService } from '../../../services/logistik/peralatan.service.js';
-import { validateStockInPayload, NOTES_MAX } from '../../../services/logistik/peralatan.validation.js';
-import { parseMoney, parseInteger } from './peralatan-form-utils.js';
-import { uomLabel } from './peralatan-ui.js';
+import { inventarisService } from '../../../services/logistik/inventaris.service.js';
+import { validateStockInPayload, NOTES_MAX } from '../../../services/logistik/inventaris.validation.js';
+import { parseMoney, parseInteger } from './inventaris-form-utils.js';
+import { uomLabel } from './inventaris-ui.js';
 
 export async function openStockInDialog(variant) {
   const locRes = await masterDataService.locations();
@@ -118,7 +118,7 @@ export async function openStockInDialog(variant) {
           return;
         }
         setButtonLoading(btn, true, 'Menyimpan…');
-        const res = await peralatanService.stockIn(payload);
+        const res = await inventarisService.stockIn(payload);
         setButtonLoading(btn, false);
         if (res.success) {
           toast.success(res.message, 'Stok ditambahkan');

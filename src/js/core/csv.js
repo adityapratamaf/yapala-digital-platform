@@ -34,7 +34,7 @@ export function downloadText(filename, text, mime = 'text/csv;charset=utf-8') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Nama file dengan tanggal: peralatan-2026-12-29.csv */
+/** Nama file dengan tanggal: inventaris-2026-12-29.csv */
 export function datedFilename(prefix, date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');

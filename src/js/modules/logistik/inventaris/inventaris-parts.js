@@ -1,5 +1,5 @@
 /**
- * Bagian tampilan yang dipakai bersama oleh Detail dan Edit Peralatan
+ * Bagian tampilan yang dipakai bersama oleh Detail dan Edit Inventaris
  * (mockup: YAPALA Webbing Equipment Dashboard.png, YAPALA Equipment Edit Dashboard.png).
  */
 import { escapeHtml } from '../../../core/dom.js';
@@ -18,7 +18,7 @@ import {
   thumb,
   trackingBadge,
   uomLabel,
-} from './peralatan-ui.js';
+} from './inventaris-ui.js';
 
 function attrTile(iconName, label, value) {
   return `<div class="flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2.5">

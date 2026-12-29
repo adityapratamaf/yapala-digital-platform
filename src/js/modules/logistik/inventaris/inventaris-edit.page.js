@@ -1,11 +1,11 @@
 /**
- * Edit Peralatan per varian (module-logistik.md §3.3).
+ * Edit Inventaris per varian (module-logistik.md §3.3).
  * - Field equipment boleh diubah dengan peringatan "berlaku untuk n varian" (D-040).
  * - Kode katalog, kode varian, dan tipe tracking terkunci (D-030, D-038, D-040).
  * - Stok read-only (D-032). Tidak ada Hapus; yang ada Nonaktifkan/Aktifkan (D-037).
  * - Optimistic locking dengan updated_at (D-026).
- * Route: #/logistik/peralatan/edit?id=VAR-0001
- * Referensi UI: ui/module-logistik/peralatan/YAPALA Equipment Edit Dashboard.png
+ * Route: #/logistik/inventaris/edit?id=VAR-0001
+ * Referensi UI: ui/module-logistik/inventaris/YAPALA Equipment Edit Dashboard.png
  */
 import { escapeHtml, on, qs, qsa } from '../../../core/dom.js';
 import { icon } from '../../../core/icons.js';
@@ -20,13 +20,13 @@ import { mountPhotoInput, photoInput } from '../../../components/photo-input.js'
 import { errorState, loadingState, notFoundState } from '../../../components/states.js';
 import { toast } from '../../../components/toast.js';
 import { masterDataService } from '../../../services/logistik/master-data.service.js';
-import { peralatanService } from '../../../services/logistik/peralatan.service.js';
-import { DESCRIPTION_MAX, validateUpdatePayload } from '../../../services/logistik/peralatan.validation.js';
-import { parseMoney, textOrNull } from './peralatan-form-utils.js';
-import { changeTimeline, headerCard, statusCard, stockTable } from './peralatan-parts.js';
-import { TRACKING_DESC } from './peralatan-ui.js';
+import { inventarisService } from '../../../services/logistik/inventaris.service.js';
+import { DESCRIPTION_MAX, validateUpdatePayload } from '../../../services/logistik/inventaris.validation.js';
+import { parseMoney, textOrNull } from './inventaris-form-utils.js';
+import { changeTimeline, headerCard, statusCard, stockTable } from './inventaris-parts.js';
+import { TRACKING_DESC } from './inventaris-ui.js';
 
-const BASE = '/logistik/peralatan';
+const BASE = '/logistik/inventaris';
 const TABS = [
   { key: 'info', label: 'Informasi & Varian', icon: 'info' },
   { key: 'stok', label: 'Stok & Lokasi', icon: 'layers' },
@@ -47,7 +47,7 @@ function formHtml(d, m) {
     icon: 'info',
     body: `${shared}<div class="grid gap-4 md:grid-cols-2">
       ${field({ id: 'pe-category', name: 'equipment.category_id', label: 'Kategori', required: true, control: select({ id: 'pe-category', options: opts(m.categories), value: e.category?.id, attributes: { 'data-input': '' } }) })}
-      ${field({ id: 'pe-name', name: 'equipment.name', label: 'Nama Peralatan', required: true, control: textInput({ id: 'pe-name', value: e.name, attributes: { 'data-input': '' } }) })}
+      ${field({ id: 'pe-name', name: 'equipment.name', label: 'Nama Inventaris', required: true, control: textInput({ id: 'pe-name', value: e.name, attributes: { 'data-input': '' } }) })}
       ${field({ id: 'pe-catalog', name: 'catalog_code', label: 'Kode Katalog', hint: 'Terkunci setelah dibuat.', control: textInput({ id: 'pe-catalog', value: e.catalog_code, readOnly: true, trailing: icon('lock', { size: 'sm' }) }) })}
       ${field({ id: 'pe-variant-code', name: 'variant_code', label: 'Kode Varian', hint: 'Dibuat otomatis oleh sistem.', control: textInput({ id: 'pe-variant-code', value: d.variant_code, readOnly: true, trailing: icon('lock', { size: 'sm' }) }) })}
       ${field({ id: 'pe-desc', name: 'equipment.description', label: 'Deskripsi', className: 'md:col-span-2', maxLength: DESCRIPTION_MAX, value: e.description ?? '', control: textarea({ id: 'pe-desc', value: e.description ?? '', rows: 2, maxLength: DESCRIPTION_MAX, attributes: { 'data-input': '' } }) })}
@@ -60,7 +60,7 @@ function formHtml(d, m) {
       ${radioCard({ name: 'tracking_type_locked', value: 'SERIALIZED', title: 'Serialized (Per Unit)', description: TRACKING_DESC.SERIALIZED, icon: 'barcode', checked: d.tracking_type === 'SERIALIZED', disabled: true })}
       ${radioCard({ name: 'tracking_type_locked', value: 'NON_SERIALIZED', title: 'Non-Serialized (Stok)', description: TRACKING_DESC.NON_SERIALIZED, icon: 'layers', checked: d.tracking_type === 'NON_SERIALIZED', disabled: true })}
     </div>
-    <p class="mt-2 flex items-center gap-1.5 text-xs text-slate-500">${icon('lock', { size: 14 })}Tipe tracking tidak dapat diubah setelah peralatan dibuat.</p>`,
+    <p class="mt-2 flex items-center gap-1.5 text-xs text-slate-500">${icon('lock', { size: 14 })}Tipe tracking tidak dapat diubah setelah inventaris dibuat.</p>`,
   })}
   ${card({
     title: 'Informasi Varian & Spesifikasi',
@@ -106,16 +106,16 @@ function createController(root, ctx) {
   let snapshot = '';
   const el = (s) => qs(s, root);
 
-  const header = () => pageHeader({ title: 'Edit Peralatan', subtitle: 'Perbarui informasi peralatan dan varian. Stok berubah hanya melalui transaksi tercatat.', backHref: d ? `#${BASE}/detail?id=${encodeURIComponent(d.id)}` : `#${BASE}` });
+  const header = () => pageHeader({ title: 'Edit Inventaris', subtitle: 'Perbarui informasi inventaris dan varian. Stok berubah hanya melalui transaksi tercatat.', backHref: d ? `#${BASE}/detail?id=${encodeURIComponent(d.id)}` : `#${BASE}` });
 
   async function load() {
     const id = ctx.query.id;
     if (typeof id !== 'string' || !id.trim()) {
-      renderNotFound('ID peralatan tidak ada pada alamat halaman.');
+      renderNotFound('ID inventaris tidak ada pada alamat halaman.');
       return;
     }
-    root.innerHTML = loadingState({ label: 'Memuat data peralatan…' });
-    const [res, master, logs] = await Promise.all([peralatanService.get(id), masterDataService.all(), peralatanService.changeLogs(id)]);
+    root.innerHTML = loadingState({ label: 'Memuat data inventaris…' });
+    const [res, master, logs] = await Promise.all([inventarisService.get(id), masterDataService.all(), inventarisService.changeLogs(id)]);
     if (!res.success) {
       if (res.code === 'NOT_FOUND') renderNotFound();
       else root.innerHTML = `${header()}<div class="${CARD_CLASS}">${errorState({ message: res.message, retryAction: 'retry' })}</div>`;
@@ -131,10 +131,10 @@ function createController(root, ctx) {
   }
 
   function renderNotFound(message) {
-    root.innerHTML = `${pageHeader({ title: 'Edit Peralatan', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${notFoundState({
-      title: 'Peralatan tidak ditemukan',
-      message: message || 'Data peralatan dengan ID tersebut tidak ada.',
-      action: button({ label: 'Kembali ke Daftar Peralatan', icon: 'arrow-left', variant: 'primary', href: `#${BASE}` }),
+    root.innerHTML = `${pageHeader({ title: 'Edit Inventaris', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${notFoundState({
+      title: 'Inventaris tidak ditemukan',
+      message: message || 'Data inventaris dengan ID tersebut tidak ada.',
+      action: button({ label: 'Kembali ke Daftar Inventaris', icon: 'arrow-left', variant: 'primary', href: `#${BASE}` }),
     })}</div>`;
   }
 
@@ -148,7 +148,7 @@ function createController(root, ctx) {
           <form data-edit-form novalidate class="space-y-4">
             <div data-panel="info" class="space-y-4">${formHtml(d, m)}</div>
             <div data-panel="stok" class="hidden">${card({ title: d.tracking_type === 'SERIALIZED' ? 'Daftar Unit' : 'Stok per Lokasi', icon: 'map-pin', padded: false, body: `<div class="flex items-start gap-2 bg-sky-50 px-4 py-3 text-sm text-sky-800">${icon('info', { size: 'sm', className: 'mt-0.5' })}<span>Stok tidak dapat diubah di sini. Gunakan <b>Tambah Stok/Unit</b> di halaman detail, atau transaksi/stock opname.</span></div>${stockTable(d)}` })}</div>
-            <div data-panel="foto" class="hidden">${card({ title: 'Foto Peralatan', icon: 'image', body: photoInput({ id: 'pe-photos' }) })}</div>
+            <div data-panel="foto" class="hidden">${card({ title: 'Foto Inventaris', icon: 'image', body: photoInput({ id: 'pe-photos' }) })}</div>
           </form>
         </div>
         <div class="space-y-4">${sideHtml(d, logs)}</div>
@@ -213,7 +213,7 @@ function createController(root, ctx) {
       return;
     }
     setButtonLoading(btn, true, 'Menyimpan…');
-    const res = await peralatanService.update(payload);
+    const res = await inventarisService.update(payload);
     setButtonLoading(btn, false);
     if (res.success) {
       snapshot = JSON.stringify(collect());
@@ -237,11 +237,11 @@ function createController(root, ctx) {
     const okAction = await confirmDialog(
       isActive
         ? { title: 'Aktifkan kembali?', message: `${d.variant_code} akan dapat dipakai kembali pada transaksi baru.`, confirmLabel: 'Ya, Aktifkan' }
-        : { title: 'Nonaktifkan peralatan?', message: `${d.variant_code} tidak dapat dipakai pada transaksi baru. Data dan riwayat tetap tersimpan.`, confirmLabel: 'Ya, Nonaktifkan', tone: 'danger' },
+        : { title: 'Nonaktifkan inventaris?', message: `${d.variant_code} tidak dapat dipakai pada transaksi baru. Data dan riwayat tetap tersimpan.`, confirmLabel: 'Ya, Nonaktifkan', tone: 'danger' },
     );
     if (!okAction) return;
     const items = [{ id: d.id, updated_at: d.updated_at }];
-    const res = isActive ? await peralatanService.activate(items) : await peralatanService.deactivate(items);
+    const res = isActive ? await inventarisService.activate(items) : await inventarisService.deactivate(items);
     if (res.success) toast.success(res.message);
     else toast.error(res.message, res.code === 'CONFLICT' ? 'Data berubah' : 'Gagal');
     load();
@@ -297,7 +297,7 @@ let controller = null;
 
 export default {
   render() {
-    return loadingState({ label: 'Memuat data peralatan…' });
+    return loadingState({ label: 'Memuat data inventaris…' });
   },
   mount(root, ctx) {
     controller = createController(root, ctx);

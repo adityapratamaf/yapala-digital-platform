@@ -3,10 +3,10 @@
  *
  * Definisi route:
  *   {
- *     path: '/logistik/peralatan',     // path tanpa query
- *     title: 'Peralatan',              // judul halaman
- *     breadcrumb: [{ label, path? }],  // hierarki, mis. Logistik / Peralatan
- *     navKey: 'logistik.peralatan',    // menu yang ditandai aktif di sidebar
+ *     path: '/logistik/inventaris',     // path tanpa query
+ *     title: 'Inventaris',              // judul halaman
+ *     breadcrumb: [{ label, path? }],  // hierarki, mis. Logistik / Inventaris
+ *     navKey: 'logistik.inventaris',    // menu yang ditandai aktif di sidebar
  *     page: { render(ctx), mount?(root, ctx) → cleanup? }
  *   }
  * Identifier halaman detail dibawa lewat query, mis. ?id=EQP-001.

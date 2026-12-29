@@ -1,5 +1,5 @@
 /**
- * Aturan validasi Peralatan (module-logistik.md §3.3, §3.5; D-029 s.d. D-047).
+ * Aturan validasi Inventaris (module-logistik.md §3.3, §3.5; D-029 s.d. D-047).
  * Dipakai oleh form (usability) dan mock adapter (simulasi backend).
  * Backend WAJIB memvalidasi ulang; ini bukan kontrol keamanan.
  *
@@ -43,7 +43,7 @@ function checkQuantity(errors, field, value) {
 /** Data equipment baru (step 1). */
 export function validateEquipment(eq = {}, prefix = 'equipment') {
   const errors = [];
-  if (isBlank(eq.name)) errors.push({ field: `${prefix}.name`, message: 'Nama peralatan wajib diisi dan tidak boleh hanya spasi.' });
+  if (isBlank(eq.name)) errors.push({ field: `${prefix}.name`, message: 'Nama inventaris wajib diisi dan tidak boleh hanya spasi.' });
   if (isBlank(eq.category_id)) errors.push({ field: `${prefix}.category_id`, message: 'Kategori wajib dipilih.' });
   if (isBlank(eq.uom_id)) errors.push({ field: `${prefix}.uom_id`, message: 'Satuan wajib dipilih.' });
   if (eq.catalog_code !== undefined) {

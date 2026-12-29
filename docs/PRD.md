@@ -24,7 +24,7 @@ Menjadi platform digital terpusat untuk pengelolaan operasional dan administrasi
 
 ### Tujuan
 - Menata proses organisasi melalui sistem yang konsisten.
-- Memudahkan pencatatan dan pemantauan aset serta peralatan.
+- Memudahkan pencatatan dan pemantauan aset serta inventaris.
 - Membuat proses peminjaman, pengembalian, stock opname, dan perawatan lebih tertib.
 - Menyediakan fondasi yang siap dikembangkan menjadi beberapa module.
 - Mengurangi ketergantungan UI terhadap implementasi backend tertentu.
@@ -79,7 +79,7 @@ Pada tahap frontend, aktor dapat disimulasikan untuk kebutuhan tampilan bila dip
 Dashboard
 
 Logistik
-├── Peralatan
+├── Inventaris
 ├── Transaksi        (Peminjaman & Penggunaan; dulu "Peminjaman", D-036)
 ├── Stock Opname
 ├── Perawatan
@@ -97,7 +97,7 @@ Aturan:
 - Enam item di bawahnya adalah submenu yang masing-masing memiliki halaman sendiri.
 - Parent menu dapat expand/collapse.
 - Saat submenu aktif, parent menu tetap expanded dan memiliki active state.
-- Breadcrumb harus menggambarkan hierarki, misalnya `Logistik / Peralatan / Detail Peralatan`.
+- Breadcrumb harus menggambarkan hierarki, misalnya `Logistik / Inventaris / Detail Inventaris`.
 - Jangan membuat semua submenu sebagai tab dalam satu halaman.
 - Jangan membuat menu module masa depan seolah-olah sudah berfungsi. Menu tersebut tampil disabled dengan badge "Segera" dan tidak dapat diklik (D-002).
 - Menu top-level `Laporan` dan `Pengaturan` dari mockup tidak ditampilkan (D-002).
@@ -137,7 +137,7 @@ Button, input, select, textarea, date picker, badge status, card, table, paginat
 
 ### 7.1 Dashboard
 Menampilkan ringkasan operasional Logistik seperti:
-- jumlah peralatan;
+- jumlah inventaris;
 - jumlah unit/stok tersedia;
 - jumlah transaksi peminjaman aktif;
 - item dalam perawatan atau karantina;
@@ -150,7 +150,7 @@ Angka dashboard harus berasal dari mock service pada tahap frontend, bukan angka
 Rincian requirement, business rules, validasi, constraint, status, dan API behavior berada di `docs/modules/module-logistik/module-logistik.md`. Kontrak data FE ↔ BE berada di `docs/modules/module-logistik/api-contract.md`. Kedua dokumen tersebut menjadi acuan utama implementasi Logistik.
 
 Menu Logistik:
-1. Peralatan.
+1. Inventaris.
 2. Transaksi (Peminjaman & Penggunaan, D-036).
 3. Stock Opname.
 4. Perawatan.
@@ -347,7 +347,7 @@ Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Lo
 | D-001 | 2026-12-29 | Warna mengikuti mockup: **Forest Green = brand** (sidebar, identitas), **Orange = aksi** (tombol primer, menu/submenu aktif, tab aktif, pagination aktif, step aktif). | Mockup memakai orange sebagai aksi, sementara dokumen awal menyebut Forest Green sebagai warna utama. | Design tokens: `brand` (forest green) dan `primary` (orange). | Diputuskan |
 | D-002 | 2026-12-29 | Sidebar: Dashboard + Logistik (6 submenu, submenu ke-6 = `Laporan`). Keanggotaan, Pendidikan, Kegiatan, dan Administrasi tampil **disabled dengan badge "Segera"**, tanpa route. Menu top-level `Laporan` dan `Pengaturan` dari mockup **tidak ditampilkan**. | Mockup menampilkan module masa depan sejajar, `Laporan` sebagai menu top-level (bukan submenu Logistik), dan ada menu Pengaturan. | Layout sidebar, routing. | Diputuskan |
 | D-003 | 2026-12-29 | Fitur tambahan di mockup **diimplementasikan**: notifikasi (bell), pengingat, Export, Import, Cetak dokumen, Duplikasi, aksi massal (checkbox), toggle tampilan list/grid. Detail perilaku tiap fitur (format export, isi cetakan, sumber notifikasi, dsb.) **tetap diputuskan per fitur** saat menu terkait dikerjakan. | Mockup memuat fitur yang belum ada di dokumen. | Lihat `module-logistik.md` §16 untuk daftar sub-keputusan yang masih terbuka. | Diputuskan (detail per fitur: OPEN QUESTION) |
-| D-004 | 2026-12-29 | **Hash routing**, contoh `#/logistik/peralatan/detail?id=EQP-001`. | Aplikasi akan di-host via Google Apps Script HtmlService (iframe). | Router SPA berbasis `location.hash`, query parameter di dalam hash. | Diputuskan |
+| D-004 | 2026-12-29 | **Hash routing**, contoh `#/logistik/inventaris/detail?id=EQP-001`. | Aplikasi akan di-host via Google Apps Script HtmlService (iframe). | Router SPA berbasis `location.hash`, query parameter di dalam hash. | Diputuskan |
 | D-005 | 2026-12-29 | Inter (`@fontsource/inter`) dan Lucide (`lucide`) dipasang via **npm dan di-bundle lokal**, bukan dari CDN. | Hosting di Apps Script; versi harus terkunci. | `package.json`. | Diputuskan |
 | D-006 | 2026-12-29 | Testing: **Vitest** (unit test service/validasi/mock) dan **Playwright** (navigasi dan screenshot responsive 360/768/1280 px). | Kebutuhan uji responsive dan regresi. | devDependencies; folder test. | Diputuskan |
 | D-007 | 2026-12-29 | Aset visual memakai **placeholder** (logo teks + ikon gunung SVG, foto diganti ikon/ilustrasi netral) sampai aset asli disediakan di `src/public/images/` (path diperbarui oleh D-017). | Logo dan foto belum ada di repo. | Komponen gambar harus mudah diganti. | Diputuskan |
@@ -371,13 +371,14 @@ Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Lo
 | D-025 | 2026-12-29 | Perubahan status/proses (return, approve, close, complete, dsb.) lewat **operasi aksi khusus** dengan payload sendiri; update biasa tidak boleh mengubah status. | Transisi status dikontrol backend (`module-logistik.md` §5.3, §6.4). | `api-contract.md` §2.5; daftar aksi final per menu. | Diputuskan |
 | D-026 | 2026-12-29 | **Optimistic locking**: update, delete, dan aksi wajib mengirim `updated_at`. Jika data di server sudah berubah, backend menolak dengan `CONFLICT`. | Mencegah perubahan tertimpa diam-diam, terutama pada stok. | `api-contract.md` §2.6; mock adapter mensimulasikan. | Diputuskan |
 | D-027 | 2026-12-29 | Ada **halaman demo komponen** di route `#/dev/components` yang **hanya tersedia di mode development** (`npm run dev`). Tidak tampil di sidebar dan tidak ikut di build produksi/GAS. | Review visual komponen bersama sebelum dipakai di halaman bisnis. | Deliverable Fase 1; router mendaftarkan route ini hanya saat dev. | Diputuskan |
-| D-028 s.d. D-047 | 2026-12-29 | Keputusan Fase 2 (Peralatan) dicatat di `docs/modules/module-logistik/module-logistik.md` §16.3. | – | – | Diputuskan |
+| D-028 s.d. D-047 | 2026-12-29 | Keputusan Fase 2 (Inventaris) dicatat di `docs/modules/module-logistik/module-logistik.md` §16.3. | – | – | Diputuskan |
 | D-036 | 2026-12-29 | Submenu Logistik **"Peminjaman" diganti nama menjadi "Transaksi"**, mencakup jenis Peminjaman dan Penggunaan (pemakaian internal). Jumlah submenu tetap enam. Detail di `module-logistik.md` §16.3. | Kebutuhan mencatat pemakaian internal organisasi. | Navigasi, route `/logistik/transaksi`, dokumen module §4. | Diputuskan |
+| D-048 | 2026-12-30 | Submenu Logistik **"Peralatan" diganti nama menjadi "Inventaris"**, dan seluruh istilah "peralatan" di aplikasi, kode, nama file, dan dokumen diganti "inventaris". Nama operasi API dan kolom database (bahasa Inggris) tidak berubah. Detail di `module-logistik.md` §16.5. | Permintaan pengguna. | Route `/logistik/inventaris`, nama file/folder, teks UI semua menu, dokumen. | Diputuskan |
 
 ### Open Question – Platform
 
 | ID | Hal | Status |
 |---|---|---|
 | OQ-001 | Transport ke Google Apps Script: `fetch` ke Web App URL atau `google.script.run`. Frontend memakai adapter interface yang transport-agnostic, jadi keputusan ini tidak memblokir frontend. | Diputuskan pada tahap backend |
-| OQ-002 | Cara upload file/lampiran ke GAS/Drive (format payload, batas ukuran, tipe file). Tidak memblokir Fase 1; komponen upload hanya menyiapkan file di sisi UI. | Diputuskan saat Fase 2 (Peralatan) |
+| OQ-002 | Cara upload file/lampiran ke GAS/Drive (format payload, batas ukuran, tipe file). Tidak memblokir Fase 1; komponen upload hanya menyiapkan file di sisi UI. | Diputuskan saat Fase 2 (Inventaris) |
 | OQ-003 | Lokasi aset gambar asli (logo, ilustrasi). File di `src/public/` tidak ikut di-inline ke build single-file, sehingga tidak dapat disajikan GAS (D-021). Aset yang di-import dari JS/CSS ikut di-inline. Perlu diputuskan apakah aset disimpan di folder yang di-import (mis. `src/assets/`) atau diambil dari Google Drive. Sementara placeholder SVG inline (D-007). | Menunggu keputusan pengguna sebelum aset asli tersedia |

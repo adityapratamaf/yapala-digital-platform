@@ -46,7 +46,7 @@ Aplikasi dirancang sebagai satu platform dengan beberapa module yang memiliki ta
 - **Inter** sebagai font utama.
 - **Lucide Icons** sebagai library ikon.
 - **Fetch API** melalui satu lapisan API client untuk komunikasi HTTP ketika backend tersedia.
-- **Hash routing** (contoh: `#/logistik/peralatan/detail?id=EQP-001`) agar kompatibel dengan Vite dev server, static hosting, dan Google Apps Script HtmlService (iframe). Lihat keputusan D-004.
+- **Hash routing** (contoh: `#/logistik/inventaris/detail?id=EQP-001`) agar kompatibel dengan Vite dev server, static hosting, dan Google Apps Script HtmlService (iframe). Lihat keputusan D-004.
 
 Dependency yang disetujui (Fase 0, lihat Decision Log di `docs/PRD.md` §16):
 
@@ -94,7 +94,7 @@ Syarat agar hasil build dapat di-deploy ke Google Apps Script HtmlService:
 | 1 | HtmlService hanya menyajikan file HTML; tidak dapat menyajikan file `.js`, `.css`, font, atau gambar terpisah. | `npm run build` menghasilkan **satu file `dist/index.html`** dengan seluruh JS, CSS, dan font di-inline (`vite-plugin-singlefile`). | D-021 |
 | 2 | Tag `<meta name="viewport">` di file HTML diabaikan oleh HtmlService. | `doGet()` di backend wajib memanggil `.addMetaTag('viewport', 'width=device-width, initial-scale=1')`. | Syarat tahap backend |
 | 3 | Web app berjalan di dalam iframe; perubahan hash tidak tercermin di address bar browser. | Router memakai **location adapter** terpisah. Lokal memakai `window.location.hash`; di GAS dapat disambungkan ke `google.script.history` / `google.script.url` tanpa menulis ulang router. | D-022 |
-| 4 | Ukuran file HTML sebaiknya kecil. | Hanya weight font Inter yang dipakai yang di-bundle; foto peralatan asli diambil dari Google Drive, bukan di-bundle. Placeholder memakai SVG. | D-007, PRD §8 |
+| 4 | Ukuran file HTML sebaiknya kecil. | Hanya weight font Inter yang dipakai yang di-bundle; foto inventaris asli diambil dari Google Drive, bukan di-bundle. Placeholder memakai SVG. | D-007, PRD §8 |
 | 5 | `google.script.run` tidak tersedia di Vite dev server lokal. | Lokal memakai mock adapter; build untuk GAS memakai adapter API. Pemilihan adapter melalui konfigurasi. | OQ-001 |
 
 Pengujian: build single-file dan contoh `Code.gs` minimal (`doGet` + viewport meta) disiapkan di **akhir Fase 1**, lalu dideploy manual oleh pengguna ke Apps Script untuk memastikan layout, navigasi, dan responsive berjalan sebelum halaman bisnis dibuat (D-023).
@@ -127,7 +127,7 @@ Struktur navigasi platform disiapkan untuk pertumbuhan, tetapi hanya module Logi
 YAPALA DIGITAL PLATFORM
 ├── Dashboard
 ├── Logistik
-│   ├── Peralatan
+│   ├── Inventaris
 │   ├── Transaksi           [Peminjaman & Penggunaan; dulu "Peminjaman", D-036]
 │   ├── Stock Opname
 │   ├── Perawatan
@@ -178,7 +178,7 @@ yapala-digital-platform/
 │
 ├── ui/                          # REFERENSI MOCKUP per module (D-020)
 │   └── module-logistik/
-│       ├── peralatan/
+│       ├── inventaris/
 │       ├── peminjaman/
 │       ├── stock-opname/
 │       ├── perawatan/
@@ -213,20 +213,20 @@ yapala-digital-platform/
 │       │   ├── api.js           # instance api client + pemilihan adapter
 │       │   ├── platform/        # lintas module (mis. current_user)
 │       │   ├── dev/             # khusus halaman demo (development)
-│       │   └── logistik/        # peralatan.service, master-data.service, peralatan.validation
+│       │   └── logistik/        # inventaris.service, master-data.service, inventaris.validation
 │       ├── mocks/               # mock adapter & dataset
 │       │   ├── mock-adapter.js
 │       │   ├── index.js         # kumpulan handler mock + konteks user simulasi
 │       │   ├── platform/
 │       │   ├── dev/
-│       │   └── logistik/        # peralatan.data (seed), peralatan.mock (simulasi backend)
+│       │   └── logistik/        # inventaris.data (seed), inventaris.mock (simulasi backend)
 │       └── modules/             # halaman per module/menu
 │           ├── shared/          # template halaman bersama
 │           ├── system/          # 404
 │           ├── dev/             # demo komponen (development saja, D-027)
 │           ├── dashboard/
 │           └── logistik/
-│               ├── peralatan/   # list, create (wizard), detail, edit, stock-in dialog, helper UI
+│               ├── inventaris/   # list, create (wizard), detail, edit, stock-in dialog, helper UI
 │               ├── transaksi/
 │               ├── stock-opname/
 │               ├── perawatan/
@@ -255,7 +255,7 @@ Aturan struktur kode:
   - **Forest Green** = warna brand/identitas: sidebar, latar brand, ilustrasi.
   - **Orange** = warna aksi: tombol primer, menu/submenu aktif, tab aktif, pagination aktif, progress step aktif.
   - Neutral white/slate untuk permukaan dan teks; hijau/orange/merah/biru semantik untuk badge status sesuai mockup.
-- Aset visual (logo YAPALA, foto peralatan, ilustrasi gunung) memakai **placeholder** sampai aset asli tersedia di `src/public/images/` (keputusan D-007).
+- Aset visual (logo YAPALA, foto inventaris, ilustrasi gunung) memakai **placeholder** sampai aset asli tersedia di `src/public/images/` (keputusan D-007).
 - Referensi mockup berada di `ui/<module>/<menu>/` (D-020).
 - Navbar menampilkan **user simulasi** dari mock service (nama + role). Dropdown hanya berisi info profil; tidak ada login/logout palsu. Role simulasi bukan kontrol keamanan (keputusan D-008).
 - Font: Inter.
@@ -440,7 +440,7 @@ Prasyarat: Node.js dan npm.
 | Perintah | Kegunaan |
 |---|---|
 | `npm install` | Pasang dependency |
-| `npm run dev` | Dev server di <http://127.0.0.1:5173> (hash routing, mis. `#/logistik/peralatan`) |
+| `npm run dev` | Dev server di <http://127.0.0.1:5173> (hash routing, mis. `#/logistik/inventaris`) |
 | `npm run build` | Build menjadi satu file `dist/index.html` untuk GAS (D-021) |
 | `npm run preview` | Sajikan hasil build di <http://127.0.0.1:4173> |
 | `npm test` | Unit test (Vitest) |

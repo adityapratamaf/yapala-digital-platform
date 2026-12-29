@@ -1,5 +1,5 @@
 /**
- * Helper tampilan khusus menu Peralatan.
+ * Helper tampilan khusus menu Inventaris.
  */
 import { escapeHtml } from '../../../core/dom.js';
 import { icon } from '../../../core/icons.js';

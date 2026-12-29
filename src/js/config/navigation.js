@@ -11,7 +11,7 @@ export const navigation = [
     label: 'Logistik',
     icon: 'boxes',
     children: [
-      { key: 'logistik.peralatan', label: 'Peralatan', icon: 'package', path: '/logistik/peralatan' },
+      { key: 'logistik.inventaris', label: 'Inventaris', icon: 'package', path: '/logistik/inventaris' },
       // D-036: dulu "Peminjaman"; mencakup Peminjaman & Penggunaan.
       { key: 'logistik.transaksi', label: 'Transaksi', icon: 'arrow-left-right', path: '/logistik/transaksi' },
       { key: 'logistik.stock-opname', label: 'Stock Opname', icon: 'clipboard-check', path: '/logistik/stock-opname' },
@@ -26,7 +26,7 @@ export const navigation = [
   { key: 'administrasi', label: 'Administrasi', icon: 'clipboard-list', comingSoon: true },
 ];
 
-/** Cari parent dari navKey submenu, mis. 'logistik.peralatan' → item 'logistik'. */
+/** Cari parent dari navKey submenu, mis. 'logistik.inventaris' → item 'logistik'. */
 export function findParentKey(navKey) {
   return navigation.find((item) => item.children?.some((child) => child.key === navKey))?.key ?? null;
 }

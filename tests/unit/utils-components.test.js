@@ -88,7 +88,7 @@ describe('ikon', () => {
 describe('navigasi (D-002)', () => {
   it('Logistik memiliki enam submenu sesuai urutan dokumen', () => {
     const logistik = navigation.find((n) => n.key === 'logistik');
-    expect(logistik.children.map((c) => c.label)).toEqual(['Peralatan', 'Transaksi', 'Stock Opname', 'Perawatan', 'Katalog', 'Laporan']);
+    expect(logistik.children.map((c) => c.label)).toEqual(['Inventaris', 'Transaksi', 'Stock Opname', 'Perawatan', 'Katalog', 'Laporan']);
   });
   it('module masa depan disabled tanpa route', () => {
     const future = navigation.filter((n) => n.comingSoon);
@@ -136,9 +136,9 @@ describe('table & pagination', () => {
   });
 
   it('resultSummary', () => {
-    expect(resultSummary({ meta: { page: 2, page_size: 10, total_items: 328, total_pages: 33 }, itemLabel: 'peralatan' })).toContain(
-      'Menampilkan 11 – 20 dari 328 peralatan',
+    expect(resultSummary({ meta: { page: 2, page_size: 10, total_items: 328, total_pages: 33 }, itemLabel: 'inventaris' })).toContain(
+      'Menampilkan 11 – 20 dari 328 inventaris',
     );
-    expect(resultSummary({ meta: { page: 1, page_size: 10, total_items: 0, total_pages: 1 }, itemLabel: 'peralatan' })).toContain('Tidak ada peralatan');
+    expect(resultSummary({ meta: { page: 1, page_size: 10, total_items: 0, total_pages: 1 }, itemLabel: 'inventaris' })).toContain('Tidak ada inventaris');
   });
 });

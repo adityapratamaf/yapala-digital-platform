@@ -79,7 +79,7 @@ Standar umum kontrak berlaku untuk semua module (D-012 s.d. D-015). Setiap `api-
 - Nama tabel, kolom, field payload, enum, endpoint, dan identifier teknis ditulis dalam **bahasa Inggris** dan diformat sebagai `code`.
 - Nama folder dan file dokumentasi memakai **kebab-case** huruf kecil, kecuali `README.md` dan `PRD.md`.
 - Folder module memakai pola `module-<nama>` (contoh: `module-logistik`).
-- Folder mockup memakai nama menu dalam kebab-case, sama dengan nama folder halaman di `src/js/modules/<module>/` (contoh: `peralatan`, `stock-opname`).
+- Folder mockup memakai nama menu dalam kebab-case, sama dengan nama folder halaman di `src/js/modules/<module>/` (contoh: `inventaris`, `stock-opname`).
 - Tanggal di dokumen memakai format ISO `YYYY-MM-DD`.
 
 ## 4. Decision Log dan Open Question

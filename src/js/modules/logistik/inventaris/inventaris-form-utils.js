@@ -1,5 +1,5 @@
 /**
- * Helper parsing input form Peralatan → nilai payload (D-015: angka berupa number).
+ * Helper parsing input form Inventaris → nilai payload (D-015: angka berupa number).
  */
 
 /** "150.000" / "150000" / "Rp 150.000" → 150000; kosong → null; tidak valid → NaN (ditolak validasi). */

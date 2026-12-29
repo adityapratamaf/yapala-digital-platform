@@ -130,7 +130,7 @@ Semua operasi delete adalah **soft delete**: data ditandai archived, tidak dihap
 {
   "success": false,
   "code": "CONFLICT",
-  "message": "Peralatan sudah dipakai di transaksi. Nonaktifkan saja.",
+  "message": "Inventaris sudah dipakai di transaksi. Nonaktifkan saja.",
   "data": null,
   "meta": null
 }
@@ -138,7 +138,7 @@ Semua operasi delete adalah **soft delete**: data ditandai archived, tidak dihap
 
 - Data archived tidak muncul di daftar default dan tidak dapat dipakai untuk transaksi baru.
 - Backend menolak delete dengan `CONFLICT` bila aturan bisnis tidak mengizinkan; `message` menjelaskan alasannya.
-- **Menu mana yang menyediakan delete, dan dalam kondisi apa, ditetapkan per operasi** di §5. Standar ini tidak otomatis mengizinkan tombol Hapus di setiap menu (lihat konflik K6 untuk Edit Peralatan).
+- **Menu mana yang menyediakan delete, dan dalam kondisi apa, ditetapkan per operasi** di §5. Standar ini tidak otomatis mengizinkan tombol Hapus di setiap menu (lihat konflik K6 untuk Edit Inventaris).
 - UI wajib menampilkan confirmation dialog sebelum mengirim delete (`module-logistik.md` §10.1).
 
 ## 2.5 Operasi aksi proses (D-025)
@@ -176,7 +176,7 @@ Perubahan status dan proses bisnis dilakukan melalui **operasi aksi khusus**, bu
 
 ## 2.8 Upload file / lampiran
 
-`OPEN QUESTION` (OQ-002): cara mengirim file ke backend GAS dan Google Drive (misalnya base64 dalam payload atau mekanisme lain), batas ukuran, dan tipe file. Diputuskan saat menu pertama yang membutuhkan lampiran dikerjakan (Peralatan, Fase 2).
+`OPEN QUESTION` (OQ-002): cara mengirim file ke backend GAS dan Google Drive (misalnya base64 dalam payload atau mekanisme lain), batas ukuran, dan tipe file. Diputuskan saat menu pertama yang membutuhkan lampiran dikerjakan (Inventaris, Fase 2).
 
 Sampai diputuskan, komponen upload di frontend hanya menyiapkan dan menampilkan preview file di sisi UI. Komponen itu tidak mengirim file melalui service.
 
@@ -275,9 +275,9 @@ Rules      : (rujukan ke module-logistik.md)
 Status     : Draft / Disetujui
 ```
 
-## 5.1 Peralatan
+## 5.1 Inventaris
 
-Status: **Draft – dipakai Fase 2** (mock service `src/js/mocks/logistik/peralatan.mock.js`). Keputusan: `module-logistik.md` §16.3 (D-028 s.d. D-047).
+Status: **Draft – dipakai Fase 2** (mock service `src/js/mocks/logistik/inventaris.mock.js`). Keputusan: `module-logistik.md` §16.3 (D-028 s.d. D-047).
 
 ### Bentuk data bersama
 
@@ -315,7 +315,7 @@ VariantDetail = VariantRow + {
 
 ### equipment_variant.list
 ```text
-Tujuan   : Daftar Peralatan per varian dengan ringkasan stok.
+Tujuan   : Daftar Inventaris per varian dengan ringkasan stok.
 Request  : page, page_size (10|25|50), search, sort_by, sort_order, filters (§2.1)
 Response : data = VariantRow[], meta = pagination
 Filter   : category_id (string|string[]), brand_id (string|string[]),
@@ -331,7 +331,7 @@ Status   : Draft
 
 ### equipment_variant.summary
 ```text
-Tujuan   : Kartu statistik Daftar Peralatan (D-046).
+Tujuan   : Kartu statistik Daftar Inventaris (D-046).
 Request  : search, filters (sama dengan list; tanpa pagination)
 Response : data = { variant_count, AVAILABLE, IN_USE, BORROWED, MAINTENANCE, QUARANTINE, total }
 Rules    : dihitung dari varian AKTIF yang cocok dengan search/filter
@@ -357,7 +357,7 @@ Status   : Draft
 
 ### equipment.list
 ```text
-Tujuan   : Daftar equipment untuk "Tambah varian ke peralatan yang ada" (D-029).
+Tujuan   : Daftar equipment untuk "Tambah varian ke inventaris yang ada" (D-029).
 Response : data = [{ id, catalog_code, name, category, uom, tracking_type, default_unit_price, description, variant_count }]
 Status   : Draft
 ```
@@ -466,7 +466,7 @@ Status: belum didefinisikan (Fase 7).
 
 ### category.list / brand.list / uom.list / location.list
 ```text
-Tujuan   : Pilihan dropdown master data (dipakai Peralatan, Fase 2).
+Tujuan   : Pilihan dropdown master data (dipakai Inventaris, Fase 2).
 Request  : – (tanpa parameter)
 Response : data = [{ id, name, is_active, description? (location) }]  – hanya data aktif
            meta = pagination (satu halaman berisi semua data)
@@ -499,4 +499,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.1 | 2026-12-29 | Standar umum: konvensi, request list/detail, response envelope, kode error, perilaku mock (D-012 s.d. D-016). |
 | 0.2 | 2026-12-29 | Standar soft delete (D-024), operasi aksi proses (D-025), optimistic locking `updated_at` (D-026), submit ganda, dan OQ-002 upload file. |
 | 0.3 | 2026-12-29 | Operasi pertama `current_user.get` (Draft, Fase 1) dan catatan operasi khusus development (§5.8). |
-| 0.4 | 2026-12-30 | Operasi Peralatan §5.1 (list, summary, export, get, equipment.list, create, update, activate/deactivate, stock_in, stock_transaction.list, change_log.list) dan master data §5.7 (Draft, Fase 2). |
+| 0.4 | 2026-12-30 | Operasi Inventaris §5.1 (list, summary, export, get, equipment.list, create, update, activate/deactivate, stock_in, stock_transaction.list, change_log.list) dan master data §5.7 (Draft, Fase 2). |

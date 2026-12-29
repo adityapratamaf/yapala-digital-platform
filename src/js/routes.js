@@ -1,13 +1,13 @@
 /**
  * Tabel route aplikasi (D-004). Breadcrumb mengikuti hierarki menu (PRD §5).
  * Route detail/form ditambahkan per menu pada fasenya, mis.
- *   /logistik/peralatan/detail?id=EQP-001
+ *   /logistik/inventaris/detail?id=EQP-001
  */
 import dashboardPage from './modules/dashboard/dashboard.page.js';
-import peralatanListPage from './modules/logistik/peralatan/peralatan-list.page.js';
-import peralatanCreatePage from './modules/logistik/peralatan/peralatan-create.page.js';
-import peralatanDetailPage from './modules/logistik/peralatan/peralatan-detail.page.js';
-import peralatanEditPage from './modules/logistik/peralatan/peralatan-edit.page.js';
+import inventarisListPage from './modules/logistik/inventaris/inventaris-list.page.js';
+import inventarisCreatePage from './modules/logistik/inventaris/inventaris-create.page.js';
+import inventarisDetailPage from './modules/logistik/inventaris/inventaris-detail.page.js';
+import inventarisEditPage from './modules/logistik/inventaris/inventaris-edit.page.js';
 import transaksiPage from './modules/logistik/transaksi/transaksi.page.js';
 import stockOpnamePage from './modules/logistik/stock-opname/stock-opname.page.js';
 import perawatanPage from './modules/logistik/perawatan/perawatan.page.js';
@@ -21,17 +21,17 @@ function logistikRoute(path, label, navKey, page) {
   return { path, title: label, navKey, breadcrumb: [LOGISTIK, { label, path }], page };
 }
 
-/** Halaman turunan submenu, mis. Logistik / Peralatan / Detail Peralatan (PRD §5). */
+/** Halaman turunan submenu, mis. Logistik / Inventaris / Detail Inventaris (PRD §5). */
 function subRoute(path, parentLabel, parentPath, label, navKey, page) {
   return { path, title: label, navKey, breadcrumb: [LOGISTIK, { label: parentLabel, path: parentPath }, { label, path }], page };
 }
 
 export const routes = [
   { path: '/dashboard', title: 'Dashboard', navKey: 'dashboard', breadcrumb: [{ label: 'Dashboard' }], page: dashboardPage },
-  logistikRoute('/logistik/peralatan', 'Peralatan', 'logistik.peralatan', peralatanListPage),
-  subRoute('/logistik/peralatan/tambah', 'Peralatan', '/logistik/peralatan', 'Tambah Peralatan', 'logistik.peralatan', peralatanCreatePage),
-  subRoute('/logistik/peralatan/detail', 'Peralatan', '/logistik/peralatan', 'Detail Peralatan', 'logistik.peralatan', peralatanDetailPage),
-  subRoute('/logistik/peralatan/edit', 'Peralatan', '/logistik/peralatan', 'Edit Peralatan', 'logistik.peralatan', peralatanEditPage),
+  logistikRoute('/logistik/inventaris', 'Inventaris', 'logistik.inventaris', inventarisListPage),
+  subRoute('/logistik/inventaris/tambah', 'Inventaris', '/logistik/inventaris', 'Tambah Inventaris', 'logistik.inventaris', inventarisCreatePage),
+  subRoute('/logistik/inventaris/detail', 'Inventaris', '/logistik/inventaris', 'Detail Inventaris', 'logistik.inventaris', inventarisDetailPage),
+  subRoute('/logistik/inventaris/edit', 'Inventaris', '/logistik/inventaris', 'Edit Inventaris', 'logistik.inventaris', inventarisEditPage),
   logistikRoute('/logistik/transaksi', 'Transaksi', 'logistik.transaksi', transaksiPage),
   logistikRoute('/logistik/stock-opname', 'Stock Opname', 'logistik.stock-opname', stockOpnamePage),
   logistikRoute('/logistik/perawatan', 'Perawatan', 'logistik.perawatan', perawatanPage),

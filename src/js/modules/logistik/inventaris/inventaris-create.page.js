@@ -1,11 +1,11 @@
 /**
- * Tambah Peralatan – wizard 3 langkah (D-029):
- *   1. Informasi Peralatan (equipment baru ATAU pilih equipment yang ada)
+ * Tambah Inventaris – wizard 3 langkah (D-029):
+ *   1. Informasi Inventaris (equipment baru ATAU pilih equipment yang ada)
  *   2. Varian & Stok (satu atau lebih varian + stok/unit awal)
  *   3. Konfirmasi
- * Route: #/logistik/peralatan/tambah            (baru)
- *        #/logistik/peralatan/tambah?duplicate_from=VAR-0001   (Duplikasi, D-044)
- * Referensi UI: ui/module-logistik/peralatan/YAPALA Equipment Creation Dashboard.png (langkah 1).
+ * Route: #/logistik/inventaris/tambah            (baru)
+ *        #/logistik/inventaris/tambah?duplicate_from=VAR-0001   (Duplikasi, D-044)
+ * Referensi UI: ui/module-logistik/inventaris/YAPALA Equipment Creation Dashboard.png (langkah 1).
  * Langkah 2–3 belum memiliki mockup; dibuat mengikuti gaya langkah 1 dan mockup konfirmasi lain.
  */
 import { escapeHtml, on, qs } from '../../../core/dom.js';
@@ -21,14 +21,14 @@ import { mountPhotoInput, photoInput } from '../../../components/photo-input.js'
 import { errorState, loadingState, notFoundState } from '../../../components/states.js';
 import { toast } from '../../../components/toast.js';
 import { masterDataService } from '../../../services/logistik/master-data.service.js';
-import { peralatanService } from '../../../services/logistik/peralatan.service.js';
-import { DESCRIPTION_MAX, validateEquipment, validateNewVariant } from '../../../services/logistik/peralatan.validation.js';
-import { parseInteger, parseMoney, textOrNull } from './peralatan-form-utils.js';
-import { TRACKING_DESC, trackingBadge } from './peralatan-ui.js';
+import { inventarisService } from '../../../services/logistik/inventaris.service.js';
+import { DESCRIPTION_MAX, validateEquipment, validateNewVariant } from '../../../services/logistik/inventaris.validation.js';
+import { parseInteger, parseMoney, textOrNull } from './inventaris-form-utils.js';
+import { TRACKING_DESC, trackingBadge } from './inventaris-ui.js';
 
-const BASE = '/logistik/peralatan';
+const BASE = '/logistik/inventaris';
 const STEPS = [
-  { title: 'Informasi Peralatan', description: 'Data utama peralatan' },
+  { title: 'Informasi Inventaris', description: 'Data utama inventaris' },
   { title: 'Varian & Stok', description: 'Atribut, merk, dan stok awal' },
   { title: 'Konfirmasi', description: 'Cek kembali data' },
 ];
@@ -90,24 +90,24 @@ function guideHtml() {
   </details>`;
   return `<div class="space-y-2">
     ${item('Tipe Tracking', '<b>Serialized</b>: setiap barang dicatat per unit dengan kode inventaris unik (mis. carabiner, helm). <b>Non-Serialized</b>: barang dicatat berdasarkan jumlah stok per varian dan lokasi (mis. webbing). Tipe tracking tidak dapat diubah setelah disimpan.')}
-    ${item('Kode Katalog', 'Kode umum peralatan dalam huruf kapital tanpa spasi (contoh: WEB, CAR, FIG). Kode varian (WEB-0001) dan kode unit (CAR-0001-01) dibuat otomatis oleh sistem. Kode katalog tidak dapat diubah setelah disimpan.')}
-    ${item('Varian Peralatan', 'Satu peralatan dapat memiliki beberapa varian, misalnya berbeda warna, panjang, ukuran, model, atau merk. Merk diisi per varian dan boleh kosong.')}
+    ${item('Kode Katalog', 'Kode umum inventaris dalam huruf kapital tanpa spasi (contoh: WEB, CAR, FIG). Kode varian (WEB-0001) dan kode unit (CAR-0001-01) dibuat otomatis oleh sistem. Kode katalog tidak dapat diubah setelah disimpan.')}
+    ${item('Varian Inventaris', 'Satu inventaris dapat memiliki beberapa varian, misalnya berbeda warna, panjang, ukuran, model, atau merk. Merk diisi per varian dan boleh kosong.')}
     ${item('Satuan & Harga', 'Satuan dipilih dari master satuan. Harga default berlaku untuk semua varian; harga varian (opsional) menggantikan harga default. Harga perolehan dicatat per unit Serialized.')}
   </div>
-  <div class="mt-3 flex items-start gap-2 rounded-lg bg-primary-50 px-3 py-3 text-sm text-primary-800">${icon('info', { size: 'sm', className: 'mt-0.5' })}<span>Pastikan data yang diisi sudah sesuai dan konsisten dengan katalog peralatan YAPALA.</span></div>`;
+  <div class="mt-3 flex items-start gap-2 rounded-lg bg-primary-50 px-3 py-3 text-sm text-primary-800">${icon('info', { size: 'sm', className: 'mt-0.5' })}<span>Pastikan data yang diisi sudah sesuai dan konsisten dengan katalog inventaris YAPALA.</span></div>`;
 }
 
 function stepOne(s, m) {
   const modeCards = `<div class="grid gap-3 md:grid-cols-2">
-    ${radioCard({ name: 'create_mode', value: 'new', title: 'Peralatan Baru', description: 'Membuat kode katalog baru beserta variannya.', icon: 'plus', checked: s.mode === 'new' })}
-    ${radioCard({ name: 'create_mode', value: 'existing', title: 'Tambah Varian ke Peralatan yang Ada', description: 'Menambah varian baru pada kode katalog yang sudah terdaftar.', icon: 'layers', checked: s.mode === 'existing' })}
+    ${radioCard({ name: 'create_mode', value: 'new', title: 'Inventaris Baru', description: 'Membuat kode katalog baru beserta variannya.', icon: 'plus', checked: s.mode === 'new' })}
+    ${radioCard({ name: 'create_mode', value: 'existing', title: 'Tambah Varian ke Inventaris yang Ada', description: 'Menambah varian baru pada kode katalog yang sudah terdaftar.', icon: 'layers', checked: s.mode === 'existing' })}
   </div>`;
 
   let main;
   if (s.mode === 'existing') {
     const eq = m.equipment.find((e) => e.id === s.equipment_id);
     main = card({
-      title: 'Pilih Peralatan',
+      title: 'Pilih Inventaris',
       icon: 'package',
       body: `${field({
         id: 'pc-equipment', name: 'equipment_id', label: 'Kode Katalog', required: true,
@@ -133,9 +133,9 @@ function stepOne(s, m) {
       icon: 'info',
       body: `<div class="grid gap-4 md:grid-cols-2">
         ${field({ id: 'pc-category', name: 'equipment.category_id', label: 'Kategori', required: true, control: select({ id: 'pc-category', placeholder: 'Pilih kategori', options: opts(m.categories), value: e.category_id, attributes: { 'data-bind': 'equipment.category_id' } }) })}
-        ${field({ id: 'pc-name', name: 'equipment.name', label: 'Nama Peralatan', required: true, control: textInput({ id: 'pc-name', value: e.name, placeholder: 'Contoh: Webbing', attributes: { 'data-bind': 'equipment.name' } }) })}
-        ${field({ id: 'pc-code', name: 'equipment.catalog_code', label: 'Kode Katalog', required: true, hint: 'Kode umum peralatan (contoh: WEB, CAR, FIG). Huruf kapital.', control: textInput({ id: 'pc-code', value: e.catalog_code, placeholder: 'WEB', autocomplete: 'off', attributes: { 'data-bind': 'equipment.catalog_code', 'data-uppercase': '' } }) })}
-        ${field({ id: 'pc-desc', name: 'equipment.description', label: 'Deskripsi', maxLength: DESCRIPTION_MAX, value: e.description, control: textarea({ id: 'pc-desc', value: e.description, rows: 3, maxLength: DESCRIPTION_MAX, placeholder: 'Kegunaan atau keterangan umum peralatan', attributes: { 'data-bind': 'equipment.description' } }) })}
+        ${field({ id: 'pc-name', name: 'equipment.name', label: 'Nama Inventaris', required: true, control: textInput({ id: 'pc-name', value: e.name, placeholder: 'Contoh: Webbing', attributes: { 'data-bind': 'equipment.name' } }) })}
+        ${field({ id: 'pc-code', name: 'equipment.catalog_code', label: 'Kode Katalog', required: true, hint: 'Kode umum inventaris (contoh: WEB, CAR, FIG). Huruf kapital.', control: textInput({ id: 'pc-code', value: e.catalog_code, placeholder: 'WEB', autocomplete: 'off', attributes: { 'data-bind': 'equipment.catalog_code', 'data-uppercase': '' } }) })}
+        ${field({ id: 'pc-desc', name: 'equipment.description', label: 'Deskripsi', maxLength: DESCRIPTION_MAX, value: e.description, control: textarea({ id: 'pc-desc', value: e.description, rows: 3, maxLength: DESCRIPTION_MAX, placeholder: 'Kegunaan atau keterangan umum inventaris', attributes: { 'data-bind': 'equipment.description' } }) })}
       </div>`,
     })}
     ${card({
@@ -164,7 +164,7 @@ function stepOne(s, m) {
   return `<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
     <div class="min-w-0 space-y-4">${modeCards}${main}</div>
     <div class="space-y-4">
-      ${card({ title: 'Foto Peralatan', icon: 'image', body: photoInput({ id: 'pc-photos' }) })}
+      ${card({ title: 'Foto Inventaris', icon: 'image', body: photoInput({ id: 'pc-photos' }) })}
       ${card({ title: 'Panduan Pengisian', icon: 'lightbulb', body: guideHtml() })}
     </div>
   </div>`;
@@ -268,7 +268,7 @@ function summaryCard(s, m, eq) {
     title: 'Ringkasan',
     icon: 'clipboard-list',
     body: `<dl class="space-y-2.5 text-sm">
-      <div class="flex justify-between gap-3"><dt class="text-slate-500">Peralatan</dt><dd class="text-right font-medium text-slate-900">${escapeHtml(eq.name || '-')}</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-slate-500">Inventaris</dt><dd class="text-right font-medium text-slate-900">${escapeHtml(eq.name || '-')}</dd></div>
       <div class="flex justify-between gap-3"><dt class="text-slate-500">Kode Katalog</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.catalog_code || '-')}</dd></div>
       <div class="flex justify-between gap-3"><dt class="text-slate-500">Tipe Tracking</dt><dd>${eq.tracking_type ? trackingBadge(eq.tracking_type, 'sm') : '-'}</dd></div>
       <div class="flex justify-between gap-3"><dt class="text-slate-500">Jumlah Varian</dt><dd class="font-medium text-slate-900">${s.variants.length}</dd></div>
@@ -298,9 +298,9 @@ function stepThree(s, m, eq) {
     })
     .join('');
   const info = `<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-    <div><dt class="text-slate-500">Mode</dt><dd class="font-medium text-slate-900">${s.mode === 'existing' ? 'Tambah varian ke peralatan yang ada' : 'Peralatan baru'}</dd></div>
+    <div><dt class="text-slate-500">Mode</dt><dd class="font-medium text-slate-900">${s.mode === 'existing' ? 'Tambah varian ke inventaris yang ada' : 'Inventaris baru'}</dd></div>
     <div><dt class="text-slate-500">Kategori</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.category_name ?? name(m.categories, eq.category_id))}</dd></div>
-    <div><dt class="text-slate-500">Nama Peralatan</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.name)}</dd></div>
+    <div><dt class="text-slate-500">Nama Inventaris</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.name)}</dd></div>
     <div><dt class="text-slate-500">Kode Katalog</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.catalog_code)}</dd></div>
     <div><dt class="text-slate-500">Tipe Tracking</dt><dd class="mt-0.5">${trackingBadge(eq.tracking_type, 'sm')}</dd></div>
     <div><dt class="text-slate-500">Satuan</dt><dd class="font-medium text-slate-900">${escapeHtml(name(m.uoms, eq.uom_id))}</dd></div>
@@ -309,7 +309,7 @@ function stepThree(s, m, eq) {
   </dl>`;
   return `<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
     <div class="min-w-0 space-y-4">
-      ${card({ title: 'Informasi Peralatan', icon: 'info', actions: button({ label: 'Edit', size: 'sm', icon: 'pencil', variant: 'secondary', attributes: { 'data-action': 'goto-step', 'data-step': 0 } }), body: info })}
+      ${card({ title: 'Informasi Inventaris', icon: 'info', actions: button({ label: 'Edit', size: 'sm', icon: 'pencil', variant: 'secondary', attributes: { 'data-action': 'goto-step', 'data-step': 0 } }), body: info })}
       ${card({
         title: `Daftar Varian (${s.variants.length})`,
         icon: 'layers',
@@ -354,8 +354,8 @@ function createController(root, ctx) {
   }
 
   function shell() {
-    const subtitle = s.duplicateFrom ? `Duplikasi dari ${s.duplicateFrom}. Kode, stok, unit, dan riwayat tidak ikut disalin.` : 'Tambah data katalog peralatan, varian, dan informasi stok.';
-    root.innerHTML = `${pageHeader({ title: 'Tambah Peralatan', subtitle, backHref: `#${BASE}`, backLabel: 'Kembali ke daftar' })}
+    const subtitle = s.duplicateFrom ? `Duplikasi dari ${s.duplicateFrom}. Kode, stok, unit, dan riwayat tidak ikut disalin.` : 'Tambah data katalog inventaris, varian, dan informasi stok.';
+    root.innerHTML = `${pageHeader({ title: 'Tambah Inventaris', subtitle, backHref: `#${BASE}`, backLabel: 'Kembali ke daftar' })}
       <div data-stepper class="mb-5"></div>
       <form data-create-form novalidate>
         <div data-step-body></div>
@@ -378,7 +378,7 @@ function createController(root, ctx) {
         ${
           s.step < 2
             ? button({ label: 'Lanjutkan', iconRight: 'arrow-right', variant: 'primary', type: 'submit' })
-            : button({ label: 'Simpan Peralatan', icon: 'save', variant: 'primary', type: 'submit', attributes: { 'data-save': '' } })
+            : button({ label: 'Simpan Inventaris', icon: 'save', variant: 'primary', type: 'submit', attributes: { 'data-save': '' } })
         }
       </div>`;
   }
@@ -392,7 +392,7 @@ function createController(root, ctx) {
   function errorsForStep(step) {
     const eq = currentEquipment();
     if (step === 0) {
-      if (s.mode === 'existing') return s.equipment_id ? [] : [{ field: 'equipment_id', message: 'Pilih kode katalog peralatan.' }];
+      if (s.mode === 'existing') return s.equipment_id ? [] : [{ field: 'equipment_id', message: 'Pilih kode katalog inventaris.' }];
       return validateEquipment({ ...s.equipment, catalog_code: s.equipment.catalog_code.trim(), default_unit_price: parseMoney(s.equipment.default_unit_price) });
     }
     if (step === 1) {
@@ -458,12 +458,12 @@ function createController(root, ctx) {
     if (submitting) return;
     submitting = true;
     setButtonLoading(btn, true, 'Menyimpan…');
-    const res = await peralatanService.create(buildPayload());
+    const res = await inventarisService.create(buildPayload());
     setButtonLoading(btn, false);
     submitting = false;
     if (res.success) {
       initialSnapshot = JSON.stringify(s);
-      toast.success(res.message, 'Peralatan disimpan');
+      toast.success(res.message, 'Inventaris disimpan');
       ctx.router.navigate(`${BASE}/detail`, { id: res.data.variants[0].id });
       return;
     }
@@ -584,21 +584,21 @@ function createController(root, ctx) {
 
   async function start() {
     root.innerHTML = loadingState({ label: 'Menyiapkan formulir…' });
-    const [masterRes, eqRes] = await Promise.all([masterDataService.all(), peralatanService.listEquipment()]);
+    const [masterRes, eqRes] = await Promise.all([masterDataService.all(), inventarisService.listEquipment()]);
     const failed = [masterRes, eqRes].find((r) => !r.success);
     if (failed) {
-      root.innerHTML = `${pageHeader({ title: 'Tambah Peralatan', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${errorState({ message: failed.message, retryAction: 'retry' })}</div>`;
+      root.innerHTML = `${pageHeader({ title: 'Tambah Inventaris', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${errorState({ message: failed.message, retryAction: 'retry' })}</div>`;
       return;
     }
     m = { ...masterRes.data, equipment: eqRes.data };
 
     const dupId = ctx.query.duplicate_from;
     if (typeof dupId === 'string' && dupId) {
-      const src = await peralatanService.get(dupId);
+      const src = await inventarisService.get(dupId);
       if (!src.success) {
-        root.innerHTML = `${pageHeader({ title: 'Tambah Peralatan', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${
+        root.innerHTML = `${pageHeader({ title: 'Tambah Inventaris', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${
           src.code === 'NOT_FOUND'
-            ? notFoundState({ title: 'Sumber duplikasi tidak ditemukan', message: 'Peralatan yang akan diduplikasi tidak ada.', action: button({ label: 'Tambah Peralatan Baru', variant: 'primary', icon: 'plus', href: `#${BASE}/tambah` }) })
+            ? notFoundState({ title: 'Sumber duplikasi tidak ditemukan', message: 'Inventaris yang akan diduplikasi tidak ada.', action: button({ label: 'Tambah Inventaris Baru', variant: 'primary', icon: 'plus', href: `#${BASE}/tambah` }) })
             : errorState({ message: src.message, retryAction: 'retry' })
         }</div>`;
         return;

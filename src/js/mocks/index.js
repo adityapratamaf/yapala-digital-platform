@@ -2,12 +2,12 @@
  * Kumpulan handler mock per module dan konteks sesi simulasi.
  */
 import { currentUserHandlers, simulatedUser } from './platform/current-user.mock.js';
-import { createPeralatanStore } from './logistik/peralatan.mock.js';
+import { createInventarisStore } from './logistik/inventaris.mock.js';
 
 export function createMockHandlers() {
   return {
     ...currentUserHandlers,
-    ...createPeralatanStore().handlers,
+    ...createInventarisStore().handlers,
   };
 }
 

@@ -1,6 +1,6 @@
 /**
- * Daftar Peralatan (module-logistik.md §3.2) – satu baris = satu varian (D-028).
- * Referensi UI: ui/module-logistik/peralatan/YAPALA Logistics Equipment Dashboard.png
+ * Daftar Inventaris (module-logistik.md §3.2) – satu baris = satu varian (D-028).
+ * Referensi UI: ui/module-logistik/inventaris/YAPALA Logistics Equipment Dashboard.png
  */
 import { escapeHtml, on, qs, qsa } from '../../../core/dom.js';
 import { datedFilename, downloadText, toCsv } from '../../../core/csv.js';
@@ -18,8 +18,8 @@ import { emptyState, errorState, skeletonRows } from '../../../components/states
 import { dataTable, nextSort, syncIndeterminate } from '../../../components/table.js';
 import { toast } from '../../../components/toast.js';
 import { masterDataService } from '../../../services/logistik/master-data.service.js';
-import { peralatanService } from '../../../services/logistik/peralatan.service.js';
-import { activeFilterCount, readListQuery, toServiceParams } from './peralatan-query.js';
+import { inventarisService } from '../../../services/logistik/inventaris.service.js';
+import { activeFilterCount, readListQuery, toServiceParams } from './inventaris-query.js';
 import {
   activeBadge,
   AVAILABILITY,
@@ -30,11 +30,11 @@ import {
   TRACKING_LABEL,
   trackingBadge,
   variantSpecText,
-} from './peralatan-ui.js';
+} from './inventaris-ui.js';
 import { openStockInDialog } from './stock-in.dialog.js';
 
-const FILTER_ID = 'peralatan-filter';
-const BASE = '/logistik/peralatan';
+const FILTER_ID = 'inventaris-filter';
+const BASE = '/logistik/inventaris';
 const detailHref = (id) => `#${BASE}/detail?id=${encodeURIComponent(id)}`;
 const editHref = (id) => `#${BASE}/edit?id=${encodeURIComponent(id)}`;
 const duplicateHref = (id) => `#${BASE}/tambah?duplicate_from=${encodeURIComponent(id)}`;
@@ -212,7 +212,7 @@ function createController(root, initialCtx) {
     el('[data-list-footer]').innerHTML = '';
     el('[data-list-summary]').innerHTML = '<span class="text-sm text-slate-500">Memuat…</span>';
     el('[data-stats]').innerHTML = statsHtml(null);
-    const [res, sum] = await Promise.all([peralatanService.list(params), peralatanService.summary({ search: params.search, filters: params.filters })]);
+    const [res, sum] = await Promise.all([inventarisService.list(params), inventarisService.summary({ search: params.search, filters: params.filters })]);
     if (id !== reqId) return;
     listRes = res;
     el('[data-stats]').innerHTML = sum.success ? statsHtml(sum.data) : `<p class="col-span-full text-sm text-red-600">${escapeHtml(sum.message)}</p>`;
@@ -232,17 +232,17 @@ function createController(root, initialCtx) {
     if (res.meta.page !== q.page && q.page !== 1) {
       ctx.router.updateQuery({ page: res.meta.page > 1 ? res.meta.page : undefined });
     }
-    el('[data-list-summary]').innerHTML = resultSummary({ meta: res.meta, itemLabel: 'peralatan' });
+    el('[data-list-summary]').innerHTML = resultSummary({ meta: res.meta, itemLabel: 'inventaris' });
     el('[data-list-footer]').innerHTML = res.data.length ? pagination({ meta: res.meta }) : '';
     if (res.data.length === 0) {
       const filtered = q.search || activeFilterCount(q) > 0;
       body.innerHTML = emptyState({
         icon: filtered ? 'search-x' : 'package',
-        title: filtered ? 'Peralatan tidak ditemukan' : 'Belum ada peralatan',
-        message: filtered ? 'Tidak ada peralatan yang cocok dengan pencarian atau filter. Ubah kata kunci atau reset filter.' : 'Tambahkan peralatan pertama untuk mulai mengelola inventaris.',
+        title: filtered ? 'Inventaris tidak ditemukan' : 'Belum ada inventaris',
+        message: filtered ? 'Tidak ada inventaris yang cocok dengan pencarian atau filter. Ubah kata kunci atau reset filter.' : 'Tambahkan inventaris pertama untuk mulai mengelola inventaris.',
         action: filtered
           ? button({ label: 'Reset Filter', icon: 'rotate-cw', variant: 'outline', attributes: { 'data-action': 'reset-filter' } })
-          : button({ label: 'Tambah Peralatan', icon: 'plus', variant: 'primary', href: `#${BASE}/tambah` }),
+          : button({ label: 'Tambah Inventaris', icon: 'plus', variant: 'primary', href: `#${BASE}/tambah` }),
       });
       renderSelectionBar();
       return;
@@ -251,7 +251,7 @@ function createController(root, initialCtx) {
     body.innerHTML =
       q.view === 'grid'
         ? gridView(res.data, ids)
-        : dataTable({ columns: COLUMNS, rows: res.data, selectable: true, selected: ids, sort: { by: q.sort_by, order: q.sort_order }, mobileCard, caption: 'Daftar peralatan', minWidth: 680 });
+        : dataTable({ columns: COLUMNS, rows: res.data, selectable: true, selected: ids, sort: { by: q.sort_by, order: q.sort_order }, mobileCard, caption: 'Daftar inventaris', minWidth: 680 });
     syncIndeterminate(body);
     renderSelectionBar();
   }
@@ -271,7 +271,7 @@ function createController(root, initialCtx) {
   }
 
   function syncControls() {
-    const search = el('#peralatan-search');
+    const search = el('#inventaris-search');
     if (search && document.activeElement !== search) search.value = q.search;
     el('[data-segment-slot]').innerHTML = segmentHtml(q);
     el('[data-view-slot]').innerHTML = viewToggle({ value: q.view });
@@ -293,15 +293,15 @@ function createController(root, initialCtx) {
   }
 
   async function setActive(rows, isActive) {
-    const label = rows.length === 1 ? rows[0].variant_code : `${rows.length} peralatan`;
+    const label = rows.length === 1 ? rows[0].variant_code : `${rows.length} inventaris`;
     const ok = await confirmDialog(
       isActive
         ? { title: 'Aktifkan kembali?', message: `${label} akan dapat dipakai kembali pada transaksi baru.`, confirmLabel: 'Ya, Aktifkan' }
-        : { title: 'Nonaktifkan peralatan?', message: `${label} tidak dapat dipakai pada transaksi baru. Data dan riwayat tetap tersimpan dan dapat diaktifkan kembali.`, confirmLabel: 'Ya, Nonaktifkan', tone: 'danger' },
+        : { title: 'Nonaktifkan inventaris?', message: `${label} tidak dapat dipakai pada transaksi baru. Data dan riwayat tetap tersimpan dan dapat diaktifkan kembali.`, confirmLabel: 'Ya, Nonaktifkan', tone: 'danger' },
     );
     if (!ok) return;
     const items = rows.map((r) => ({ id: r.id, updated_at: r.updated_at }));
-    const res = isActive ? await peralatanService.activate(items) : await peralatanService.deactivate(items);
+    const res = isActive ? await inventarisService.activate(items) : await inventarisService.deactivate(items);
     if (res.success) {
       toast.success(res.message);
       selected.clear();
@@ -313,7 +313,7 @@ function createController(root, initialCtx) {
 
   async function exportCsv(ids) {
     const params = toServiceParams(q);
-    const res = await peralatanService.exportRows({ search: params.search, sort_by: q.sort_by, sort_order: q.sort_order, filters: params.filters, ids });
+    const res = await inventarisService.exportRows({ search: params.search, sort_by: q.sort_by, sort_order: q.sort_order, filters: params.filters, ids });
     if (!res.success) {
       toast.error(res.message, 'Export gagal');
       return;
@@ -322,7 +322,7 @@ function createController(root, initialCtx) {
       toast.warning('Tidak ada data untuk diekspor.');
       return;
     }
-    downloadText(datedFilename('peralatan'), toCsv(res.data, EXPORT_COLUMNS));
+    downloadText(datedFilename('inventaris'), toCsv(res.data, EXPORT_COLUMNS));
     toast.success(`${res.data.length} baris diekspor ke CSV.`);
   }
 
@@ -388,7 +388,7 @@ function createController(root, initialCtx) {
   }
 
   const offs = [
-    on(root, 'input', '#peralatan-search', (e) => pushSearch(e.target.value)),
+    on(root, 'input', '#inventaris-search', (e) => pushSearch(e.target.value)),
     on(root, 'change', '[data-filter="category"]', (e) => update({ category: e.target.value || undefined })),
     on(root, 'change', '[data-filter="brand"]', (e) => update({ brand: e.target.value || undefined })),
     on(root, 'change', '[data-filter="availability"], [data-filter="active"], [data-filter="tracking"]', (e) => {
@@ -436,17 +436,17 @@ export default {
   render(ctx) {
     const q = readListQuery(ctx.query);
     return `${pageHeader({
-      title: 'Peralatan',
-      subtitle: 'Kelola data peralatan, stok, dan kondisi peralatan YAPALA.',
+      title: 'Inventaris',
+      subtitle: 'Kelola data inventaris, stok, dan kondisi inventaris YAPALA.',
       icon: 'package',
-      actions: `<div class="w-full lg:w-96">${searchInput({ id: 'peralatan-search', value: q.search, placeholder: 'Cari peralatan, kode, atau kategori…' })}</div>`,
+      actions: `<div class="w-full lg:w-96">${searchInput({ id: 'inventaris-search', value: q.search, placeholder: 'Cari inventaris, kode, atau kategori…' })}</div>`,
     })}
     <div class="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" data-stats aria-live="polite">${statsHtml(null)}</div>
     <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div data-segment-slot class="min-w-0">${segmentHtml(q)}</div>
       <div class="flex flex-wrap gap-2">
         ${button({ label: 'Export', icon: 'download', variant: 'secondary', attributes: { 'data-action': 'export' } })}
-        ${button({ label: 'Tambah Peralatan', icon: 'plus', variant: 'primary', href: `#${BASE}/tambah` })}
+        ${button({ label: 'Tambah Inventaris', icon: 'plus', variant: 'primary', href: `#${BASE}/tambah` })}
       </div>
     </div>
     <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-5">

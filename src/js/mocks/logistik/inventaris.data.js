@@ -1,5 +1,5 @@
 /**
- * Seed mock data Peralatan (D-042): contoh mengikuti referensi mockup.
+ * Seed mock data Inventaris (D-042): contoh mengikuti referensi mockup.
  * DATA SIMULASI – bukan data inventaris asli YAPALA.
  *
  * Konsistensi: seluruh stok awal berada di kelompok "Tersedia" karena menu Transaksi,
@@ -79,6 +79,6 @@ export const variants = [
 
 /** Perubahan master tambahan (selain pembuatan) untuk mengisi Riwayat Perubahan. */
 export const extraChangeLogs = [
-  { entity_id: 'VAR-0001', action: 'UPDATE', summary: 'Perubahan spesifikasi peralatan', changed_at: '2026-12-20T10:22:00+07:00' },
+  { entity_id: 'VAR-0001', action: 'UPDATE', summary: 'Perubahan spesifikasi inventaris', changed_at: '2026-12-20T10:22:00+07:00' },
   { entity_id: 'VAR-0015', action: 'DEACTIVATE', summary: 'Varian dinonaktifkan', changed_at: '2026-01-15T08:00:00+07:00' },
 ];

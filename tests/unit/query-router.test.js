@@ -5,8 +5,8 @@ import { createRouter } from '../../src/js/router.js';
 
 describe('query string (D-004)', () => {
   it('parse hash dengan path dan query', () => {
-    expect(parseHash('#/logistik/peralatan/detail?id=EQP-001')).toEqual({
-      path: '/logistik/peralatan/detail',
+    expect(parseHash('#/logistik/inventaris/detail?id=EQP-001')).toEqual({
+      path: '/logistik/inventaris/detail',
       query: { id: 'EQP-001' },
     });
   });
@@ -37,7 +37,7 @@ describe('router', () => {
   const pageA = { render: () => 'A' };
   const routes = [
     { path: '/dashboard', title: 'Dashboard', navKey: 'dashboard', breadcrumb: [], page: pageA },
-    { path: '/logistik/peralatan', title: 'Peralatan', navKey: 'logistik.peralatan', breadcrumb: [], page: pageA },
+    { path: '/logistik/inventaris', title: 'Inventaris', navKey: 'logistik.inventaris', breadcrumb: [], page: pageA },
   ];
   const notFound = { path: null, title: '404', breadcrumb: [], page: pageA };
 
@@ -64,12 +64,12 @@ describe('router', () => {
 
   it('navigate membawa query identifier', () => {
     const { router, onChange } = setup('#/dashboard');
-    router.navigate('/logistik/peralatan', { id: 'EQP-001' });
-    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/logistik/peralatan', query: { id: 'EQP-001' } }));
+    router.navigate('/logistik/inventaris', { id: 'EQP-001' });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ path: '/logistik/inventaris', query: { id: 'EQP-001' } }));
   });
 
   it('updateQuery menggabungkan dan menghapus nilai kosong', () => {
-    const { router, onChange } = setup('#/logistik/peralatan?page=3&search=tali');
+    const { router, onChange } = setup('#/logistik/inventaris?page=3&search=tali');
     router.updateQuery({ search: undefined, page: 1, status: ['A'] });
     expect(onChange.mock.calls.at(-1)[0].query).toEqual({ page: '1', status: 'A' });
   });

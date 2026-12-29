@@ -1,7 +1,7 @@
 /**
- * Detail Peralatan per varian (module-logistik.md §3.4, D-028, D-041).
- * Route: #/logistik/peralatan/detail?id=VAR-0001&tab=info
- * Referensi UI: ui/module-logistik/peralatan/YAPALA Webbing Equipment Dashboard.png
+ * Detail Inventaris per varian (module-logistik.md §3.4, D-028, D-041).
+ * Route: #/logistik/inventaris/detail?id=VAR-0001&tab=info
+ * Referensi UI: ui/module-logistik/inventaris/YAPALA Webbing Equipment Dashboard.png
  */
 import { escapeHtml, on, qs } from '../../../core/dom.js';
 import { icon } from '../../../core/icons.js';
@@ -14,12 +14,12 @@ import { confirmDialog } from '../../../components/overlay.js';
 import { pageHeader } from '../../../components/page-header.js';
 import { emptyState, errorState, loadingState, notFoundState, skeletonRows } from '../../../components/states.js';
 import { toast } from '../../../components/toast.js';
-import { peralatanService } from '../../../services/logistik/peralatan.service.js';
-import { changeTimeline, headerCard, priceText, statusCard, stockLedger, stockTable } from './peralatan-parts.js';
-import { categoryBadge, infoList, stockDonut, TRACKING_LABEL, uomLabel } from './peralatan-ui.js';
+import { inventarisService } from '../../../services/logistik/inventaris.service.js';
+import { changeTimeline, headerCard, priceText, statusCard, stockLedger, stockTable } from './inventaris-parts.js';
+import { categoryBadge, infoList, stockDonut, TRACKING_LABEL, uomLabel } from './inventaris-ui.js';
 import { openStockInDialog } from './stock-in.dialog.js';
 
-const BASE = '/logistik/peralatan';
+const BASE = '/logistik/inventaris';
 
 const TABS = [
   { key: 'info', label: 'Informasi Umum', icon: 'info' },
@@ -56,7 +56,7 @@ function infoTab(d) {
   const uom = uomLabel(d);
   const details = infoList([
     ['Kategori', categoryBadge(d.category, 'sm')],
-    ['Nama Peralatan', escapeHtml(d.name)],
+    ['Nama Inventaris', escapeHtml(d.name)],
     ['Kode Katalog', escapeHtml(d.catalog_code)],
     ['Kode Varian', escapeHtml(d.variant_code)],
     ['Tipe Tracking', `${icon(d.tracking_type === 'SERIALIZED' ? 'barcode' : 'layers', { size: 'sm', className: 'mr-1 inline align-[-3px]' })}${TRACKING_LABEL[d.tracking_type]}`],
@@ -97,25 +97,25 @@ function createController(root, initialCtx) {
   const el = (s) => qs(s, root);
 
   function renderNotFound(message) {
-    root.innerHTML = `${pageHeader({ title: 'Detail Peralatan', backHref: `#${BASE}` })}
+    root.innerHTML = `${pageHeader({ title: 'Detail Inventaris', backHref: `#${BASE}` })}
       <div class="${CARD_CLASS}">${notFoundState({
-        title: 'Peralatan tidak ditemukan',
-        message: message || 'Data peralatan dengan ID tersebut tidak ada. Periksa kembali tautan atau kembali ke daftar.',
-        action: button({ label: 'Kembali ke Daftar Peralatan', icon: 'arrow-left', variant: 'primary', href: `#${BASE}` }),
+        title: 'Inventaris tidak ditemukan',
+        message: message || 'Data inventaris dengan ID tersebut tidak ada. Periksa kembali tautan atau kembali ke daftar.',
+        action: button({ label: 'Kembali ke Daftar Inventaris', icon: 'arrow-left', variant: 'primary', href: `#${BASE}` }),
       })}</div>`;
   }
 
   async function load() {
     const id = ctx.query.id;
     if (typeof id !== 'string' || !id.trim()) {
-      renderNotFound('ID peralatan tidak ada pada alamat halaman.');
+      renderNotFound('ID inventaris tidak ada pada alamat halaman.');
       return;
     }
-    root.innerHTML = loadingState({ label: 'Memuat detail peralatan…' });
-    const res = await peralatanService.get(id);
+    root.innerHTML = loadingState({ label: 'Memuat detail inventaris…' });
+    const res = await inventarisService.get(id);
     if (!res.success) {
       if (res.code === 'NOT_FOUND') renderNotFound();
-      else root.innerHTML = `${pageHeader({ title: 'Detail Peralatan', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${errorState({ message: res.message, retryAction: 'retry' })}</div>`;
+      else root.innerHTML = `${pageHeader({ title: 'Detail Inventaris', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${errorState({ message: res.message, retryAction: 'retry' })}</div>`;
       return;
     }
     detail = res.data;
@@ -126,13 +126,13 @@ function createController(root, initialCtx) {
 
   function renderPage() {
     const d = detail;
-    root.innerHTML = `${pageHeader({ title: 'Detail Peralatan', subtitle: 'Informasi lengkap, stok, riwayat, dan kondisi peralatan.', backHref: `#${BASE}`, actions: headerActions(d) })}
+    root.innerHTML = `${pageHeader({ title: 'Detail Inventaris', subtitle: 'Informasi lengkap, stok, riwayat, dan kondisi inventaris.', backHref: `#${BASE}`, actions: headerActions(d) })}
       ${d.is_active ? '' : `<div class="mb-4 flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-700" role="status">${icon('ban', { size: 'sm', className: 'mt-0.5' })}<span>Varian ini <strong>nonaktif</strong> dan tidak dapat dipakai pada transaksi baru. Riwayat tetap tersimpan.</span></div>`}
       <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         ${headerCard(d)}
         ${statusCard(d)}
       </div>
-      <div class="mt-5" data-tabs-slot>${tabs({ items: TABS, active: tab, label: 'Bagian detail peralatan' })}</div>
+      <div class="mt-5" data-tabs-slot>${tabs({ items: TABS, active: tab, label: 'Bagian detail inventaris' })}</div>
       <div class="mt-4" data-tab-panel role="tabpanel"></div>`;
     renderTab();
   }
@@ -140,7 +140,7 @@ function createController(root, initialCtx) {
   async function renderTab() {
     const panel = el('[data-tab-panel]');
     if (!panel || !detail) return;
-    el('[data-tabs-slot]').innerHTML = tabs({ items: TABS, active: tab, label: 'Bagian detail peralatan' });
+    el('[data-tabs-slot]').innerHTML = tabs({ items: TABS, active: tab, label: 'Bagian detail inventaris' });
     if (tab === 'info') {
       panel.innerHTML = infoTab(detail);
       return;
@@ -154,7 +154,7 @@ function createController(root, initialCtx) {
         ${card({ title: detail.tracking_type === 'SERIALIZED' ? 'Daftar Unit' : 'Stok per Lokasi', icon: 'map-pin', padded: false, body: `<div class="pt-3">${stockTable(detail)}</div>`, actions: `<span class="text-xs text-slate-500">Stok berubah hanya melalui transaksi tercatat</span>` })}
         ${card({ title: 'Riwayat Stok', icon: 'history', body: '<div data-ledger>' + skeletonRows({ rows: 2 }) + '</div>' })}
       </div>`;
-      if (!cache.ledger) cache.ledger = await peralatanService.stockTransactions(detail.id);
+      if (!cache.ledger) cache.ledger = await inventarisService.stockTransactions(detail.id);
       const target = el('[data-ledger]');
       if (!target) return;
       target.innerHTML = cache.ledger.success ? stockLedger(cache.ledger.data, detail) : errorState({ compact: true, message: cache.ledger.message, retryAction: 'retry-tab' });
@@ -162,7 +162,7 @@ function createController(root, initialCtx) {
     }
     if (tab === 'perubahan') {
       panel.innerHTML = card({ title: 'Riwayat Perubahan', icon: 'history', body: `<div data-logs>${skeletonRows({ rows: 3 })}</div>`, actions: `<span class="text-xs text-slate-500">Dibuat ${formatDateTime(detail.created_at)} oleh ${escapeHtml(detail.created_by)}</span>` });
-      if (!cache.logs) cache.logs = await peralatanService.changeLogs(detail.id);
+      if (!cache.logs) cache.logs = await inventarisService.changeLogs(detail.id);
       const target = el('[data-logs]');
       if (!target) return;
       target.innerHTML = cache.logs.success ? changeTimeline(cache.logs.data) : errorState({ compact: true, message: cache.logs.message, retryAction: 'retry-tab' });
@@ -173,11 +173,11 @@ function createController(root, initialCtx) {
     const ok = await confirmDialog(
       isActive
         ? { title: 'Aktifkan kembali?', message: `${detail.variant_code} akan dapat dipakai kembali pada transaksi baru.`, confirmLabel: 'Ya, Aktifkan' }
-        : { title: 'Nonaktifkan peralatan?', message: `${detail.variant_code} tidak dapat dipakai pada transaksi baru. Data dan riwayat tetap tersimpan dan dapat diaktifkan kembali.`, confirmLabel: 'Ya, Nonaktifkan', tone: 'danger' },
+        : { title: 'Nonaktifkan inventaris?', message: `${detail.variant_code} tidak dapat dipakai pada transaksi baru. Data dan riwayat tetap tersimpan dan dapat diaktifkan kembali.`, confirmLabel: 'Ya, Nonaktifkan', tone: 'danger' },
     );
     if (!ok) return;
     const items = [{ id: detail.id, updated_at: detail.updated_at }];
-    const res = isActive ? await peralatanService.activate(items) : await peralatanService.deactivate(items);
+    const res = isActive ? await inventarisService.activate(items) : await inventarisService.deactivate(items);
     if (res.success) toast.success(res.message);
     else toast.error(res.message, res.code === 'CONFLICT' ? 'Data berubah' : 'Gagal');
     load();
@@ -234,7 +234,7 @@ let controller = null;
 
 export default {
   render() {
-    return loadingState({ label: 'Memuat detail peralatan…' });
+    return loadingState({ label: 'Memuat detail inventaris…' });
   },
   mount(root, ctx) {
     controller = createController(root, ctx);

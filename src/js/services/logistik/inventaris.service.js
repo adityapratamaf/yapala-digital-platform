@@ -1,10 +1,10 @@
 /**
- * Service Peralatan (api-contract.md §5.1).
- * Seluruh operasi data halaman Peralatan WAJIB melalui service ini.
+ * Service Inventaris (api-contract.md §5.1).
+ * Seluruh operasi data halaman Inventaris WAJIB melalui service ini.
  */
 import { api } from '../api.js';
 
-export const peralatanService = {
+export const inventarisService = {
   /** Daftar varian (D-028). params: { page, page_size, search, sort_by, sort_order, filters } */
   list(params) {
     return api.request('equipment_variant.list', params);
@@ -24,7 +24,7 @@ export const peralatanService = {
     return api.request('equipment_variant.get', { id });
   },
 
-  /** Daftar equipment (untuk "Tambah varian ke peralatan yang ada"). */
+  /** Daftar equipment (untuk "Tambah varian ke inventaris yang ada"). */
   listEquipment() {
     return api.request('equipment.list');
   },

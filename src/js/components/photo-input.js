@@ -9,7 +9,7 @@ import { icon } from '../core/icons.js';
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
-export function photoInput({ id, title = 'Foto Peralatan' } = {}) {
+export function photoInput({ id, title = 'Foto Inventaris' } = {}) {
   return `<div data-photo-input="${escapeHtml(id)}">
     <label for="${escapeHtml(id)}" class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 px-4 py-8 text-center transition-colors hover:border-primary-300 hover:bg-primary-50/40" data-photo-drop>
       <span class="text-primary-500">${icon('cloud-upload', { size: 'xl' })}</span>

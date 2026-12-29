@@ -2,11 +2,11 @@ import { expect } from '@playwright/test';
 
 export const ROUTES = [
   { path: '/dashboard', heading: 'Dashboard', crumbs: ['Dashboard'], navKey: 'dashboard' },
-  { path: '/logistik/peralatan', heading: 'Peralatan', crumbs: ['Logistik', 'Peralatan'], navKey: 'logistik.peralatan' },
+  { path: '/logistik/inventaris', heading: 'Inventaris', crumbs: ['Logistik', 'Inventaris'], navKey: 'logistik.inventaris' },
   { path: '/logistik/transaksi', heading: 'Transaksi', crumbs: ['Logistik', 'Transaksi'], navKey: 'logistik.transaksi' },
   { path: '/logistik/stock-opname', heading: 'Stock Opname', crumbs: ['Logistik', 'Stock Opname'], navKey: 'logistik.stock-opname' },
-  { path: '/logistik/perawatan', heading: 'Perawatan Peralatan', crumbs: ['Logistik', 'Perawatan'], navKey: 'logistik.perawatan' },
-  { path: '/logistik/katalog', heading: 'Katalog Peralatan', crumbs: ['Logistik', 'Katalog'], navKey: 'logistik.katalog' },
+  { path: '/logistik/perawatan', heading: 'Perawatan Inventaris', crumbs: ['Logistik', 'Perawatan'], navKey: 'logistik.perawatan' },
+  { path: '/logistik/katalog', heading: 'Katalog Inventaris', crumbs: ['Logistik', 'Katalog'], navKey: 'logistik.katalog' },
   { path: '/logistik/laporan', heading: 'Laporan', crumbs: ['Logistik', 'Laporan'], navKey: 'logistik.laporan' },
 ];
 

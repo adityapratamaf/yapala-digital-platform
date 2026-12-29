@@ -1,6 +1,6 @@
 /**
- * State daftar Peralatan di query hash (D-004, D-013).
- * #/logistik/peralatan?page=2&search=web&category=CAT-001&tracking=SERIALIZED&availability=AVAILABLE&active=true&view=grid
+ * State daftar Inventaris di query hash (D-004, D-013).
+ * #/logistik/inventaris?page=2&search=web&category=CAT-001&tracking=SERIALIZED&availability=AVAILABLE&active=true&view=grid
  */
 import { DEFAULT_PAGE_SIZES } from '../../../components/pagination.js';
 

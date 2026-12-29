@@ -8,53 +8,53 @@ const rows = (page) => page.locator('[data-list-body] tr[data-row-id]:visible, [
 const summary = (page) => page.locator('[data-list-summary]');
 
 async function openList(page, query = '') {
-  await page.goto(`/#/logistik/peralatan${query}`);
-  await expect(summary(page)).toContainText('peralatan');
+  await page.goto(`/#/logistik/inventaris${query}`);
+  await expect(summary(page)).toContainText('inventaris');
 }
 
-test.describe('Daftar Peralatan (D-028, D-035, D-046)', () => {
+test.describe('Daftar Inventaris (D-028, D-035, D-046)', () => {
   test('memuat statistik, daftar per varian, tanpa overflow', async ({ page }, testInfo) => {
     await openList(page);
-    await expect(summary(page)).toHaveText('Menampilkan 1 – 10 dari 15 peralatan');
+    await expect(summary(page)).toHaveText('Menampilkan 1 – 10 dari 15 inventaris');
     await expect(page.locator('[data-stats]')).toContainText('156');
     await expect(rows(page)).toHaveCount(10);
     await expectNoHorizontalOverflow(page);
-    await page.screenshot({ path: testInfo.outputPath('peralatan-list.png'), fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath('inventaris-list.png'), fullPage: true });
   });
 
   test('search, segmented tracking, filter nonaktif, dan pagination tercermin di URL', async ({ page }, testInfo) => {
     await openList(page);
-    await page.locator('#peralatan-search').fill('WEB');
+    await page.locator('#inventaris-search').fill('WEB');
     await expect(page).toHaveURL(/search=WEB/);
-    await expect(summary(page)).toHaveText('Menampilkan 1 – 3 dari 3 peralatan');
+    await expect(summary(page)).toHaveText('Menampilkan 1 – 3 dari 3 inventaris');
 
-    await page.goto('/#/logistik/peralatan');
+    await page.goto('/#/logistik/inventaris');
     await page.getByRole('button', { name: 'Serialized', exact: true }).click();
     await expect(page).toHaveURL(/tracking=SERIALIZED/);
-    await expect(summary(page)).toContainText('dari 7 peralatan');
+    await expect(summary(page)).toContainText('dari 7 inventaris');
 
-    await page.goto('/#/logistik/peralatan?active=false');
-    await expect(summary(page)).toHaveText('Menampilkan 1 – 1 dari 1 peralatan');
+    await page.goto('/#/logistik/inventaris?active=false');
+    await expect(summary(page)).toHaveText('Menampilkan 1 – 1 dari 1 inventaris');
     await expect(rows(page).first()).toContainText('CAR-0003');
-    if (!isDesktop(testInfo)) await expect(page.locator('[data-filter-open="peralatan-filter"] [data-filter-count]')).toHaveText('1');
+    if (!isDesktop(testInfo)) await expect(page.locator('[data-filter-open="inventaris-filter"] [data-filter-count]')).toHaveText('1');
 
-    await page.goto('/#/logistik/peralatan');
+    await page.goto('/#/logistik/inventaris');
     await page.getByRole('button', { name: 'Selanjutnya' }).click();
     await expect(page).toHaveURL(/page=2/);
-    await expect(summary(page)).toHaveText('Menampilkan 11 – 15 dari 15 peralatan');
+    await expect(summary(page)).toHaveText('Menampilkan 11 – 15 dari 15 inventaris');
   });
 
   test('empty state hasil pencarian dengan reset filter', async ({ page }) => {
     await openList(page, '?search=tidak-ada-alat');
-    await expect(page.getByRole('heading', { name: 'Peralatan tidak ditemukan' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Inventaris tidak ditemukan' })).toBeVisible();
     await page.locator('[data-list-body]').getByRole('button', { name: 'Reset Filter' }).click();
-    await expect(summary(page)).toHaveText('Menampilkan 1 – 10 dari 15 peralatan');
+    await expect(summary(page)).toHaveText('Menampilkan 1 – 10 dari 15 inventaris');
   });
 
   test('export CSV sesuai filter (D-043)', async ({ page }) => {
     await openList(page, '?search=WEB');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export', exact: true }).click()]);
-    expect(download.suggestedFilename()).toMatch(/^peralatan-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(download.suggestedFilename()).toMatch(/^inventaris-\d{4}-\d{2}-\d{2}\.csv$/);
     const content = await (await download.createReadStream()).toArray();
     const text = Buffer.concat(content).toString('utf8');
     expect(text).toContain('Kode Varian;Kode Katalog;Nama');
@@ -69,7 +69,7 @@ test.describe('Daftar Peralatan (D-028, D-035, D-046)', () => {
     await expect(page.locator('[data-selection-bar]')).toContainText('2 dipilih');
     await page.locator('[data-selection-bar]').getByRole('button', { name: 'Nonaktifkan' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Ya, Nonaktifkan' }).click();
-    await expect(page.locator('[data-toast="success"]')).toContainText('2 peralatan berhasil dinonaktifkan');
+    await expect(page.locator('[data-toast="success"]')).toContainText('2 inventaris berhasil dinonaktifkan');
     await expect(rows(page).filter({ has: page.getByText('Nonaktif', { exact: true }) })).toHaveCount(2);
   });
 
@@ -83,9 +83,9 @@ test.describe('Daftar Peralatan (D-028, D-035, D-046)', () => {
   });
 });
 
-test.describe('Detail Peralatan (D-041)', () => {
+test.describe('Detail Inventaris (D-041)', () => {
   test('menampilkan data varian, stok per lokasi, dan riwayat', async ({ page }, testInfo) => {
-    await page.goto('/#/logistik/peralatan/detail?id=VAR-0003');
+    await page.goto('/#/logistik/inventaris/detail?id=VAR-0003');
     await expect(page.locator('[data-variant-code]')).toHaveText('WEB-0003');
     await expect(page.getByRole('heading', { name: 'Webbing', level: 2 })).toBeVisible();
     await page.getByRole('tab', { name: 'Stok & Lokasi' }).click();
@@ -97,24 +97,24 @@ test.describe('Detail Peralatan (D-041)', () => {
     await page.getByRole('tab', { name: 'Riwayat Perubahan' }).click();
     await expect(page.locator('[data-logs]')).toContainText('Penambahan data');
     await expectNoHorizontalOverflow(page);
-    await page.screenshot({ path: testInfo.outputPath('peralatan-detail.png'), fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath('inventaris-detail.png'), fullPage: true });
   });
 
   test('Serialized menampilkan unit dengan kode otomatis', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/detail?id=VAR-0004&tab=stok');
+    await page.goto('/#/logistik/inventaris/detail?id=VAR-0004&tab=stok');
     await expect(page.locator('[data-unit-code]')).toHaveCount(4);
     await expect(page.locator('[data-unit-code="CAR-0001-01"]')).toBeVisible();
   });
 
   test('ID tidak ditemukan / kosong menampilkan not-found state', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/detail?id=VAR-9999');
-    await expect(page.getByRole('heading', { name: 'Peralatan tidak ditemukan' })).toBeVisible();
-    await page.goto('/#/logistik/peralatan/detail');
-    await expect(page.getByText('ID peralatan tidak ada pada alamat halaman.')).toBeVisible();
+    await page.goto('/#/logistik/inventaris/detail?id=VAR-9999');
+    await expect(page.getByRole('heading', { name: 'Inventaris tidak ditemukan' })).toBeVisible();
+    await page.goto('/#/logistik/inventaris/detail');
+    await expect(page.getByText('ID inventaris tidak ada pada alamat halaman.')).toBeVisible();
   });
 
   test('Tambah Stok: keterangan wajib, lalu stok bertambah (D-032, D-047)', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/detail?id=VAR-0001');
+    await page.goto('/#/logistik/inventaris/detail?id=VAR-0001');
     await expect(page.locator('[data-variant-code]')).toHaveText('WEB-0001');
     await page.getByRole('button', { name: 'Aksi lain' }).click();
     await page.getByRole('menuitem', { name: 'Tambah Stok' }).click();
@@ -130,7 +130,7 @@ test.describe('Detail Peralatan (D-041)', () => {
   });
 
   test('Nonaktifkan lalu Aktifkan kembali (D-037)', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/detail?id=VAR-0002');
+    await page.goto('/#/logistik/inventaris/detail?id=VAR-0002');
     await expect(page.locator('[data-variant-code]')).toHaveText('WEB-0002');
     await page.getByRole('button', { name: 'Aksi lain' }).click();
     await page.getByRole('menuitem', { name: 'Nonaktifkan' }).click();
@@ -144,10 +144,10 @@ test.describe('Detail Peralatan (D-041)', () => {
   });
 });
 
-test.describe('Tambah Peralatan (D-029, D-030)', () => {
+test.describe('Tambah Inventaris (D-029, D-030)', () => {
   test('validasi langkah 1, lalu simpan equipment baru Non-Serialized', async ({ page }, testInfo) => {
-    await page.goto('/#/logistik/peralatan/tambah');
-    await expect(page.getByRole('heading', { name: 'Tambah Peralatan', level: 1 })).toBeVisible();
+    await page.goto('/#/logistik/inventaris/tambah');
+    await expect(page.getByRole('heading', { name: 'Tambah Inventaris', level: 1 })).toBeVisible();
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
     await expect(page.locator('[data-error-for="equipment.name"]')).toBeVisible();
     await expect(page.locator('[data-error-for="equipment.tracking_type"]')).toBeVisible();
@@ -173,15 +173,15 @@ test.describe('Tambah Peralatan (D-029, D-030)', () => {
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
 
     await expect(page.getByRole('heading', { name: 'Daftar Varian (2)' })).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath('peralatan-create-confirm.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Simpan Peralatan' }).click();
-    await expect(page).toHaveURL(/#\/logistik\/peralatan\/detail\?id=VAR-/);
+    await page.screenshot({ path: testInfo.outputPath('inventaris-create-confirm.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Simpan Inventaris' }).click();
+    await expect(page).toHaveURL(/#\/logistik\/inventaris\/detail\?id=VAR-/);
     await expect(page.locator('[data-variant-code]')).toHaveText('MAT-0001');
     await expect(page.getByText('Total Stok').locator('..')).toContainText('8 unit');
   });
 
   test('kode katalog duplikat ditolak mock service dan kembali ke langkah 1', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/tambah');
+    await page.goto('/#/logistik/inventaris/tambah');
     await page.locator('#pc-category').selectOption('CAT-001');
     await page.locator('#pc-name').fill('Webbing Lain');
     await page.locator('#pc-code').fill('WEB');
@@ -189,13 +189,13 @@ test.describe('Tambah Peralatan (D-029, D-030)', () => {
     await page.locator('#pc-uom').selectOption('UOM-001');
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
-    await page.getByRole('button', { name: 'Simpan Peralatan' }).click();
+    await page.getByRole('button', { name: 'Simpan Inventaris' }).click();
     await expect(page.locator('[data-error-for="equipment.catalog_code"]')).toContainText('Kode katalog sudah dipakai');
     await expect(page.locator('#pc-code')).toBeVisible();
   });
 
   test('tambah varian Serialized ke equipment yang ada (kode lanjutan)', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/tambah');
+    await page.goto('/#/logistik/inventaris/tambah');
     await page.locator('input[name="create_mode"][value="existing"]').check();
     await page.locator('#pc-equipment').selectOption('EQP-004');
     await expect(page.getByText('Helm', { exact: true })).toBeVisible();
@@ -206,14 +206,14 @@ test.describe('Tambah Peralatan (D-029, D-030)', () => {
     await page.getByRole('button', { name: 'Tambah sekaligus' }).click();
     await expect(page.getByText('3 unit · kode unit dibuat otomatis saat disimpan')).toBeVisible();
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
-    await page.getByRole('button', { name: 'Simpan Peralatan' }).click();
+    await page.getByRole('button', { name: 'Simpan Inventaris' }).click();
     await expect(page.locator('[data-variant-code]')).toHaveText('HEL-0002');
     await page.getByRole('tab', { name: 'Stok & Lokasi' }).click();
     await expect(page.locator('[data-unit-code] td:first-child')).toHaveText(['HEL-0002-01', 'HEL-0002-02', 'HEL-0002-03']);
   });
 
   test('duplikasi mengisi equipment dan atribut tanpa stok (D-044)', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/tambah?duplicate_from=VAR-0004');
+    await page.goto('/#/logistik/inventaris/tambah?duplicate_from=VAR-0004');
     await expect(page.getByText('Duplikasi dari CAR-0001')).toBeVisible();
     await expect(page.locator('input[name="create_mode"][value="existing"]')).toBeChecked();
     await expect(page.locator('#pc-equipment')).toHaveValue('EQP-002');
@@ -224,23 +224,23 @@ test.describe('Tambah Peralatan (D-029, D-030)', () => {
   });
 
   test('Batal dengan data terisi meminta konfirmasi', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/tambah');
+    await page.goto('/#/logistik/inventaris/tambah');
     await page.locator('#pc-name').fill('Sesuatu');
     await page.getByRole('button', { name: 'Batal' }).click();
     await expect(page.getByRole('dialog')).toContainText('Batalkan penambahan?');
     await page.getByRole('dialog').getByRole('button', { name: 'Ya, Batalkan' }).click();
-    await expect(page).toHaveURL(/#\/logistik\/peralatan$/);
+    await expect(page).toHaveURL(/#\/logistik\/inventaris$/);
   });
 });
 
-test.describe('Edit Peralatan (D-038, D-040)', () => {
+test.describe('Edit Inventaris (D-038, D-040)', () => {
   test('ubah atribut varian, tipe tracking & kode terkunci, riwayat tercatat', async ({ page }, testInfo) => {
-    await page.goto('/#/logistik/peralatan/edit?id=VAR-0002');
+    await page.goto('/#/logistik/inventaris/edit?id=VAR-0002');
     await expect(page.locator('#pe-color')).toHaveValue('Biru');
     await expect(page.locator('#pe-catalog')).toHaveAttribute('readonly', '');
     await expect(page.locator('input[name="tracking_type_locked"]').first()).toBeDisabled();
     await expect(page.getByText(/berlaku untuk seluruh\s+3 varian/)).toBeVisible();
-    await page.screenshot({ path: testInfo.outputPath('peralatan-edit.png'), fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath('inventaris-edit.png'), fullPage: true });
 
     await page.locator('#pe-color').fill('Biru Tua');
     await page.locator('#pe-unit-price').fill('-5');
@@ -254,7 +254,7 @@ test.describe('Edit Peralatan (D-038, D-040)', () => {
   });
 
   test('tab Stok & Lokasi read-only', async ({ page }) => {
-    await page.goto('/#/logistik/peralatan/edit?id=VAR-0001');
+    await page.goto('/#/logistik/inventaris/edit?id=VAR-0001');
     await page.getByRole('tab', { name: 'Stok & Lokasi' }).click();
     await expect(page.getByText('Stok tidak dapat diubah di sini.')).toBeVisible();
     await expect(page.locator('[data-panel="stok"] input')).toHaveCount(0);
