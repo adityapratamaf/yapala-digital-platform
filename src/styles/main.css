@@ -35,7 +35,8 @@
   --color-primary-900: #772b14;
 
   /* Permukaan */
-  --color-surface-app: #f6f7f8;
+  /* D-053: abu-abu sangat muda – lebih terang dari sebelumnya (#f6f7f8), tetap beda dari putih sidebar/topbar */
+  --color-surface-app: #fafbfc;
   --color-surface-card: #ffffff;
 
   --radius-card: 0.875rem;

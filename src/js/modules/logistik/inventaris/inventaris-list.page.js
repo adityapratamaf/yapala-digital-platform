@@ -87,7 +87,7 @@ function rowActions(row) {
 }
 
 /**
- * Di bawah 1536 px (2xl), kolom Kategori dan Varian/Spesifikasi digabung ke sel Kode/Nama
+ * Bila area tabel < 80rem, kolom Kategori dan Varian/Spesifikasi digabung ke sel Kode/Nama
  * agar kolom Stok, Status, dan Aksi tetap terlihat tanpa scroll horizontal di desktop.
  */
 function codeName(row) {
@@ -95,12 +95,14 @@ function codeName(row) {
     ${thumb('sm')}
     <div class="min-w-0">
       <a href="${detailHref(row.id)}" class="block hover:text-primary-600"><span class="block font-semibold text-slate-900">${escapeHtml(row.variant_code)}</span><span class="block truncate text-slate-600">${escapeHtml(row.name)}</span></a>
-      <div class="mt-1 2xl:hidden">${variantSpecText(row) === '-' ? '' : `<p class="line-clamp-1 text-xs text-slate-500">${escapeHtml(variantSpecText(row))}</p>`}<div class="mt-1 flex flex-wrap gap-1">${categoryBadge(row.category, 'sm')}${trackingBadge(row.tracking_type, 'sm')}</div></div>
+      <div class="mt-1 @7xl:hidden">${variantSpecText(row) === '-' ? '' : `<p class="line-clamp-1 text-xs text-slate-500">${escapeHtml(variantSpecText(row))}</p>`}<div class="mt-1 flex flex-wrap gap-1">${categoryBadge(row.category, 'sm')}${trackingBadge(row.tracking_type, 'sm')}</div></div>
     </div>
   </div>`;
 }
 
-const WIDE_ONLY = 'hidden 2xl:table-cell';
+// Container query: kolom dipisah hanya bila AREA TABEL ≥ 80rem (1280 px), bukan berdasarkan lebar layar,
+// sehingga tetap pas baik saat sidebar expand maupun collapse.
+const WIDE_ONLY = 'hidden @7xl:table-cell';
 
 const COLUMNS = [
   { key: 'variant_code', label: 'Kode / Nama', sortable: true, render: codeName, className: 'min-w-48' },
@@ -455,7 +457,7 @@ export default {
         body: '<div data-filter-body class="space-y-5"><div class="h-40 animate-pulse rounded-lg bg-slate-100"></div></div>',
         footer: button({ label: 'Reset Filter', icon: 'rotate-cw', variant: 'outline', block: true, attributes: { 'data-action': 'reset-filter' } }),
       })}
-      <section class="${CARD_CLASS} min-w-0">
+      <section class="${CARD_CLASS} @container min-w-0">
         <div class="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
           <div data-list-summary></div>
           <div class="flex items-center gap-2">
