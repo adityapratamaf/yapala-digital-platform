@@ -154,7 +154,7 @@ function statsHtml(summary) {
   return [
     statCard({ label: 'Total Stok/Unit', value: formatNumber(summary.total), icon: 'package', tone: 'primary', delta: `${formatNumber(summary.variant_count)} varian`, deltaTone: 'neutral' }),
     statCard({ label: 'Tersedia', value: formatNumber(summary.AVAILABLE), icon: 'layers', tone: 'success', delta: pct(summary.AVAILABLE), deltaTone: 'success' }),
-    statCard({ label: 'Dipinjam', value: formatNumber(summary.BORROWED), icon: 'calendar-days', tone: 'warning', delta: pct(summary.BORROWED), deltaTone: 'warning' }),
+    statCard({ label: 'Peminjaman', value: formatNumber(summary.BORROWED), icon: 'calendar-days', tone: 'warning', delta: pct(summary.BORROWED), deltaTone: 'warning' }),
     statCard({ label: 'Perawatan & Karantina', value: formatNumber(care), icon: 'wrench', tone: 'danger', delta: pct(care), deltaTone: 'danger' }),
   ].join('');
 }

@@ -125,7 +125,7 @@ Satu baris = satu **varian** (D-028). Menampilkan:
 
 Kartu statistik (D-046), dihitung dari data varian aktif sesuai filter:
 - Total = jumlah seluruh unit/stok;
-- Tersedia, Dipinjam, dan Perawatan + Karantina, masing-masing dengan persentase terhadap Total;
+- Tersedia, Peminjaman, dan Perawatan + Karantina, masing-masing dengan persentase terhadap Total;
 - badge "+N item" tidak ditampilkan sampai definisi periodenya diputuskan.
 
 Fitur UI:
@@ -233,7 +233,7 @@ Kelompok ketersediaan stok/unit (D-034):
 |---|---|---|
 | Tersedia | `AVAILABLE` | Siap dipakai/dipinjam |
 | Penggunaan | `IN_USE` | Dipakai internal organisasi melalui transaksi jenis Penggunaan (D-036) |
-| Dipinjam | `BORROWED` | Keluar melalui transaksi jenis Peminjaman |
+| Peminjaman | `BORROWED` | Keluar melalui transaksi jenis Peminjaman (label diganti dari "Dipinjam", D-055) |
 | Perawatan | `MAINTENANCE` | Sedang dalam perawatan |
 | Karantina | `QUARANTINE` | Tidak layak pakai (disposition `UNFIT_QUARANTINE`) |
 
@@ -276,7 +276,7 @@ Constraint:
 # 4. Menu Transaksi (Peminjaman & Penggunaan)
 
 > Submenu ini dulu bernama "Peminjaman" (D-036). Aturan pada bagian 4 berlaku untuk **kedua jenis transaksi**:
-> - **Peminjaman**: barang keluar untuk dipinjam; stok masuk kelompok "Dipinjam".
+> - **Peminjaman**: barang keluar untuk dipinjam; stok masuk kelompok "Peminjaman".
 > - **Penggunaan**: barang dipakai internal organisasi; stok masuk kelompok "Penggunaan".
 >
 > Jenis transaksi dipilih eksplisit di form. Aturannya sama dengan Peminjaman: multi-item, unit Serialized dipilih per unit, tanggal rencana kembali wajib, tanpa partial return, dan exception kehilangan/kerusakan dicatat resmi. Field, status, dan tampilan detailnya diputuskan di Fase 4 (OQ-LOG-004).
@@ -794,4 +794,5 @@ Status per menu: untuk **Inventaris** (Daftar & Detail), Export, Duplikasi, aksi
 
 | ID | Keputusan | Dampak |
 |---|---|---|
-| D-048 | Submenu **"Peralatan" diganti nama menjadi "Inventaris"**, dan seluruh istilah "peralatan" di aplikasi diganti "inventaris" (termasuk teks menu lain, mis. "Katalog Inventaris", "Perawatan Inventaris"). | Route /logistik/peralatan → /logistik/inventaris; folder/file modules/logistik/peralatan/* → modules/logistik/inventaris/*, peralatan.service|validation|mock|data → inventaris.*; nav key logistik.inventaris; nama file export inventaris-YYYY-MM-DD.csv; folder mockup ui/module-logistik/inventaris/; dokumen diperbarui. Nama operasi API (equipment_variant.*, equipment.*) dan nama tabel/kolom berbahasa Inggris **tidak berubah**. Tidak diubah: `docs/prompts/` (prompt asli pengguna) dan `docs/modules/module-user-roles-rbac/` (diabaikan atas permintaan pengguna). |
+| D-048 | Submenu **"Peralatan" diganti nama menjadi "Inventaris"**, dan seluruh istilah "peralatan" di aplikasi diganti "inventaris" (termasuk teks menu lain, mis. "Katalog Inventaris", "Perawatan Inventaris"). | Route `/logistik/peralatan` → `/logistik/inventaris`; folder/file `modules/logistik/peralatan/*` → `modules/logistik/inventaris/*`; `peralatan.service`, `.validation`, `.mock`, `.data` → `inventaris.*`; nav key `logistik.inventaris`; nama file export `inventaris-YYYY-MM-DD.csv`; folder mockup `ui/module-logistik/inventaris/`; dokumen diperbarui. Nama operasi API (`equipment_variant.*`, `equipment.*`) dan nama tabel/kolom berbahasa Inggris **tidak berubah**. Tidak diubah: `docs/prompts/` (prompt asli pengguna) dan `docs/modules/module-user-roles-rbac/` (diabaikan atas permintaan pengguna). |
+| D-055 | Label kelompok ketersediaan **"Dipinjam" diganti "Peminjaman"**. Kelompok menjadi: Tersedia / Penggunaan / Peminjaman / Perawatan / Karantina. Nilai teknis tetap `BORROWED`. Mengganti label pada D-034 dan D-046. | Filter Ketersediaan, ringkasan Status & Stok, donut, badge unit, kartu statistik, kolom export CSV (§3.2, §3.5). |

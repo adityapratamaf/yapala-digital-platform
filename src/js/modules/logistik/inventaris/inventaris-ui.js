@@ -10,7 +10,7 @@ import { badge } from '../../../components/badge.js';
 export const AVAILABILITY = [
   { key: 'AVAILABLE', label: 'Tersedia', icon: 'package', dot: 'bg-emerald-500', color: 'var(--color-emerald-500)' },
   { key: 'IN_USE', label: 'Penggunaan', icon: 'users', dot: 'bg-sky-500', color: 'var(--color-sky-500)' },
-  { key: 'BORROWED', label: 'Dipinjam', icon: 'arrow-left-right', dot: 'bg-primary-500', color: 'var(--color-primary-500)' },
+  { key: 'BORROWED', label: 'Peminjaman', icon: 'arrow-left-right', dot: 'bg-primary-500', color: 'var(--color-primary-500)' }, // D-055
   { key: 'MAINTENANCE', label: 'Perawatan', icon: 'wrench', dot: 'bg-red-500', color: 'var(--color-red-500)' },
   { key: 'QUARANTINE', label: 'Karantina', icon: 'ban', dot: 'bg-slate-400', color: 'var(--color-slate-400)' },
 ];
