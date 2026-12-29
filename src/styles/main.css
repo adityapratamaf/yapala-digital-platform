@@ -40,8 +40,8 @@
   --color-surface-card: #ffffff;
 
   --radius-card: 0.875rem;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.05);
-  --shadow-overlay: 0 12px 40px rgb(15 23 42 / 0.18);
+  /* D-054: shadow tidak dipakai di komponen */ --shadow-card: none;
+  --shadow-overlay: none;
 
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-slide-in-left: slide-in-left 200ms ease-out;

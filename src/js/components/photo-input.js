@@ -42,7 +42,7 @@ export function mountPhotoInput(root, id) {
       .map(
         (it) => `<div class="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
           <img src="${it.url}" alt="${escapeHtml(it.file.name)}" class="h-full w-full object-cover">
-          <button type="button" data-photo-remove="${it.key}" class="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow hover:text-red-600" aria-label="Hapus foto ${escapeHtml(it.file.name)}">${icon('x', { size: 14 })}</button>
+          <button type="button" data-photo-remove="${it.key}" class="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-slate-700 hover:text-red-600" aria-label="Hapus foto ${escapeHtml(it.file.name)}">${icon('x', { size: 14 })}</button>
         </div>`,
       )
       .join('');

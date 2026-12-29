@@ -9,7 +9,7 @@ import { icon } from '../core/icons.js';
  */
 export function pageHeader({ title, subtitle, icon: iconName, backHref, backLabel = 'Kembali', actions = '' } = {}) {
   const lead = backHref
-    ? `<a href="${escapeHtml(backHref)}" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50" aria-label="${escapeHtml(backLabel)}">${icon('arrow-left', { size: 'md' })}</a>`
+    ? `<a href="${escapeHtml(backHref)}" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50" aria-label="${escapeHtml(backLabel)}">${icon('arrow-left', { size: 'md' })}</a>`
     : iconName
       ? `<span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-500 sm:h-14 sm:w-14">${icon(iconName, { size: 'lg' })}</span>`
       : '';

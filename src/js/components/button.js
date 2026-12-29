@@ -2,12 +2,12 @@ import { attrs, cx, escapeHtml } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 
 const VARIANTS = {
-  primary: 'bg-primary-500 text-white shadow-sm hover:bg-primary-600 active:bg-primary-700',
-  secondary: 'bg-white text-slate-700 border border-slate-200 shadow-sm hover:bg-slate-50 active:bg-slate-100',
+  primary: 'bg-primary-500 text-white  hover:bg-primary-600 active:bg-primary-700',
+  secondary: 'bg-white text-slate-700 border border-slate-200  hover:bg-slate-50 active:bg-slate-100',
   outline: 'bg-white text-primary-600 border border-primary-300 hover:bg-primary-50 active:bg-primary-100',
   ghost: 'text-slate-600 hover:bg-slate-100 active:bg-slate-200',
   danger: 'bg-white text-red-600 border border-red-300 hover:bg-red-50 active:bg-red-100',
-  'danger-solid': 'bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800',
+  'danger-solid': 'bg-red-600 text-white  hover:bg-red-700 active:bg-red-800',
   success: 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100',
 };
 

@@ -29,7 +29,7 @@ function saveCollapsed(value) {
 }
 
 export function createAppShell(container) {
-  container.innerHTML = `<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Lewati ke konten</a>
+  container.innerHTML = `<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 ">Lewati ke konten</a>
     ${sidebarShell()}
     <div class="min-h-dvh transition-[padding] duration-200 lg:pl-64" data-content>
       ${topbarShell()}

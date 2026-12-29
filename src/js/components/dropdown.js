@@ -27,7 +27,7 @@ export function dropdown({ trigger, items = [], content = '', align = 'right', p
   return `<div class="relative inline-block" data-dropdown>
     <span data-dropdown-trigger aria-haspopup="true" aria-expanded="false" class="contents">${trigger}</span>
     <div data-dropdown-menu data-placement="${escapeHtml(placement)}" role="menu" aria-label="${escapeHtml(label)}" class="${cx(
-      'absolute top-full z-30 mt-2 hidden min-w-48 animate-fade-in rounded-xl border border-slate-200 bg-white p-1.5 shadow-(--shadow-overlay)',
+ 'absolute top-full z-30 mt-2 hidden min-w-48 animate-fade-in rounded-xl border border-slate-200 bg-white p-1.5 ',
       align === 'left' ? 'left-0' : 'right-0',
       menuClassName,
     )}">${content}${itemsHtml}</div>

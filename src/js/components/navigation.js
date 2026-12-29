@@ -14,8 +14,8 @@ export function tabs({ items = [], active, action = 'tab', label = 'Tab' } = {})
         .map((item) => {
           const isActive = item.key === active;
           return `<button type="button" role="tab" aria-selected="${isActive}" data-action="${escapeHtml(action)}" data-key="${escapeHtml(item.key)}" class="${cx(
-            'inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
-            isActive ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+ 'inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
+            isActive ? 'bg-primary-500 text-white ' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
           )}">${item.icon ? icon(item.icon, { size: 'sm' }) : ''}${escapeHtml(item.label)}${
             item.count !== undefined
               ? `<span class="rounded-full px-1.5 text-xs ${isActive ? 'bg-white/25' : 'bg-slate-100 text-slate-600'}">${escapeHtml(item.count)}</span>`
@@ -30,13 +30,13 @@ export function tabs({ items = [], active, action = 'tab', label = 'Tab' } = {})
 /** Segmented control (mis. "Semua | Serialized | Non-Serialized" pada mockup daftar). */
 export function segmented({ items = [], active, action = 'segment', label = 'Pilihan' } = {}) {
   return `<div class="max-w-full overflow-x-auto">
-    <div class="inline-flex min-w-max gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label="${escapeHtml(label)}">
+    <div class="inline-flex min-w-max gap-1 rounded-xl border border-slate-200 bg-white p-1 " role="group" aria-label="${escapeHtml(label)}">
       ${items
         .map((item) => {
           const isActive = item.key === active;
           return `<button type="button" aria-pressed="${isActive}" data-action="${escapeHtml(action)}" data-key="${escapeHtml(item.key)}" class="${cx(
-            'inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors',
-            isActive ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100',
+ 'inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors',
+            isActive ? 'bg-primary-500 text-white ' : 'text-slate-700 hover:bg-slate-100',
           )}">${item.icon ? icon(item.icon, { size: 'sm' }) : ''}${escapeHtml(item.label)}</button>`;
         })
         .join('')}
@@ -48,7 +48,7 @@ export function segmented({ items = [], active, action = 'segment', label = 'Pil
 export function viewToggle({ value = 'list', action = 'view' } = {}) {
   const opt = (key, iconName, label) =>
     `<button type="button" aria-pressed="${value === key}" aria-label="${label}" data-action="${action}" data-key="${key}" class="${cx(
-      'flex h-8 w-10 items-center justify-center rounded-md transition-colors',
+ 'flex h-8 w-10 items-center justify-center rounded-md transition-colors',
       value === key ? 'bg-primary-500 text-white' : 'text-slate-600 hover:bg-slate-100',
     )}">${icon(iconName, { size: 'sm' })}</button>`;
   return `<div class="inline-flex gap-1 rounded-lg border border-slate-200 bg-white p-0.5" role="group" aria-label="Mode tampilan">${opt('list', 'list', 'Tampilan daftar')}${opt('grid', 'layout-grid', 'Tampilan grid')}</div>`;
@@ -69,7 +69,7 @@ export function stepper({ steps = [], current = 0 } = {}) {
   const bar = (i) => (i < current ? 'bg-emerald-600' : i === current ? 'bg-primary-500' : 'bg-slate-200');
   const active = steps[current] ?? {};
 
-  return `<nav aria-label="Langkah proses" class="overflow-hidden rounded-(--radius-card) border border-slate-200/70 bg-white shadow-(--shadow-card)">
+  return `<nav aria-label="Langkah proses" class="overflow-hidden rounded-(--radius-card) border border-slate-200/70 bg-white ">
     <ol class="hidden md:grid" style="grid-template-columns: repeat(${total}, minmax(0, 1fr))">
       ${steps
         .map(

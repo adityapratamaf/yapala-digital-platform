@@ -1,7 +1,8 @@
 import { cx, escapeHtml } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 
-export const CARD_CLASS = 'rounded-(--radius-card) border border-slate-200/70 bg-surface-card shadow-(--shadow-card)';
+// D-054: tanpa shadow – kartu dibedakan dengan garis tepi.
+export const CARD_CLASS = 'rounded-(--radius-card) border border-slate-200 bg-surface-card';
 
 /** Kartu konten dengan judul opsional (ikon + judul + aksi). */
 export function card({ title, subtitle, icon: iconName, actions = '', body = '', padded = true, className, bodyClassName } = {}) {

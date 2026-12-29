@@ -67,7 +67,7 @@ const MODAL_SIZES = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', 
 export function openModal({ title, body = '', footer = '', size = 'md', dismissible = true, onClose } = {}) {
   idCounter += 1;
   const titleId = `modal-title-${idCounter}`;
-  const panelHtml = `<div data-overlay-panel class="relative mt-auto flex max-h-[92dvh] w-full animate-slide-in-up flex-col rounded-t-2xl bg-white shadow-(--shadow-overlay) sm:m-auto sm:max-h-[85dvh] sm:animate-fade-in sm:rounded-2xl ${MODAL_SIZES[size] ?? MODAL_SIZES.md}">
+  const panelHtml = `<div data-overlay-panel class="relative mt-auto flex max-h-[92dvh] w-full animate-slide-in-up flex-col rounded-t-2xl bg-white sm:m-auto sm:max-h-[85dvh] sm:animate-fade-in sm:rounded-2xl ${MODAL_SIZES[size] ?? MODAL_SIZES.md}">
     <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
       <h2 id="${titleId}" class="text-lg font-semibold text-slate-900">${escapeHtml(title)}</h2>
       ${dismissible ? `<button type="button" class="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" data-overlay-close aria-label="Tutup">${icon('x', { size: 'md' })}</button>` : ''}
@@ -117,7 +117,7 @@ export function openDrawer({ title, body = '', footer = '', side = 'right', onCl
   idCounter += 1;
   const titleId = `drawer-title-${idCounter}`;
   const conf = DRAWER_SIDES[side] ?? DRAWER_SIDES.right;
-  const panelHtml = `<div data-overlay-panel class="relative flex flex-col bg-white shadow-(--shadow-overlay) ${conf.panel}">
+  const panelHtml = `<div data-overlay-panel class="relative flex flex-col bg-white ${conf.panel}">
     <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4">
       <h2 id="${titleId}" class="text-lg font-semibold text-slate-900">${escapeHtml(title)}</h2>
       <button type="button" class="-mr-2 flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" data-overlay-close aria-label="Tutup">${icon('x', { size: 'md' })}</button>

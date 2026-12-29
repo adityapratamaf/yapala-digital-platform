@@ -84,7 +84,7 @@ function renderPanel(state) {
       const selected = i === native.selectedIndex;
       return `<li role="option" id="${panel.id}-o${i}" data-index="${i}" aria-selected="${selected}"${o.disabled ? ' aria-disabled="true"' : ''}
         class="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm ${
-          o.disabled ? 'cursor-not-allowed text-slate-400' : selected ? 'font-semibold text-primary-600' : 'text-slate-700'
+ o.disabled ? 'cursor-not-allowed text-slate-400' : selected ? 'font-semibold text-primary-600' : 'text-slate-700'
         } ${i === active ? 'bg-primary-50' : ''}">
         <span class="truncate">${escapeHtml(o.text)}</span>
         ${selected ? `<span class="shrink-0 text-primary-500">${icon('check', { size: 'sm', strokeWidth: 2.5 })}</span>` : ''}
@@ -120,7 +120,7 @@ function openPanel(wrapper) {
   panel.id = `select-panel-${uid}`;
   panel.setAttribute('role', 'listbox');
   panel.setAttribute('aria-label', trigger.getAttribute('aria-label') || 'Pilihan');
-  panel.className = 'fixed z-[75] animate-fade-in overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-(--shadow-overlay)';
+  panel.className = 'fixed z-[75] animate-fade-in overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 ';
   document.body.appendChild(panel);
   open = { wrapper, native, trigger, panel, active: native.selectedIndex >= 0 ? native.selectedIndex : enabledIndexes(native)[0] ?? -1 };
   trigger.setAttribute('aria-expanded', 'true');

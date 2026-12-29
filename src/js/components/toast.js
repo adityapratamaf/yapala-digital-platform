@@ -25,7 +25,7 @@ function getContainer() {
 
 export function showToast({ type = 'info', title, message = '', duration = 4000 } = {}) {
   const conf = TYPES[type] ?? TYPES.info;
-  const el = createFromHtml(`<div class="pointer-events-auto relative flex w-full max-w-sm animate-toast-in items-start gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white py-3 pr-3 pl-4 shadow-(--shadow-overlay)" role="${type === 'error' ? 'alert' : 'status'}" data-toast="${type}">
+  const el = createFromHtml(`<div class="pointer-events-auto relative flex w-full max-w-sm animate-toast-in items-start gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white py-3 pr-3 pl-4 " role="${type === 'error' ? 'alert' : 'status'}" data-toast="${type}">
     <span class="absolute inset-y-0 left-0 w-1 ${conf.bar}"></span>
     <span class="mt-0.5 ${conf.tone}">${icon(conf.icon, { size: 'md' })}</span>
     <div class="min-w-0 flex-1">

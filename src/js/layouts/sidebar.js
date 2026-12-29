@@ -35,7 +35,7 @@ function fullItem(item, { activeKey, activeParent, expanded }) {
     const submenuId = `submenu-${item.key}`;
     return `<li>
       <button type="button" data-nav-toggle="${escapeHtml(item.key)}" aria-expanded="${isOpen}" aria-controls="${submenuId}" class="${cx(
-        ITEM_BASE,
+ ITEM_BASE,
         'h-11',
         isActiveParent ? 'text-primary-600 hover:bg-primary-50' : 'text-slate-900 hover:bg-slate-100',
       )}">
@@ -49,8 +49,8 @@ function fullItem(item, { activeKey, activeParent, expanded }) {
             const isActive = child.key === activeKey;
             return `<li>
               <a href="#${escapeHtml(child.path)}" data-nav-key="${escapeHtml(child.key)}" ${isActive ? 'aria-current="page"' : ''} class="${cx(
-                'flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors',
-                isActive ? 'bg-primary-500 font-semibold text-white shadow-sm' : 'text-slate-800 hover:bg-slate-100',
+ 'flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors',
+                isActive ? 'bg-primary-500 font-semibold text-white ' : 'text-slate-800 hover:bg-slate-100',
               )}">
                 ${icon(child.icon, { size: 'sm' })}
                 <span>${escapeHtml(child.label)}</span>
@@ -65,9 +65,9 @@ function fullItem(item, { activeKey, activeParent, expanded }) {
   const isActive = item.key === activeKey;
   return `<li>
     <a href="#${escapeHtml(item.path)}" data-nav-key="${escapeHtml(item.key)}" ${isActive ? 'aria-current="page"' : ''} class="${cx(
-      ITEM_BASE,
+ ITEM_BASE,
       'h-11',
-      isActive ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-900 hover:bg-slate-100',
+      isActive ? 'bg-primary-500 text-white ' : 'text-slate-900 hover:bg-slate-100',
     )}">
       ${icon(item.icon, { size: 'md' })}
       <span>${escapeHtml(item.label)}</span>
@@ -89,8 +89,8 @@ function iconItem(item, { activeKey, activeParent }) {
       placement: 'right',
       menuClassName: 'w-56',
       trigger: `<button type="button" data-nav-flyout="${escapeHtml(item.key)}" aria-label="${escapeHtml(item.label)}" title="${escapeHtml(item.label)}" class="${cx(
-        ICON_ITEM,
-        isActiveParent ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-900 hover:bg-slate-100',
+ ICON_ITEM,
+        isActiveParent ? 'bg-primary-500 text-white ' : 'text-slate-900 hover:bg-slate-100',
       )}">${icon(item.icon, { size: 'md' })}</button>`,
       content: `<p class="px-3 pt-1.5 pb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">${escapeHtml(item.label)}</p>`,
       items: item.children.map((child) => ({
@@ -105,8 +105,8 @@ function iconItem(item, { activeKey, activeParent }) {
 
   const isActive = item.key === activeKey;
   return `<li><a href="#${escapeHtml(item.path)}" data-nav-key="${escapeHtml(item.key)}" ${isActive ? 'aria-current="page"' : ''} aria-label="${escapeHtml(item.label)}" title="${escapeHtml(item.label)}" class="${cx(
-    ICON_ITEM,
-    isActive ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-900 hover:bg-slate-100',
+ ICON_ITEM,
+    isActive ? 'bg-primary-500 text-white ' : 'text-slate-900 hover:bg-slate-100',
   )}">${icon(item.icon, { size: 'md' })}</a></li>`;
 }
 
