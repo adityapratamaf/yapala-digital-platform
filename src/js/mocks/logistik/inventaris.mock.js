@@ -14,6 +14,7 @@ import * as seed from './inventaris.data.js';
 
 export const AVAILABILITY = ['AVAILABLE', 'IN_USE', 'BORROWED', 'MAINTENANCE', 'QUARANTINE'];
 const SORTABLE = ['variant_code', 'name', 'category', 'stock_available', 'stock_total'];
+const CATALOG_SORTABLE = ['name', 'catalog_code', 'category', 'variant_count'];
 
 /* ---------- util ---------- */
 
@@ -511,21 +512,149 @@ export function createInventarisStore() {
       return ok(detail(variant), `Stok ${variant.variant_code} berhasil ditambahkan (${qty}).`);
     },
 
+    /** filters: variant_id ATAU equipment_id (semua varian equipment – riwayat Katalog, D-059). */
     'stock_transaction.list': ({ filters = {} } = {}) => {
+      const ids = variantIdsFor(filters);
       const items = db.stockTransactions
-        .filter((t) => !filters.variant_id || t.variant_id === filters.variant_id)
+        .filter((t) => !ids || ids.has(t.variant_id))
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map((t) => ({ ...t, lines: t.lines.map((l) => ({ ...l, location: pickLocation(l.location_id) })) }));
+        .map((t) => ({ ...t, variant_code: find(db.variants, t.variant_id)?.variant_code ?? null, lines: t.lines.map((l) => ({ ...l, location: pickLocation(l.location_id) })) }));
       return ok(items, 'Data berhasil diambil.', paginationMeta({ page: 1, pageSize: Math.max(1, items.length), totalItems: items.length }));
     },
 
+    /** filters: entity_id (varian) ATAU equipment_id (semua varian equipment). */
     'change_log.list': ({ filters = {} } = {}) => {
+      const ids = filters.equipment_id ? variantIdsFor(filters) : filters.entity_id ? new Set([filters.entity_id]) : null;
       const items = db.changeLogs
-        .filter((c) => !filters.entity_id || c.entity_id === filters.entity_id)
-        .sort((a, b) => b.changed_at.localeCompare(a.changed_at) || b.id.localeCompare(a.id));
+        .filter((c) => !ids || ids.has(c.entity_id))
+        .sort((a, b) => b.changed_at.localeCompare(a.changed_at) || b.id.localeCompare(a.id))
+        .map((c) => ({ ...c, variant_code: find(db.variants, c.entity_id)?.variant_code ?? null }));
+      return ok(items, 'Data berhasil diambil.', paginationMeta({ page: 1, pageSize: Math.max(1, items.length), totalItems: items.length }));
+    },
+
+    /* ---------- Katalog – READ-ONLY (module-logistik §7, D-059) ---------- */
+
+    'catalog.list': ({ page = 1, page_size: pageSize = 10, search, sort_by: sortBy = 'name', sort_order: sortOrder = 'asc', filters } = {}) => {
+      if (sortBy && !CATALOG_SORTABLE.includes(sortBy)) {
+        return fail(ERROR_CODES.VALIDATION_ERROR, 'Parameter tidak valid.', [{ field: 'sort_by', message: 'Kolom tidak dapat diurutkan.' }]);
+      }
+      const rows = sortCatalog(filterCatalog({ search, filters }), sortBy, sortOrder);
+      const size = Number(pageSize) || 10;
+      const meta = paginationMeta({ page: 1, pageSize: size, totalItems: rows.length });
+      meta.page = Math.min(Math.max(1, Number(page) || 1), meta.total_pages);
+      return ok(rows.slice((meta.page - 1) * size, meta.page * size), 'Data berhasil diambil.', meta);
+    },
+
+    'catalog.summary': ({ search, filters } = {}) => {
+      const rows = filterCatalog({ search, filters });
+      const variantIds = new Set(rows.map((r) => r.id));
+      return ok({
+        catalog_count: rows.length,
+        category_count: new Set(rows.map((r) => r.category?.id).filter(Boolean)).size,
+        variant_count: db.variants.filter((v) => variantIds.has(v.equipment_id)).length,
+        serialized_count: rows.filter((r) => r.tracking_type === 'SERIALIZED').length,
+        non_serialized_count: rows.filter((r) => r.tracking_type === 'NON_SERIALIZED').length,
+      });
+    },
+
+    'catalog.export': ({ search, sort_by: sortBy = 'name', sort_order: sortOrder = 'asc', filters } = {}) => {
+      if (sortBy && !CATALOG_SORTABLE.includes(sortBy)) {
+        return fail(ERROR_CODES.VALIDATION_ERROR, 'Parameter tidak valid.', [{ field: 'sort_by', message: 'Kolom tidak dapat diurutkan.' }]);
+      }
+      return ok(sortCatalog(filterCatalog({ search, filters }), sortBy, sortOrder), 'Data export berhasil disiapkan.');
+    },
+
+    'catalog.get': ({ id } = {}) => {
+      const e = typeof id === 'string' ? find(db.equipment, id) : null;
+      if (!e) return fail(ERROR_CODES.NOT_FOUND, 'Data katalog tidak ditemukan.');
+      return ok({
+        ...catalogRow(e),
+        variants: db.variants.filter((v) => v.equipment_id === e.id).map(row),
+        created_at: e.created_at,
+        updated_at: e.updated_at,
+        created_by: e.created_by,
+        updated_by: e.updated_by,
+      });
+    },
+
+    /** Daftar master (tab Kategori / Merek / Satuan) beserta jumlah pemakaian. type: category | brand | uom */
+    'catalog.master_summary': ({ type } = {}) => {
+      const source = { category: db.categories, brand: db.brands, uom: db.uoms }[type];
+      if (!source) return fail(ERROR_CODES.VALIDATION_ERROR, 'Parameter tidak valid.', [{ field: 'type', message: 'Jenis master tidak dikenal.' }]);
+      const items = source
+        .map((m) => {
+          const variants =
+            type === 'brand'
+              ? db.variants.filter((v) => v.brand_id === m.id)
+              : db.variants.filter((v) => find(db.equipment, v.equipment_id)?.[type === 'category' ? 'category_id' : 'uom_id'] === m.id);
+          return { id: m.id, name: m.name, is_active: m.is_active, catalog_count: new Set(variants.map((v) => v.equipment_id)).size, variant_count: variants.length };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, 'id'));
       return ok(items, 'Data berhasil diambil.', paginationMeta({ page: 1, pageSize: Math.max(1, items.length), totalItems: items.length }));
     },
   };
+
+  /* ---------- helper Katalog ---------- */
+
+  function variantIdsFor(filters = {}) {
+    if (filters.equipment_id) return new Set(db.variants.filter((v) => v.equipment_id === filters.equipment_id).map((v) => v.id));
+    if (filters.variant_id) return new Set([filters.variant_id]);
+    return null;
+  }
+
+  /** Baris katalog = satu equipment (D-028). Status: aktif bila ≥ 1 varian aktif (D-059). */
+  function catalogRow(e) {
+    const variants = db.variants.filter((v) => v.equipment_id === e.id);
+    const stock = emptyBuckets();
+    variants.forEach((v) => {
+      const s = stockOf(v).summary;
+      AVAILABILITY.forEach((k) => (stock[k] += s[k]));
+    });
+    const brandIds = [...new Set(variants.map((v) => v.brand_id).filter(Boolean))];
+    return {
+      id: e.id,
+      catalog_code: e.catalog_code,
+      name: e.name,
+      description: e.description,
+      category: pickNamed(db.categories, e.category_id),
+      uom: pickNamed(db.uoms, e.uom_id),
+      tracking_type: e.tracking_type,
+      default_unit_price: e.default_unit_price,
+      brands: brandIds.map((b) => pickNamed(db.brands, b)).filter(Boolean),
+      variant_count: variants.length,
+      active_variant_count: variants.filter((v) => v.is_active).length,
+      is_active: variants.some((v) => v.is_active),
+      stock: { ...stock, total: AVAILABILITY.reduce((s, k) => s + stock[k], 0) },
+    };
+  }
+
+  function filterCatalog({ search = '', filters = {} } = {}) {
+    let rows = db.equipment.map(catalogRow);
+    const term = String(search).trim().toLowerCase();
+    if (term) {
+      rows = rows.filter((r) =>
+        [r.catalog_code, r.name, r.description, r.category?.name, ...r.brands.map((b) => b.name)].filter(Boolean).join(' ').toLowerCase().includes(term),
+      );
+    }
+    const cat = toArray(filters.category_id);
+    if (cat.length) rows = rows.filter((r) => cat.includes(r.category?.id));
+    const tracking = toArray(filters.tracking_type);
+    if (tracking.length) rows = rows.filter((r) => tracking.includes(r.tracking_type));
+    const active = toBoolArray(filters.is_active);
+    if (active.length) rows = rows.filter((r) => active.includes(r.is_active));
+    return rows;
+  }
+
+  function sortCatalog(rows, sortBy, sortOrder) {
+    const dir = sortOrder === 'desc' ? -1 : 1;
+    const key = { name: (r) => r.name, catalog_code: (r) => r.catalog_code, category: (r) => `${r.category?.name ?? ''} ${r.name}`, variant_count: (r) => r.variant_count }[sortBy];
+    return [...rows].sort((a, b) => {
+      const ka = key(a);
+      const kb = key(b);
+      if (typeof ka === 'number') return (ka - kb) * dir || a.name.localeCompare(b.name, 'id');
+      return ka.localeCompare(kb, 'id') * dir;
+    });
+  }
 
   /** Nonaktifkan/aktifkan satu atau banyak varian (D-037, D-044). Semua-atau-tidak sama sekali. */
   function setActive({ items = [] } = {}, isActive, { user } = {}) {

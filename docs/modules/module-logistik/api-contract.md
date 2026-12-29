@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.5 |
+| Versi | 0.6 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -432,8 +432,8 @@ Status   : Draft
 
 ### stock_transaction.list
 ```text
-Request  : { filters: { variant_id } }
-Response : data = [{ id, variant_id, type: "INITIAL_STOCK"|"STOCK_IN", date, notes,
+Request  : { filters: { variant_id } | { equipment_id } }
+Response : data = [{ id, variant_id, variant_code, type: "INITIAL_STOCK"|"STOCK_IN", date, notes,
                      lines: [{ location, quantity, unit_id?, inventory_code? }], created_at, created_by }]
 Rules    : ledger stok (§3.5); tipe transaksi lain ditambahkan oleh menu Transaksi/Perawatan/Stock Opname
 Status   : Draft
@@ -441,14 +441,69 @@ Status   : Draft
 
 ### change_log.list
 ```text
-Request  : { filters: { entity_id } }
-Response : data = [{ id, entity_id, action: "CREATE"|"UPDATE"|"STOCK_IN"|"ACTIVATE"|"DEACTIVATE", summary, changed_at, changed_by }]
+Request  : { filters: { entity_id } | { equipment_id } }
+Response : data = [{ id, entity_id, variant_code, action: "CREATE"|"UPDATE"|"STOCK_IN"|"ACTIVATE"|"DEACTIVATE", summary, changed_at, changed_by }]
 Rules    : riwayat perubahan master (D-041); changed_by diisi backend dari sesi login
 Status   : Draft
 ```
 
 ## 5.2 Katalog
-Status: belum didefinisikan (Fase 3).
+
+Status: **Draft – dipakai Fase 3**. Seluruh operasi **read-only** (D-059); tidak ada operasi tambah/ubah/hapus katalog.
+
+```text
+CatalogRow (satu per equipment – D-028)
+{ id, catalog_code, name, description, category: {id,name}, uom: {id,name},
+  tracking_type, default_unit_price, brands: [{id,name}],
+  variant_count, active_variant_count,
+  is_active,                       // true bila ≥ 1 varian aktif (D-059)
+  stock: StockSummary }            // gabungan semua varian
+```
+
+### catalog.list
+```text
+Request  : page, page_size, search, sort_by, sort_order, filters
+Filter   : category_id, tracking_type[], is_active (boolean[])
+Search   : kode katalog, nama, deskripsi, kategori, merk varian
+Sort     : name (default), catalog_code, category, variant_count
+Response : data = CatalogRow[], meta = pagination
+Error    : VALIDATION_ERROR (sort_by tidak valid)
+Status   : Draft
+```
+
+### catalog.summary
+```text
+Request  : search, filters (sama dengan list)
+Response : data = { catalog_count, category_count, variant_count, serialized_count, non_serialized_count }
+Status   : Draft
+```
+
+### catalog.export
+```text
+Request  : search, sort_by, sort_order, filters
+Response : data = CatalogRow[] (tanpa pagination) – CSV dibuat di frontend
+Status   : Draft
+```
+
+### catalog.get
+```text
+Request  : { id }   // id equipment, mis. "EQP-001"
+Response : data = CatalogRow + { variants: VariantRow[], created_at, updated_at, created_by, updated_by }
+Error    : NOT_FOUND
+Status   : Draft
+```
+
+### catalog.master_summary
+```text
+Tujuan   : Tab Kategori / Merek / Satuan (daftar baca).
+Request  : { type: "category" | "brand" | "uom" }
+Response : data = [{ id, name, is_active, catalog_count, variant_count }]
+Error    : VALIDATION_ERROR (type tidak dikenal)
+Status   : Draft
+```
+
+Riwayat gabungan per equipment memakai operasi yang sudah ada dengan filter tambahan
+`equipment_id`: `stock_transaction.list` dan `change_log.list` (§5.1). Setiap item menyertakan `variant_code`.
 
 ## 5.3 Transaksi (Peminjaman, Penggunaan, dan Pengembalian)
 Status: belum didefinisikan (Fase 4). Menu dulu bernama Peminjaman (D-036). Aturan D-056 (status ketersediaan mengikuti transaksi) wajib tercermin pada operasi Transaksi & Pengembalian.
@@ -501,3 +556,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.3 | 2026-12-29 | Operasi pertama `current_user.get` (Draft, Fase 1) dan catatan operasi khusus development (§5.8). |
 | 0.4 | 2026-12-30 | Operasi Inventaris §5.1 (list, summary, export, get, equipment.list, create, update, activate/deactivate, stock_in, stock_transaction.list, change_log.list) dan master data §5.7 (Draft, Fase 2). |
 | 0.5 | 2026-12-30 | Operasi simulasi `loan.list` (§5.3) sempat ditambahkan lalu **dicabut** (D-057 dibatalkan); §5.3 kembali belum didefinisikan dan mencatat aturan D-056 untuk Fase 4. |
+| 0.6 | 2026-12-30 | Operasi Katalog read-only §5.2 (`catalog.list`, `summary`, `export`, `get`, `master_summary`) dan filter `equipment_id` pada riwayat (D-059). |

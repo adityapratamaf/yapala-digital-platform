@@ -113,7 +113,7 @@ export function stockTable(d) {
 }
 
 /** Riwayat stok (ledger, D-032). */
-export function stockLedger(items, d) {
+export function stockLedger(items, d, { showVariant = false } = {}) {
   if (!items.length) return emptyState({ compact: true, icon: 'history', title: 'Belum ada riwayat stok' });
   const uom = uomLabel(d);
   return `<ul class="divide-y divide-slate-100">
@@ -123,7 +123,7 @@ export function stockLedger(items, d) {
         const locs = [...new Set(t.lines.map((l) => l.location?.name))].join(', ');
         return `<li class="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0">
-            <p class="font-medium text-slate-900">${escapeHtml(STOCK_TX_LABEL[t.type] ?? t.type)} <span class="font-semibold text-emerald-700">+${formatNumber(qty)} ${escapeHtml(uom)}</span></p>
+            <p class="font-medium text-slate-900">${showVariant && t.variant_code ? `<span class="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">${escapeHtml(t.variant_code)}</span>` : ''}${escapeHtml(STOCK_TX_LABEL[t.type] ?? t.type)} <span class="font-semibold text-emerald-700">+${formatNumber(qty)} ${escapeHtml(uom)}</span></p>
             <p class="text-sm text-slate-600">${escapeHtml(t.notes)} · ${escapeHtml(locs)}</p>
             ${t.lines.some((l) => l.inventory_code) ? `<p class="mt-0.5 text-xs text-slate-500">Unit: ${escapeHtml(t.lines.map((l) => l.inventory_code).join(', '))}</p>` : ''}
           </div>
@@ -135,7 +135,7 @@ export function stockLedger(items, d) {
 }
 
 /** Timeline riwayat perubahan (D-041). */
-export function changeTimeline(items, { limit } = {}) {
+export function changeTimeline(items, { limit, showVariant = false } = {}) {
   const list = limit ? items.slice(0, limit) : items;
   if (!list.length) return emptyState({ compact: true, icon: 'history', title: 'Belum ada riwayat perubahan' });
   return `<ol class="relative space-y-5 border-l-2 border-slate-200 pl-5">
@@ -145,7 +145,7 @@ export function changeTimeline(items, { limit } = {}) {
           <span class="absolute top-1 -left-[27px] h-3 w-3 rounded-full ring-4 ring-white ${i === 0 ? 'bg-primary-500' : 'bg-slate-300'}"></span>
           <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
             <div class="min-w-0">
-              <p class="font-semibold text-slate-900">${escapeHtml(CHANGE_ACTION_LABEL[c.action] ?? c.action)}</p>
+              <p class="font-semibold text-slate-900">${showVariant && c.variant_code ? `<span class="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">${escapeHtml(c.variant_code)}</span>` : ''}${escapeHtml(CHANGE_ACTION_LABEL[c.action] ?? c.action)}</p>
               <p class="text-sm text-slate-600">${escapeHtml(c.summary)}</p>
             </div>
             <p class="shrink-0 text-xs text-slate-500">${formatDateTime(c.changed_at)} · ${escapeHtml(c.changed_by)}</p>

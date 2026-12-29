@@ -11,7 +11,8 @@ import inventarisEditPage from './modules/logistik/inventaris/inventaris-edit.pa
 import transaksiPage from './modules/logistik/transaksi/transaksi.page.js';
 import stockOpnamePage from './modules/logistik/stock-opname/stock-opname.page.js';
 import perawatanPage from './modules/logistik/perawatan/perawatan.page.js';
-import katalogPage from './modules/logistik/katalog/katalog.page.js';
+import katalogListPage from './modules/logistik/katalog/katalog-list.page.js';
+import katalogDetailPage from './modules/logistik/katalog/katalog-detail.page.js';
 import laporanPage from './modules/logistik/laporan/laporan.page.js';
 import notFoundPage from './modules/system/not-found.page.js';
 
@@ -35,7 +36,8 @@ export const routes = [
   logistikRoute('/logistik/transaksi', 'Transaksi', 'logistik.transaksi', transaksiPage),
   logistikRoute('/logistik/stock-opname', 'Stock Opname', 'logistik.stock-opname', stockOpnamePage),
   logistikRoute('/logistik/perawatan', 'Perawatan', 'logistik.perawatan', perawatanPage),
-  logistikRoute('/logistik/katalog', 'Katalog', 'logistik.katalog', katalogPage),
+  logistikRoute('/logistik/katalog', 'Katalog', 'logistik.katalog', katalogListPage),
+  subRoute('/logistik/katalog/detail', 'Katalog', '/logistik/katalog', 'Detail Katalog', 'logistik.katalog', katalogDetailPage),
   logistikRoute('/logistik/laporan', 'Laporan', 'logistik.laporan', laporanPage),
 ];
 
