@@ -80,7 +80,7 @@ Dashboard
 
 Logistik
 ├── Peralatan
-├── Peminjaman
+├── Transaksi        (Peminjaman & Penggunaan; dulu "Peminjaman", D-036)
 ├── Stock Opname
 ├── Perawatan
 ├── Katalog
@@ -151,7 +151,7 @@ Rincian requirement, business rules, validasi, constraint, status, dan API behav
 
 Menu Logistik:
 1. Peralatan.
-2. Peminjaman.
+2. Transaksi (Peminjaman & Penggunaan, D-036).
 3. Stock Opname.
 4. Perawatan.
 5. Katalog.
@@ -366,11 +366,13 @@ Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Lo
 | D-020 | 2026-12-29 | **Mockup UI berada di `ui/` di root repository** (`ui/<module>/<menu>/`). `prompts/` tetap di `docs/prompts/`. Folder `src/` dibiarkan kosong sampai implementasi dimulai. | Pengguna memindahkan `ui/` kembali ke root. | Path mockup: `ui/module-logistik/<menu>/`. | Diputuskan |
 | D-021 | 2026-12-29 | Build frontend menghasilkan **satu file `dist/index.html`** (JS, CSS, font inline) memakai devDependency **`vite-plugin-singlefile`**. | Google Apps Script HtmlService tidak dapat menyajikan file JS/CSS/font terpisah. | `vite.config.js`, alur deploy. | Diputuskan |
 | D-022 | 2026-12-29 | Hash router memakai **location adapter** terpisah: `window.location.hash` saat lokal, dapat diganti `google.script.history` / `google.script.url` saat di GAS. | Web app GAS berjalan di iframe; address bar tidak mengikuti hash. | Desain `router.js` di Fase 1. | Diputuskan |
-| D-023 | 2026-12-29 | **Uji deploy ke GAS di akhir Fase 1**: saya siapkan build single-file + contoh `Code.gs` minimal (`doGet` + `addMetaTag('viewport', …)`); pengguna mendeploy manual dan memeriksa layout, navigasi, dan responsive. | Memastikan kompatibilitas sebelum halaman bisnis dibuat. Deploy memerlukan akun Google pengguna. | Deliverable tambahan Fase 1. | Diputuskan |
+| D-023 | 2026-12-29 | **Uji deploy ke GAS di akhir Fase 1**: saya siapkan build single-file + contoh `Code.gs` minimal (`doGet` + `addMetaTag('viewport', …)`); pengguna mendeploy manual dan memeriksa layout, navigasi, dan responsive. | Memastikan kompatibilitas sebelum halaman bisnis dibuat. Deploy memerlukan akun Google pengguna. | Deliverable tambahan Fase 1. | Diputuskan. **Hasil 2026-12-29:** build Fase 1 berhasil dideploy pengguna sebagai Web App dan dapat diakses. |
 | D-024 | 2026-12-29 | Delete = **soft delete/archive**: request `{ id, updated_at }`; data ditandai `is_archived`, tidak dihapus permanen. Backend menolak dengan `CONFLICT` bila aturan bisnis tidak mengizinkan. Menu yang menyediakan delete ditetapkan per operasi. | Dokumen melarang hard delete untuk data yang direferensikan; histori harus tetap terbaca. | `api-contract.md` §2.4; confirmation dialog di UI. | Diputuskan |
 | D-025 | 2026-12-29 | Perubahan status/proses (return, approve, close, complete, dsb.) lewat **operasi aksi khusus** dengan payload sendiri; update biasa tidak boleh mengubah status. | Transisi status dikontrol backend (`module-logistik.md` §5.3, §6.4). | `api-contract.md` §2.5; daftar aksi final per menu. | Diputuskan |
 | D-026 | 2026-12-29 | **Optimistic locking**: update, delete, dan aksi wajib mengirim `updated_at`. Jika data di server sudah berubah, backend menolak dengan `CONFLICT`. | Mencegah perubahan tertimpa diam-diam, terutama pada stok. | `api-contract.md` §2.6; mock adapter mensimulasikan. | Diputuskan |
 | D-027 | 2026-12-29 | Ada **halaman demo komponen** di route `#/dev/components` yang **hanya tersedia di mode development** (`npm run dev`). Tidak tampil di sidebar dan tidak ikut di build produksi/GAS. | Review visual komponen bersama sebelum dipakai di halaman bisnis. | Deliverable Fase 1; router mendaftarkan route ini hanya saat dev. | Diputuskan |
+| D-028 s.d. D-047 | 2026-12-29 | Keputusan Fase 2 (Peralatan) dicatat di `docs/modules/module-logistik/module-logistik.md` §16.3. | – | – | Diputuskan |
+| D-036 | 2026-12-29 | Submenu Logistik **"Peminjaman" diganti nama menjadi "Transaksi"**, mencakup jenis Peminjaman dan Penggunaan (pemakaian internal). Jumlah submenu tetap enam. Detail di `module-logistik.md` §16.3. | Kebutuhan mencatat pemakaian internal organisasi. | Navigasi, route `/logistik/transaksi`, dokumen module §4. | Diputuskan |
 
 ### Open Question – Platform
 

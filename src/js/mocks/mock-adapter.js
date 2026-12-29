@@ -11,7 +11,7 @@
 import { ERROR_CODES, fail } from '../core/response.js';
 import { deepClone, sleep } from '../core/utils.js';
 
-export function createMockAdapter({ handlers = {}, latency = { min: 250, max: 650 } } = {}) {
+export function createMockAdapter({ handlers = {}, latency = { min: 250, max: 650 }, context = {} } = {}) {
   const registry = { ...handlers };
   let scenario = null; // { operation: string | '*', code, message?, errors? }
   let currentLatency = latency;
@@ -34,7 +34,8 @@ export function createMockAdapter({ handlers = {}, latency = { min: 250, max: 65
       if (!handler) {
         return fail(ERROR_CODES.SERVER_ERROR, `Operasi "${operation}" belum tersedia di mock service.`);
       }
-      const response = await handler(deepClone(payload), { operation });
+      // context (mis. user simulasi) meniru informasi sesi yang di backend diambil dari autentikasi.
+      const response = await handler(deepClone(payload), { ...context, operation });
       return deepClone(response);
     },
 

@@ -64,7 +64,7 @@ test.describe('halaman demo komponen (D-027)', () => {
       if (!isDesktop(testInfo)) await page.locator('[data-filter-open="demo-filter"]').click();
       await page.locator('#demo-scenario').selectOption('SERVER_ERROR');
       if (!isDesktop(testInfo)) await page.locator('#demo-filter').getByRole('button', { name: 'Tutup filter' }).click();
-      await expect(page.getByRole('heading', { name: 'Gagal memuat data' })).toBeVisible();
+      await expect(page.locator('[data-list-body]').getByRole('heading', { name: 'Gagal memuat data' })).toBeVisible();
       await expect(page.locator('[data-list-body]').getByRole('button', { name: 'Coba Lagi' })).toBeVisible();
     });
 

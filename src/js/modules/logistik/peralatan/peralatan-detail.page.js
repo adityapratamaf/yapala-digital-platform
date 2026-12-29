@@ -1,0 +1,249 @@
+/**
+ * Detail Peralatan per varian (module-logistik.md §3.4, D-028, D-041).
+ * Route: #/logistik/peralatan/detail?id=VAR-0001&tab=info
+ * Referensi UI: ui/module-logistik/peralatan/YAPALA Webbing Equipment Dashboard.png
+ */
+import { escapeHtml, on, qs } from '../../../core/dom.js';
+import { icon } from '../../../core/icons.js';
+import { formatCurrency, formatDateTime } from '../../../core/utils.js';
+import { button } from '../../../components/button.js';
+import { card, CARD_CLASS } from '../../../components/card.js';
+import { dropdown } from '../../../components/dropdown.js';
+import { tabs } from '../../../components/navigation.js';
+import { confirmDialog } from '../../../components/overlay.js';
+import { pageHeader } from '../../../components/page-header.js';
+import { emptyState, errorState, loadingState, notFoundState, skeletonRows } from '../../../components/states.js';
+import { toast } from '../../../components/toast.js';
+import { peralatanService } from '../../../services/logistik/peralatan.service.js';
+import { changeTimeline, headerCard, priceText, statusCard, stockLedger, stockTable } from './peralatan-parts.js';
+import { categoryBadge, infoList, stockDonut, TRACKING_LABEL, uomLabel } from './peralatan-ui.js';
+import { openStockInDialog } from './stock-in.dialog.js';
+
+const BASE = '/logistik/peralatan';
+
+const TABS = [
+  { key: 'info', label: 'Informasi Umum', icon: 'info' },
+  { key: 'stok', label: 'Stok & Lokasi', icon: 'map-pin' },
+  { key: 'transaksi', label: 'Riwayat Transaksi', icon: 'arrow-left-right' },
+  { key: 'opname', label: 'Riwayat Stock Opname', icon: 'clipboard-check' },
+  { key: 'perawatan', label: 'Riwayat Perawatan', icon: 'wrench' },
+  { key: 'perubahan', label: 'Riwayat Perubahan', icon: 'history' },
+];
+const TAB_KEYS = TABS.map((t) => t.key);
+
+/** Tab yang menunggu menu lain (D-041). */
+const PENDING_TABS = {
+  transaksi: { title: 'Belum ada riwayat transaksi', message: 'Riwayat peminjaman dan penggunaan akan tampil di sini setelah menu Transaksi tersedia.' },
+  opname: { title: 'Belum ada riwayat stock opname', message: 'Riwayat penghitungan fisik akan tampil di sini setelah menu Stock Opname tersedia.' },
+  perawatan: { title: 'Belum ada riwayat perawatan', message: 'Riwayat pemeriksaan dan perawatan akan tampil di sini setelah menu Perawatan tersedia.' },
+};
+
+function headerActions(d) {
+  const items = [];
+  if (d.is_active) items.push({ label: d.tracking_type === 'SERIALIZED' ? 'Tambah Unit' : 'Tambah Stok', icon: 'package-plus', action: 'stock-in' });
+  items.push(
+    d.is_active
+      ? { label: 'Nonaktifkan', icon: 'power', action: 'deactivate', danger: true }
+      : { label: 'Aktifkan Kembali', icon: 'power', action: 'activate' },
+  );
+  return `${button({ label: 'Edit', icon: 'pencil', variant: 'secondary', href: `#${BASE}/edit?id=${encodeURIComponent(d.id)}` })}
+    ${button({ label: 'Duplikasi', icon: 'copy', variant: 'secondary', href: `#${BASE}/tambah?duplicate_from=${encodeURIComponent(d.id)}` })}
+    ${dropdown({ label: 'Aksi lain', trigger: button({ variant: 'secondary', icon: 'ellipsis', ariaLabel: 'Aksi lain' }), items })}`;
+}
+
+function infoTab(d) {
+  const a = d.attributes;
+  const uom = uomLabel(d);
+  const details = infoList([
+    ['Kategori', categoryBadge(d.category, 'sm')],
+    ['Nama Peralatan', escapeHtml(d.name)],
+    ['Kode Katalog', escapeHtml(d.catalog_code)],
+    ['Kode Varian', escapeHtml(d.variant_code)],
+    ['Tipe Tracking', `${icon(d.tracking_type === 'SERIALIZED' ? 'barcode' : 'layers', { size: 'sm', className: 'mr-1 inline align-[-3px]' })}${TRACKING_LABEL[d.tracking_type]}`],
+    ['Warna', escapeHtml(a.color)],
+    ['Panjang / Ukuran', escapeHtml([a.length, a.size].filter(Boolean).join(' · '))],
+    ['Satuan', escapeHtml(d.uom?.name)],
+    ['Merk', escapeHtml(d.brand?.name)],
+    ['Model / Tipe', escapeHtml(a.model)],
+    ['Spesifikasi', escapeHtml(a.specification)],
+    ['Harga Default', d.equipment.default_unit_price === null ? '-' : formatCurrency(d.equipment.default_unit_price)],
+    ['Harga Varian', priceText(d.unit_price)],
+    ['Status Data', d.is_active ? 'Aktif' : 'Nonaktif'],
+  ]);
+  const locations = d.locations.length
+    ? `<ul class="space-y-3">${d.locations
+        .map(
+          (l) => `<li class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-500">${icon('map-pin', { size: 'sm' })}</span>
+            <div class="min-w-0 flex-1"><p class="font-semibold text-slate-900">${escapeHtml(l.location.name)}</p>${l.location.description ? `<p class="text-xs text-slate-500">${escapeHtml(l.location.description)}</p>` : ''}</div>
+            <span class="text-sm font-medium text-slate-700">${l.stock.total} ${escapeHtml(uom)}</span></li>`,
+        )
+        .join('')}</ul>`
+    : '<p class="text-sm text-slate-500">Belum ada stok di lokasi mana pun.</p>';
+  return `<div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    ${card({ title: 'Informasi Detail', icon: 'list', body: details })}
+    <div class="space-y-4">
+      ${card({ title: 'Ringkasan Status', icon: 'chart-column', body: stockDonut(d.stock, uom) })}
+      ${card({ title: 'Lokasi Penyimpanan', icon: 'map-pin', body: locations })}
+      ${card({ title: 'Dokumen & Lampiran', icon: 'paperclip', body: emptyState({ compact: true, icon: 'paperclip', title: 'Belum ada lampiran', message: 'Unggah lampiran akan aktif setelah integrasi Google Drive (OQ-002).' }) })}
+    </div>
+  </div>`;
+}
+
+function createController(root, initialCtx) {
+  let ctx = initialCtx;
+  let detail = null;
+  let tab = TAB_KEYS.includes(ctx.query.tab) ? ctx.query.tab : 'info';
+  const cache = {}; // ledger, logs
+  const el = (s) => qs(s, root);
+
+  function renderNotFound(message) {
+    root.innerHTML = `${pageHeader({ title: 'Detail Peralatan', backHref: `#${BASE}` })}
+      <div class="${CARD_CLASS}">${notFoundState({
+        title: 'Peralatan tidak ditemukan',
+        message: message || 'Data peralatan dengan ID tersebut tidak ada. Periksa kembali tautan atau kembali ke daftar.',
+        action: button({ label: 'Kembali ke Daftar Peralatan', icon: 'arrow-left', variant: 'primary', href: `#${BASE}` }),
+      })}</div>`;
+  }
+
+  async function load() {
+    const id = ctx.query.id;
+    if (typeof id !== 'string' || !id.trim()) {
+      renderNotFound('ID peralatan tidak ada pada alamat halaman.');
+      return;
+    }
+    root.innerHTML = loadingState({ label: 'Memuat detail peralatan…' });
+    const res = await peralatanService.get(id);
+    if (!res.success) {
+      if (res.code === 'NOT_FOUND') renderNotFound();
+      else root.innerHTML = `${pageHeader({ title: 'Detail Peralatan', backHref: `#${BASE}` })}<div class="${CARD_CLASS}">${errorState({ message: res.message, retryAction: 'retry' })}</div>`;
+      return;
+    }
+    detail = res.data;
+    delete cache.ledger;
+    delete cache.logs;
+    renderPage();
+  }
+
+  function renderPage() {
+    const d = detail;
+    root.innerHTML = `${pageHeader({ title: 'Detail Peralatan', subtitle: 'Informasi lengkap, stok, riwayat, dan kondisi peralatan.', backHref: `#${BASE}`, actions: headerActions(d) })}
+      ${d.is_active ? '' : `<div class="mb-4 flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-700" role="status">${icon('ban', { size: 'sm', className: 'mt-0.5' })}<span>Varian ini <strong>nonaktif</strong> dan tidak dapat dipakai pada transaksi baru. Riwayat tetap tersimpan.</span></div>`}
+      <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        ${headerCard(d)}
+        ${statusCard(d)}
+      </div>
+      <div class="mt-5" data-tabs-slot>${tabs({ items: TABS, active: tab, label: 'Bagian detail peralatan' })}</div>
+      <div class="mt-4" data-tab-panel role="tabpanel"></div>`;
+    renderTab();
+  }
+
+  async function renderTab() {
+    const panel = el('[data-tab-panel]');
+    if (!panel || !detail) return;
+    el('[data-tabs-slot]').innerHTML = tabs({ items: TABS, active: tab, label: 'Bagian detail peralatan' });
+    if (tab === 'info') {
+      panel.innerHTML = infoTab(detail);
+      return;
+    }
+    if (PENDING_TABS[tab]) {
+      panel.innerHTML = `<div class="${CARD_CLASS}">${emptyState({ icon: 'history', ...PENDING_TABS[tab] })}</div>`;
+      return;
+    }
+    if (tab === 'stok') {
+      panel.innerHTML = `<div class="space-y-4">
+        ${card({ title: detail.tracking_type === 'SERIALIZED' ? 'Daftar Unit' : 'Stok per Lokasi', icon: 'map-pin', padded: false, body: `<div class="pt-3">${stockTable(detail)}</div>`, actions: `<span class="text-xs text-slate-500">Stok berubah hanya melalui transaksi tercatat</span>` })}
+        ${card({ title: 'Riwayat Stok', icon: 'history', body: '<div data-ledger>' + skeletonRows({ rows: 2 }) + '</div>' })}
+      </div>`;
+      if (!cache.ledger) cache.ledger = await peralatanService.stockTransactions(detail.id);
+      const target = el('[data-ledger]');
+      if (!target) return;
+      target.innerHTML = cache.ledger.success ? stockLedger(cache.ledger.data, detail) : errorState({ compact: true, message: cache.ledger.message, retryAction: 'retry-tab' });
+      return;
+    }
+    if (tab === 'perubahan') {
+      panel.innerHTML = card({ title: 'Riwayat Perubahan', icon: 'history', body: `<div data-logs>${skeletonRows({ rows: 3 })}</div>`, actions: `<span class="text-xs text-slate-500">Dibuat ${formatDateTime(detail.created_at)} oleh ${escapeHtml(detail.created_by)}</span>` });
+      if (!cache.logs) cache.logs = await peralatanService.changeLogs(detail.id);
+      const target = el('[data-logs]');
+      if (!target) return;
+      target.innerHTML = cache.logs.success ? changeTimeline(cache.logs.data) : errorState({ compact: true, message: cache.logs.message, retryAction: 'retry-tab' });
+    }
+  }
+
+  async function setActive(isActive) {
+    const ok = await confirmDialog(
+      isActive
+        ? { title: 'Aktifkan kembali?', message: `${detail.variant_code} akan dapat dipakai kembali pada transaksi baru.`, confirmLabel: 'Ya, Aktifkan' }
+        : { title: 'Nonaktifkan peralatan?', message: `${detail.variant_code} tidak dapat dipakai pada transaksi baru. Data dan riwayat tetap tersimpan dan dapat diaktifkan kembali.`, confirmLabel: 'Ya, Nonaktifkan', tone: 'danger' },
+    );
+    if (!ok) return;
+    const items = [{ id: detail.id, updated_at: detail.updated_at }];
+    const res = isActive ? await peralatanService.activate(items) : await peralatanService.deactivate(items);
+    if (res.success) toast.success(res.message);
+    else toast.error(res.message, res.code === 'CONFLICT' ? 'Data berubah' : 'Gagal');
+    load();
+  }
+
+  const offs = [
+    on(root, 'click', '[data-action]', async (_e, target) => {
+      switch (target.dataset.action) {
+        case 'tab':
+          ctx.router.updateQuery({ tab: target.dataset.key === 'info' ? undefined : target.dataset.key });
+          break;
+        case 'retry':
+          load();
+          break;
+        case 'retry-tab':
+          delete cache.ledger;
+          delete cache.logs;
+          renderTab();
+          break;
+        case 'stock-in': {
+          const result = await openStockInDialog(detail);
+          if (result) load();
+          break;
+        }
+        case 'deactivate':
+          await setActive(false);
+          break;
+        case 'activate':
+          await setActive(true);
+          break;
+        default:
+          break;
+      }
+    }),
+  ];
+
+  load();
+
+  return {
+    update(nextCtx) {
+      const idChanged = nextCtx.query.id !== ctx.query.id;
+      ctx = nextCtx;
+      tab = TAB_KEYS.includes(ctx.query.tab) ? ctx.query.tab : 'info';
+      if (idChanged) load();
+      else renderTab();
+    },
+    destroy() {
+      offs.forEach((off) => off());
+    },
+  };
+}
+
+let controller = null;
+
+export default {
+  render() {
+    return loadingState({ label: 'Memuat detail peralatan…' });
+  },
+  mount(root, ctx) {
+    controller = createController(root, ctx);
+    return () => {
+      controller?.destroy();
+      controller = null;
+    };
+  },
+  update(root, ctx) {
+    controller?.update(ctx);
+  },
+};

@@ -21,16 +21,16 @@ Module Logistik digunakan untuk mengelola master peralatan, inventaris aktual, p
 Menu dan submenu:
 ```text
 Logistik
-├── Peralatan
+├── Peralatan                     (per varian, D-028)
 │   ├── Daftar Peralatan
 │   ├── Tambah Peralatan
 │   ├── Detail Peralatan
 │   ├── Edit Peralatan
-│   └── Riwayat Peralatan
-├── Peminjaman
-│   ├── Daftar Peminjaman
-│   ├── Buat Peminjaman
-│   ├── Detail Peminjaman
+│   └── Riwayat Peralatan          (tab di Detail)
+├── Transaksi                     (dulu "Peminjaman", D-036)
+│   ├── Daftar Transaksi          [Semua | Peminjaman | Penggunaan]
+│   ├── Buat Transaksi
+│   ├── Detail Transaksi
 │   └── Pengembalian
 ├── Stock Opname
 │   ├── Daftar Sesi
@@ -55,12 +55,15 @@ Logistik
 
 Nama submenu detail dapat disesuaikan agar mengikuti mockup final, tetapi keenam menu utama dan tanggung jawabnya tidak boleh berubah tanpa persetujuan.
 
+Perubahan yang sudah disetujui: submenu **Peminjaman** diganti nama menjadi **Transaksi**. Menu ini mencakup dua jenis transaksi, **Peminjaman** dan **Penggunaan** (pemakaian internal organisasi), dengan filter jenis di halaman daftar (D-036). Jumlah submenu tetap enam.
+
 # 2. Konsep Domain dan Data
 
 ## 2.1 Perbedaan Katalog dan Peralatan
 
 - **Katalog** adalah referensi/master data definisi peralatan. Halaman Katalog bersifat read-only.
 - **Peralatan** adalah pengelolaan data inventaris aktual dan unit/stok yang dimiliki organisasi.
+- Granularitas (D-028): **Katalog menampilkan per equipment** (mis. Webbing, kode `WEB`, 3 varian). **Peralatan menampilkan per varian** (mis. `WEB-0001` Webbing Orange 1 m). Daftar, Detail, dan Edit Peralatan bekerja pada level varian.
 - Tidak boleh ada tombol tambah/edit/hapus di halaman Katalog.
 - Perubahan definisi master dilakukan melalui pengelolaan Peralatan atau master-data administration yang disetujui, bukan dari halaman katalog read-only.
 
@@ -93,6 +96,7 @@ Ketentuan:
 - Equipment dapat memiliki satu atau beberapa variant.
 - Atribut variant dapat meliputi color, length, size, model, specification, atau atribut relevan lainnya.
 - Brand boleh kosong/null untuk peralatan yang tidak memiliki brand.
+- **Brand berada di level variant** (D-031): satu equipment (mis. Carabiner) dapat memiliki varian dengan merk berbeda. Kolom `brand_id` berpindah dari `EQUIPMENT` ke `EQUIPMENT_VARIANTS`.
 - Unit of measure harus dipilih dari master unit.
 - Variant yang sudah digunakan dalam transaksi tidak boleh dihapus secara fisik; gunakan inactive/archived policy.
 
@@ -110,24 +114,29 @@ Ketentuan:
 Mengelola master equipment dan inventaris aktual.
 
 ## 3.2 Daftar Peralatan
-Menampilkan:
-- nama equipment;
+Satu baris = satu **varian** (D-028). Menampilkan:
+- kode varian dan nama equipment;
 - kategori;
-- brand bila tersedia;
+- brand varian bila tersedia, dan atribut/spesifikasi varian;
 - tracking type;
-- jumlah variant;
-- total stok/unit;
-- ringkasan ketersediaan;
-- status aktif;
-- aksi detail/edit sesuai hak akses.
+- ringkasan ketersediaan `tersedia / total` (D-035);
+- status aktif (Aktif/Nonaktif) (D-035);
+- aksi detail/edit dan menu "…" (D-044).
+
+Kartu statistik (D-046), dihitung dari data varian aktif sesuai filter:
+- Total = jumlah seluruh unit/stok;
+- Tersedia, Dipinjam, dan Perawatan + Karantina, masing-masing dengan persentase terhadap Total;
+- badge "+N item" tidak ditampilkan sampai definisi periodenya diputuskan.
 
 Fitur UI:
 - search;
-- filter kategori, brand, tracking type, status;
+- filter kategori, brand, tracking type, status aktif, dan kelompok ketersediaan (varian yang memiliki stok/unit pada kelompok tersebut, D-035);
 - sorting;
 - pagination;
 - navigasi ke detail;
-- tombol tambah peralatan.
+- tombol tambah peralatan;
+- export CSV sesuai search/filter aktif (D-043); import ditunda (OQ-LOG-005);
+- tampilan list/grid, aksi massal Nonaktifkan/Aktifkan/Export terpilih (D-044).
 
 Frontend validation:
 - pencarian tidak boleh merusak state halaman;
@@ -141,10 +150,30 @@ Backend rules:
 - data inactive tidak boleh dianggap tersedia untuk transaksi baru.
 
 ## 3.3 Tambah/Edit Peralatan
+
+Alur Tambah (D-029), wizard 3 langkah:
+1. **Informasi Peralatan**: data equipment (kategori, nama, kode katalog, deskripsi, tipe tracking, satuan, harga default). Untuk menambah varian ke equipment yang sudah ada, pilih Kode Katalog yang sudah ada.
+2. **Varian & Stok**: satu atau lebih varian. Setiap varian berisi atribut, merk, harga varian, dan stok awal:
+   - Non-Serialized: kuantitas per lokasi;
+   - Serialized: daftar unit (serial number opsional, lokasi, tanggal dan harga perolehan).
+3. **Konfirmasi**: cek kembali, lalu simpan.
+
+Penomoran (D-030):
+- Kode Katalog diisi manual, huruf kapital, unik, dan **terkunci setelah dibuat** (D-040).
+- Kode Varian dibuat sistem dengan pola `<KATALOG>-<4 digit>`, mis. `WEB-0001`.
+- Kode unit Serialized (`inventory_code`) dibuat sistem dengan pola `<KODE VARIAN>-<2 digit>`, mis. `CAR-0003-01`.
+
+Edit (per varian):
+- Atribut varian dapat diubah.
+- Field level equipment (kategori, nama, deskripsi, satuan, harga default) dapat diubah, dengan peringatan bahwa perubahan berlaku untuk seluruh varian equipment tersebut (D-040).
+- Tipe tracking **selalu terkunci** setelah dibuat, karena stok awal langsung tercatat saat Tambah (D-038).
+- Stok **tidak dapat diedit**; tab Stok & Lokasi bersifat read-only (D-032).
+- Tidak ada tombol Hapus. Yang tersedia adalah **Nonaktifkan / Aktifkan Kembali** (D-037).
+
 Field konseptual:
 - name (wajib);
 - category_id (wajib);
-- brand_id (opsional);
+- brand_id (opsional; di level varian, D-031);
 - unit_id (wajib);
 - tracking_type (wajib: SERIALIZED atau NON_SERIALIZED);
 - description (opsional);
@@ -180,12 +209,42 @@ Constraint:
 ## 3.4 Detail Peralatan
 Menampilkan informasi master, variant, stok/ketersediaan, lokasi, unit Serialized bila relevan, dan riwayat transaksi/perawatan.
 
+Ketentuan Fase 2:
+- Ringkasan stok per kelompok ketersediaan (D-034).
+- Stok Non-Serialized ditampilkan per lokasi (D-033).
+- Aksi **Tambah Stok/Unit** (D-032) mencatat transaksi penerimaan dengan tanggal dan **keterangan teks wajib** (D-047).
+- Tab riwayat (D-041):
+  - **Riwayat Perubahan** (data master) dan **riwayat stok** (Stok Awal, Tambah Stok) sudah berfungsi.
+  - Tab Transaksi, Stock Opname, dan Perawatan menampilkan empty state sampai menu terkait selesai.
+- Tombol **Ubah Lokasi** tidak tersedia; alur mutasi lokasi masih OPEN QUESTION (OQ-LOG-003).
+- Foto dan lampiran hanya **di-preview di UI** dan belum dikirim lewat service (D-045, OQ-002).
+- Tombol **Duplikasi** membuka form Tambah berisi data equipment dan atribut varian yang sama. Kode, stok, unit, dan riwayat tidak ikut disalin (D-044).
+
 Parameter:
-- detail page menerima identifier stabil, misalnya `?id=EQP-001`;
+- detail page menerima identifier stabil varian, misalnya `?id=VAR-0001`;
 - identifier harus divalidasi;
 - jika tidak ditemukan, tampilkan not-found state, bukan detail dummy yang salah.
 
 ## 3.5 Inventaris Aktual
+
+Kelompok ketersediaan stok/unit (D-034):
+
+| Label UI | Nilai teknis (usulan) | Arti |
+|---|---|---|
+| Tersedia | `AVAILABLE` | Siap dipakai/dipinjam |
+| Penggunaan | `IN_USE` | Dipakai internal organisasi melalui transaksi jenis Penggunaan (D-036) |
+| Dipinjam | `BORROWED` | Keluar melalui transaksi jenis Peminjaman |
+| Perawatan | `MAINTENANCE` | Sedang dalam perawatan |
+| Karantina | `QUARANTINE` | Tidak layak pakai (disposition `UNFIT_QUARANTINE`) |
+
+- Hanya stok/unit **Tersedia** yang dapat dipakai untuk transaksi baru.
+- "Nonaktif" bukan kelompok stok, melainkan status master varian.
+- Kondisi unit (*condition*) belum ditampilkan; daftar nilainya diputuskan di Fase 5 (OQ-LOG-002).
+
+Perubahan stok (D-032):
+- stok/unit awal tercatat sebagai transaksi **Stok Awal** saat Tambah Peralatan;
+- penambahan berikutnya melalui aksi **Tambah Stok/Unit** di Detail;
+- selain itu, stok hanya berubah lewat Transaksi, Perawatan, atau adjustment Stock Opname.
 
 ### Serialized unit
 Data konseptual:
@@ -214,10 +273,16 @@ Constraint:
 - perubahan quantity harus tercatat pada stock transaction/ledger;
 - saldo tidak boleh diedit bebas tanpa alasan dan proses yang berwenang.
 
-# 4. Menu Peminjaman
+# 4. Menu Transaksi (Peminjaman & Penggunaan)
+
+> Submenu ini dulu bernama "Peminjaman" (D-036). Aturan pada bagian 4 berlaku untuk **kedua jenis transaksi**:
+> - **Peminjaman**: barang keluar untuk dipinjam; stok masuk kelompok "Dipinjam".
+> - **Penggunaan**: barang dipakai internal organisasi; stok masuk kelompok "Penggunaan".
+>
+> Jenis transaksi dipilih eksplisit di form. Aturannya sama dengan Peminjaman: multi-item, unit Serialized dipilih per unit, tanggal rencana kembali wajib, tanpa partial return, dan exception kehilangan/kerusakan dicatat resmi. Field, status, dan tampilan detailnya diputuskan di Fase 4 (OQ-LOG-004).
 
 ## 4.1 Tujuan
-Mencatat pengeluaran peralatan untuk dipinjam dan pengembalian transaksi.
+Mencatat pengeluaran peralatan untuk dipinjam atau dipakai internal, serta pengembalian transaksi.
 
 ## 4.2 Daftar Peminjaman
 Menampilkan:
@@ -687,3 +752,40 @@ Fitur di bawah ini **akan diimplementasikan**, tetapi perilaku detailnya belum d
 | Menu "..." per baris | Semua tabel daftar | Isi aksi di dalam menu. |
 
 Sampai sub-keputusan di atas dijawab, fitur tersebut tidak boleh diimplementasikan berdasarkan asumsi.
+
+Status per menu: untuk **Peralatan** (Daftar & Detail), Export, Duplikasi, aksi massal, toggle list/grid, dan menu "…" sudah diputuskan di §16.3 (D-043, D-044). Import ditunda (OQ-LOG-005). Untuk menu lain, sub-keputusan di atas masih terbuka.
+
+## 16.3 Keputusan Fase 2 – Peralatan (2026-12-29)
+
+| ID | Keputusan | Dampak |
+|---|---|---|
+| D-028 | Daftar/Detail/Edit Peralatan bekerja **per varian** (ikut mockup). Katalog menampilkan per equipment. | §2.1, §3.2. Identifier detail = id varian. |
+| D-029 | Tambah Peralatan = **equipment + satu atau lebih varian sekaligus** (Informasi Peralatan → Varian & Stok → Konfirmasi). Menambah varian ke equipment yang ada dilakukan dengan memilih Kode Katalog yang sudah ada. | §3.3. Desain step 2 dibuat mengikuti gaya mockup step 1. |
+| D-030 | Kode Katalog manual (huruf kapital, unik). Kode Varian `<KATALOG>-<4 digit>` dan kode unit `<VARIAN>-<2 digit>` dibuat otomatis oleh sistem. | §3.3. Backend wajib menjamin keunikan. |
+| D-031 | Brand/Merk berada di **level varian** (opsional). | §2.3. `brand_id` pindah ke `EQUIPMENT_VARIANTS`. |
+| D-032 | Stok awal dicatat saat Tambah (transaksi **Stok Awal**). Penambahan berikutnya lewat aksi **Tambah Stok/Unit** di Detail. Stok tidak dapat diedit di form Edit; tab Stok & Lokasi read-only. | §3.3, §3.4, §3.5. Menggantikan tampilan "edit stok" di mockup (K5). |
+| D-033 | Stok Non-Serialized dapat berada di **beberapa lokasi**. Setiap unit Serialized berada di satu lokasi. | §3.4, §3.5. |
+| D-034 | Kelompok ketersediaan: **Tersedia / Penggunaan / Dipinjam / Perawatan / Karantina**. "Rusak" di mockup = Karantina. Nonaktif adalah status master, bukan kelompok stok. | §3.5. Nilai teknis (`AVAILABLE`, `IN_USE`, `BORROWED`, `MAINTENANCE`, `QUARANTINE`) adalah usulan nama enum. |
+| D-035 | Daftar menampilkan ringkasan `tersedia / total` dan status **Aktif/Nonaktif**. Filter kelompok = varian yang punya stok/unit di kelompok tersebut. | §3.2 (menggantikan satu badge status per baris di mockup). |
+| D-036 | Submenu **Peminjaman → "Transaksi"**, berisi dua jenis: **Peminjaman** dan **Penggunaan** (pemakaian internal organisasi), dengan filter Semua/Peminjaman/Penggunaan. Jenis dipilih eksplisit di form. Aturan Penggunaan = aturan Peminjaman. | §1, §4, navigasi platform (README §5, PRD §5). Detail di Fase 4. |
+| D-037 | Tombol "Hapus Data" diganti **Nonaktifkan / Aktifkan Kembali**. Tidak ada operasi delete di Peralatan. | §3.3 (K6). |
+| D-038 | Tipe tracking **selalu terkunci** setelah dibuat dan berlaku untuk seluruh varian equipment. | §3.3 (K7). |
+| D-039 | Ketiga harga ditampilkan: harga default (equipment), harga varian (opsional; kosong = mengikuti default), harga + tanggal perolehan per unit Serialized. Semua ≥ 0. | §2.4, form Tambah/Tambah Stok, Detail. |
+| D-040 | Edit varian boleh mengubah field equipment, dengan peringatan "berlaku untuk n varian". Kode Katalog terkunci setelah dibuat. | §3.3. |
+| D-041 | Tab riwayat ada semua. Riwayat Perubahan dan riwayat stok berfungsi; tab Transaksi/Stock Opname/Perawatan menampilkan empty state sampai menu terkait selesai. Tidak ada data riwayat karangan. | §3.4. |
+| D-042 | Mock data memakai contoh dari mockup (item, kategori, merk, satuan, lokasi), ditandai sebagai data simulasi. | `src/js/mocks/logistik/`. |
+| D-043 | Export Daftar Peralatan = **CSV** berisi semua baris sesuai search/filter aktif. | §3.2. Tanpa dependency baru. |
+| D-044 | Dikerjakan di Fase 2: **Duplikasi** (tanpa kode/stok/unit/riwayat), **tampilan grid**, **aksi massal** (Nonaktifkan, Aktifkan, Export terpilih), dan **menu "…"** (Lihat, Edit, Tambah Stok/Unit, Duplikasi, Nonaktifkan/Aktifkan). | §3.2, §3.4. |
+| D-045 | Foto/lampiran: input dan **preview lokal saja**, tidak dikirim lewat service sampai OQ-002 diputuskan. Detail memakai placeholder. | §3.4. |
+| D-046 | Kartu statistik dihitung **per unit/stok** varian aktif: Total, Tersedia, Dipinjam, Perawatan + Karantina, dengan persentase terhadap Total. Tanpa badge "+N item". | §3.2. |
+| D-047 | Tambah Stok/Unit wajib mengisi **tanggal dan keterangan teks**. | §3.4. |
+
+## 16.4 Open Question – Module Logistik
+
+| ID | Hal | Dampak / yang terblokir | Status |
+|---|---|---|---|
+| OQ-LOG-001 | Pemetaan kegagalan jaringan/timeout di API client (`SERVER_ERROR` atau kode client-side). | Penanganan error di API client. | Terbuka |
+| OQ-LOG-002 | Daftar nilai kondisi unit (*condition grade*). | Kondisi belum tampil di Peralatan; diputuskan di Fase 5. | Terbuka |
+| OQ-LOG-003 | Alur mutasi/pindah lokasi stok (siapa, kapan, alasan). | Tombol "Ubah Lokasi" tidak ditampilkan. | Terbuka |
+| OQ-LOG-004 | Field, status, dan tampilan detail transaksi Penggunaan. | Diputuskan bersama menu Transaksi (Fase 4). | Terbuka |
+| OQ-LOG-005 | Import massal peralatan (template, validasi, duplikat, stok awal, unit Serialized). | Tombol Import tidak ditampilkan. | Terbuka |

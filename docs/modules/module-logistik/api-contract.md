@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.3 |
+| Versi | 0.4 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -276,13 +276,182 @@ Status     : Draft / Disetujui
 ```
 
 ## 5.1 Peralatan
-Status: belum didefinisikan (Fase 2).
+
+Status: **Draft – dipakai Fase 2** (mock service `src/js/mocks/logistik/peralatan.mock.js`). Keputusan: `module-logistik.md` §16.3 (D-028 s.d. D-047).
+
+### Bentuk data bersama
+
+```text
+VariantRow (baris daftar, satu per varian – D-028)
+{
+  id: string,                    // identifier stabil varian, mis. "VAR-0001"
+  variant_code: string,          // "WEB-0001" (dibuat sistem, D-030)
+  equipment_id: string,          // "EQP-001"
+  catalog_code: string,          // "WEB"
+  name: string,                  // nama equipment
+  category: { id, name },
+  brand: { id, name } | null,    // level varian (D-031)
+  tracking_type: "SERIALIZED" | "NON_SERIALIZED",
+  uom: { id, name },
+  attributes: { color, length, size, model, specification },   // string | null
+  is_active: boolean,
+  stock: StockSummary,
+  updated_at: string             // ISO 8601, penanda versi (D-026)
+}
+
+StockSummary (D-034)
+{ AVAILABLE, IN_USE, BORROWED, MAINTENANCE, QUARANTINE, total }   // number
+
+VariantDetail = VariantRow + {
+  unit_price: number | null,             // harga varian (opsional)
+  effective_unit_price: number | null,   // unit_price ?? equipment.default_unit_price
+  photos: [],                            // OQ-002
+  equipment: { id, catalog_code, name, description, category, uom, tracking_type, default_unit_price, variant_count },
+  locations: [{ location: { id, name, description }, stock: StockSummary }],          // D-033
+  units: [{ id, inventory_code, serial_number, location, acquisition_date, acquisition_price, availability }], // Serialized saja
+  created_at, created_by, updated_by
+}
+```
+
+### equipment_variant.list
+```text
+Tujuan   : Daftar Peralatan per varian dengan ringkasan stok.
+Request  : page, page_size (10|25|50), search, sort_by, sort_order, filters (§2.1)
+Response : data = VariantRow[], meta = pagination
+Filter   : category_id (string|string[]), brand_id (string|string[]),
+           tracking_type ("SERIALIZED"|"NON_SERIALIZED")[], is_active (boolean[]),
+           availability (AVAILABLE|IN_USE|BORROWED|MAINTENANCE|QUARANTINE)[]
+           → varian yang memiliki stok/unit > 0 pada kelompok tersebut (D-035)
+Search   : kode varian, kode katalog, nama, kategori, merk, atribut varian
+Sort     : variant_code (default), name, category, stock_available, stock_total
+Error    : VALIDATION_ERROR (sort_by tidak valid), SERVER_ERROR
+Rules    : §3.2; halaman melebihi total → backend mengembalikan halaman terakhir
+Status   : Draft
+```
+
+### equipment_variant.summary
+```text
+Tujuan   : Kartu statistik Daftar Peralatan (D-046).
+Request  : search, filters (sama dengan list; tanpa pagination)
+Response : data = { variant_count, AVAILABLE, IN_USE, BORROWED, MAINTENANCE, QUARANTINE, total }
+Rules    : dihitung dari varian AKTIF yang cocok dengan search/filter
+Status   : Draft
+```
+
+### equipment_variant.export
+```text
+Tujuan   : Data untuk export CSV (D-043).
+Request  : search, sort_by, sort_order, filters, ids? (string[] – export terpilih, D-044)
+Response : data = VariantRow[] (tanpa pagination)
+Rules    : file CSV dibuat di frontend (pemisah ";" + BOM UTF-8)
+Status   : Draft
+```
+
+### equipment_variant.get
+```text
+Request  : { id }
+Response : data = VariantDetail
+Error    : NOT_FOUND (id tidak ada / kosong)
+Status   : Draft
+```
+
+### equipment.list
+```text
+Tujuan   : Daftar equipment untuk "Tambah varian ke peralatan yang ada" (D-029).
+Response : data = [{ id, catalog_code, name, category, uom, tracking_type, default_unit_price, description, variant_count }]
+Status   : Draft
+```
+
+### equipment.create
+```text
+Tujuan   : Membuat equipment baru + varian, ATAU menambah varian ke equipment yang ada (D-029).
+Request  :
+  {
+    equipment_id?: string,                 // diisi bila menambah varian ke equipment yang ada
+    equipment?: {                          // diisi bila equipment baru
+      catalog_code: string,                // wajib, huruf kapital A–Z, unik (D-030)
+      name: string,                        // wajib, tidak boleh hanya spasi
+      category_id: string, uom_id: string, // wajib, valid & aktif
+      tracking_type: "SERIALIZED" | "NON_SERIALIZED",
+      description: string | null,          // maks 250 karakter
+      default_unit_price: number | null    // ≥ 0
+    },
+    variants: [{                           // minimal 1
+      brand_id: string | null,
+      color, length, size, model, specification: string | null,
+      unit_price: number | null,           // ≥ 0
+      initial_stock?: [{ location_id, quantity }],     // Non-Serialized; quantity bilangan bulat > 0; lokasi unik per varian
+      units?: [{ location_id, serial_number: string|null, acquisition_date: "YYYY-MM-DD"|null, acquisition_price: number|null }] // Serialized
+    }]
+  }
+Response : data = { equipment_id, variants: VariantRow[] }
+Error    : VALIDATION_ERROR – path field mis. "equipment.catalog_code" (termasuk duplikat),
+           "variants[0].initial_stock[1].quantity", "variants" (kosong)
+Rules    : kode varian & kode unit dibuat sistem; stok awal tercatat sebagai stock transaction
+           type "INITIAL_STOCK" (D-032); stok awal boleh kosong (stok 0)
+Status   : Draft
+```
+
+### equipment_variant.update
+```text
+Request  :
+  {
+    id, updated_at,
+    equipment: { name, category_id, uom_id, description, default_unit_price },  // berlaku untuk semua varian (D-040)
+    variant:   { brand_id, color, length, size, model, specification, unit_price }
+  }
+Response : data = VariantDetail
+Error    : NOT_FOUND, CONFLICT (updated_at berbeda, D-026), VALIDATION_ERROR
+Rules    : catalog_code, variant_code, tracking_type, dan stok TIDAK dapat diubah lewat operasi ini
+           (D-030, D-032, D-038). Bila field equipment berubah, updated_at seluruh varian equipment ikut berubah.
+Status   : Draft
+```
+
+### equipment_variant.deactivate / equipment_variant.activate
+```text
+Tujuan   : Nonaktifkan / aktifkan kembali satu atau banyak varian (D-037, D-044). Pengganti "Hapus".
+Request  : { items: [{ id, updated_at }] }     // minimal 1
+Response : data = { items: [{ id, is_active, updated_at }] }
+Error    : VALIDATION_ERROR (items kosong), NOT_FOUND, CONFLICT
+Rules    : semua-atau-tidak-sama-sekali; varian nonaktif tidak dapat dipakai transaksi baru;
+           riwayat tetap utuh
+Status   : Draft
+```
+
+### equipment_variant.stock_in
+```text
+Tujuan   : Tambah Stok/Unit (D-032, D-047).
+Request  : { id, updated_at, date: "YYYY-MM-DD", notes: string (wajib, maks 250),
+             quantities?: [{ location_id, quantity }],      // Non-Serialized, minimal 1
+             units?: [{ location_id, serial_number, acquisition_date, acquisition_price }] }  // Serialized, minimal 1
+Response : data = VariantDetail
+Error    : CONFLICT (updated_at berbeda / varian nonaktif), VALIDATION_ERROR, NOT_FOUND
+Rules    : tercatat sebagai stock transaction type "STOCK_IN"; stok masuk kelompok AVAILABLE
+Status   : Draft
+```
+
+### stock_transaction.list
+```text
+Request  : { filters: { variant_id } }
+Response : data = [{ id, variant_id, type: "INITIAL_STOCK"|"STOCK_IN", date, notes,
+                     lines: [{ location, quantity, unit_id?, inventory_code? }], created_at, created_by }]
+Rules    : ledger stok (§3.5); tipe transaksi lain ditambahkan oleh menu Transaksi/Perawatan/Stock Opname
+Status   : Draft
+```
+
+### change_log.list
+```text
+Request  : { filters: { entity_id } }
+Response : data = [{ id, entity_id, action: "CREATE"|"UPDATE"|"STOCK_IN"|"ACTIVATE"|"DEACTIVATE", summary, changed_at, changed_by }]
+Rules    : riwayat perubahan master (D-041); changed_by diisi backend dari sesi login
+Status   : Draft
+```
 
 ## 5.2 Katalog
 Status: belum didefinisikan (Fase 3).
 
-## 5.3 Peminjaman dan Pengembalian
-Status: belum didefinisikan (Fase 4).
+## 5.3 Transaksi (Peminjaman, Penggunaan, dan Pengembalian)
+Status: belum didefinisikan (Fase 4). Menu dulu bernama Peminjaman (D-036).
 
 ## 5.4 Perawatan
 Status: belum didefinisikan (Fase 5).
@@ -294,8 +463,16 @@ Status: belum didefinisikan (Fase 6).
 Status: belum didefinisikan (Fase 7).
 
 ## 5.7 Shared / Master Data
-Contoh: kategori, brand, unit, lokasi.
-Status: belum didefinisikan; diisi saat dibutuhkan oleh menu pertama yang memakainya.
+
+### category.list / brand.list / uom.list / location.list
+```text
+Tujuan   : Pilihan dropdown master data (dipakai Peralatan, Fase 2).
+Request  : – (tanpa parameter)
+Response : data = [{ id, name, is_active, description? (location) }]  – hanya data aktif
+           meta = pagination (satu halaman berisi semua data)
+Rules    : pengelolaan master data (tambah/ubah) belum termasuk scope; frontend meng-cache selama sesi
+Status   : Draft
+```
 
 ### current_user.get
 ```text
@@ -322,3 +499,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.1 | 2026-12-29 | Standar umum: konvensi, request list/detail, response envelope, kode error, perilaku mock (D-012 s.d. D-016). |
 | 0.2 | 2026-12-29 | Standar soft delete (D-024), operasi aksi proses (D-025), optimistic locking `updated_at` (D-026), submit ganda, dan OQ-002 upload file. |
 | 0.3 | 2026-12-29 | Operasi pertama `current_user.get` (Draft, Fase 1) dan catatan operasi khusus development (§5.8). |
+| 0.4 | 2026-12-30 | Operasi Peralatan §5.1 (list, summary, export, get, equipment.list, create, update, activate/deactivate, stock_in, stock_transaction.list, change_log.list) dan master data §5.7 (Draft, Fase 2). |

@@ -11,7 +11,8 @@ import { badge } from '../components/badge.js';
 import { brandBlock } from './brand.js';
 
 export function topbarShell() {
-  return `<header class="sticky top-0 z-20 border-b border-slate-200/60 bg-surface-app/95 backdrop-blur lg:border-none">
+  // Catatan: jangan pakai backdrop-filter/transform di header – dropdown memakai position: fixed.
+  return `<header class="sticky top-0 z-20 border-b border-slate-200/60 bg-surface-app lg:border-none">
     <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
       <button type="button" class="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-200/60 lg:hidden" data-sidebar-open aria-controls="app-sidebar" aria-expanded="false" aria-label="Buka menu">${icon('menu', { size: 'md' })}</button>
       <div class="flex shrink-0 items-center rounded-lg bg-brand-900 px-2 py-1 sm:hidden">${brandBlock({ compact: true })}</div>

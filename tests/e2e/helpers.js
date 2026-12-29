@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 export const ROUTES = [
   { path: '/dashboard', heading: 'Dashboard', crumbs: ['Dashboard'], navKey: 'dashboard' },
   { path: '/logistik/peralatan', heading: 'Peralatan', crumbs: ['Logistik', 'Peralatan'], navKey: 'logistik.peralatan' },
-  { path: '/logistik/peminjaman', heading: 'Peminjaman Peralatan', crumbs: ['Logistik', 'Peminjaman'], navKey: 'logistik.peminjaman' },
+  { path: '/logistik/transaksi', heading: 'Transaksi', crumbs: ['Logistik', 'Transaksi'], navKey: 'logistik.transaksi' },
   { path: '/logistik/stock-opname', heading: 'Stock Opname', crumbs: ['Logistik', 'Stock Opname'], navKey: 'logistik.stock-opname' },
   { path: '/logistik/perawatan', heading: 'Perawatan Peralatan', crumbs: ['Logistik', 'Perawatan'], navKey: 'logistik.perawatan' },
   { path: '/logistik/katalog', heading: 'Katalog Peralatan', crumbs: ['Logistik', 'Katalog'], navKey: 'logistik.katalog' },

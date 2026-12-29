@@ -12,7 +12,8 @@ export const navigation = [
     icon: 'boxes',
     children: [
       { key: 'logistik.peralatan', label: 'Peralatan', icon: 'package', path: '/logistik/peralatan' },
-      { key: 'logistik.peminjaman', label: 'Peminjaman', icon: 'arrow-left-right', path: '/logistik/peminjaman' },
+      // D-036: dulu "Peminjaman"; mencakup Peminjaman & Penggunaan.
+      { key: 'logistik.transaksi', label: 'Transaksi', icon: 'arrow-left-right', path: '/logistik/transaksi' },
       { key: 'logistik.stock-opname', label: 'Stock Opname', icon: 'clipboard-check', path: '/logistik/stock-opname' },
       { key: 'logistik.perawatan', label: 'Perawatan', icon: 'wrench', path: '/logistik/perawatan' },
       { key: 'logistik.katalog', label: 'Katalog', icon: 'book-open', path: '/logistik/katalog' },

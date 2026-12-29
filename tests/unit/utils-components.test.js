@@ -88,7 +88,7 @@ describe('ikon', () => {
 describe('navigasi (D-002)', () => {
   it('Logistik memiliki enam submenu sesuai urutan dokumen', () => {
     const logistik = navigation.find((n) => n.key === 'logistik');
-    expect(logistik.children.map((c) => c.label)).toEqual(['Peralatan', 'Peminjaman', 'Stock Opname', 'Perawatan', 'Katalog', 'Laporan']);
+    expect(logistik.children.map((c) => c.label)).toEqual(['Peralatan', 'Transaksi', 'Stock Opname', 'Perawatan', 'Katalog', 'Laporan']);
   });
   it('module masa depan disabled tanpa route', () => {
     const future = navigation.filter((n) => n.comingSoon);

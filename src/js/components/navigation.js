@@ -14,7 +14,7 @@ export function tabs({ items = [], active, action = 'tab', label = 'Tab' } = {})
         .map((item) => {
           const isActive = item.key === active;
           return `<button type="button" role="tab" aria-selected="${isActive}" data-action="${escapeHtml(action)}" data-key="${escapeHtml(item.key)}" class="${cx(
-            'inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors',
+            'inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors',
             isActive ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
           )}">${item.icon ? icon(item.icon, { size: 'sm' }) : ''}${escapeHtml(item.label)}${
             item.count !== undefined

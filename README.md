@@ -128,7 +128,7 @@ YAPALA DIGITAL PLATFORM
 ├── Dashboard
 ├── Logistik
 │   ├── Peralatan
-│   ├── Peminjaman
+│   ├── Transaksi           [Peminjaman & Penggunaan; dulu "Peminjaman", D-036]
 │   ├── Stock Opname
 │   ├── Perawatan
 │   ├── Katalog
@@ -204,6 +204,7 @@ yapala-digital-platform/
 │       │   ├── query.js         # parse/serialize query di dalam hash
 │       │   ├── icons.js         # registry Lucide (tree-shaken)
 │       │   ├── dom.js           # escapeHtml, event delegation, focus trap
+│       │   ├── csv.js           # buat & unduh CSV (export, D-043)
 │       │   ├── event-bus.js
 │       │   └── utils.js         # format tanggal/angka/Rupiah Indonesia, helper
 │       ├── components/          # komponen UI reusable (button, form, table, modal, …)
@@ -212,21 +213,21 @@ yapala-digital-platform/
 │       │   ├── api.js           # instance api client + pemilihan adapter
 │       │   ├── platform/        # lintas module (mis. current_user)
 │       │   ├── dev/             # khusus halaman demo (development)
-│       │   └── logistik/        # (Fase 2 dst.)
+│       │   └── logistik/        # peralatan.service, master-data.service, peralatan.validation
 │       ├── mocks/               # mock adapter & dataset
 │       │   ├── mock-adapter.js
-│       │   ├── index.js         # kumpulan handler mock
+│       │   ├── index.js         # kumpulan handler mock + konteks user simulasi
 │       │   ├── platform/
 │       │   ├── dev/
-│       │   └── logistik/        # (Fase 2 dst.)
+│       │   └── logistik/        # peralatan.data (seed), peralatan.mock (simulasi backend)
 │       └── modules/             # halaman per module/menu
 │           ├── shared/          # template halaman bersama
 │           ├── system/          # 404
 │           ├── dev/             # demo komponen (development saja, D-027)
 │           ├── dashboard/
 │           └── logistik/
-│               ├── peralatan/
-│               ├── peminjaman/
+│               ├── peralatan/   # list, create (wizard), detail, edit, stock-in dialog, helper UI
+│               ├── transaksi/
 │               ├── stock-opname/
 │               ├── perawatan/
 │               ├── katalog/

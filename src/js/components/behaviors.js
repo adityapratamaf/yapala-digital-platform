@@ -9,12 +9,43 @@ import { updateCounter } from './form.js';
 
 const LG_QUERY = '(min-width: 1024px)';
 
+/** Dropdown yang sedang terbuka: { menu, triggerEl } */
+let openMenu = null;
+
 function closeAllDropdowns(except) {
   qsa('[data-dropdown-menu]:not(.hidden)').forEach((menu) => {
     if (menu === except) return;
     menu.classList.add('hidden');
+    menu.style.cssText = '';
     menu.closest('[data-dropdown]')?.querySelector('[data-dropdown-trigger] button, [data-dropdown-trigger] a')?.setAttribute('aria-expanded', 'false');
   });
+}
+
+/**
+ * Posisikan menu dengan position: fixed agar tidak terpotong container ber-overflow
+ * (mis. tabel dengan scroll horizontal). Membuka ke atas bila ruang di bawah tidak cukup.
+ */
+function positionMenu(menu, triggerEl) {
+  const rect = triggerEl.getBoundingClientRect();
+  const alignRight = menu.classList.contains('right-0');
+  menu.style.position = 'fixed';
+  menu.style.marginTop = '0';
+  menu.style.visibility = 'hidden';
+  menu.classList.remove('hidden');
+  const { width, height } = menu.getBoundingClientRect();
+  const gap = 8;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let left = alignRight ? rect.right - width : rect.left;
+  left = Math.min(Math.max(gap, left), vw - width - gap);
+  let top = rect.bottom + gap;
+  if (top + height > vh - gap && rect.top - gap - height > gap) top = rect.top - gap - height;
+  menu.style.left = `${left}px`;
+  menu.style.right = 'auto';
+  menu.style.top = `${Math.max(gap, top)}px`;
+  menu.style.maxHeight = `${vh - 2 * gap}px`;
+  menu.style.overflowY = 'auto';
+  menu.style.visibility = '';
 }
 
 function setFilterOpen(id, open) {
@@ -40,10 +71,32 @@ export function initUiBehaviors(root = document) {
     const menu = trigger.closest('[data-dropdown]')?.querySelector('[data-dropdown-menu]');
     if (!menu) return;
     const willOpen = menu.classList.contains('hidden');
-    closeAllDropdowns(menu);
-    menu.classList.toggle('hidden', !willOpen);
-    trigger.querySelector('button, a')?.setAttribute('aria-expanded', String(willOpen));
+    closeAllDropdowns(willOpen ? null : undefined);
+    const triggerEl = trigger.querySelector('button, a') ?? trigger;
+    openMenu = willOpen ? { menu, triggerEl } : null;
+    if (willOpen) positionMenu(menu, triggerEl);
+    triggerEl.setAttribute('aria-expanded', String(willOpen));
   });
+  // Menu memakai position: fixed → saat scroll/resize posisinya diperbarui mengikuti tombol pemicu.
+  // Menu ditutup hanya bila tombol pemicu sudah keluar dari layar.
+  const reposition = (e) => {
+    if (!openMenu) return;
+    if (e?.target instanceof Element && e.target.closest('[data-dropdown-menu]')) return;
+    const { menu, triggerEl } = openMenu;
+    if (menu.classList.contains('hidden') || !document.body.contains(triggerEl)) {
+      openMenu = null;
+      return;
+    }
+    const r = triggerEl.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) {
+      closeAllDropdowns();
+      openMenu = null;
+      return;
+    }
+    positionMenu(menu, triggerEl);
+  };
+  window.addEventListener('resize', reposition);
+  window.addEventListener('scroll', reposition, true);
   on(root, 'click', '[data-dropdown-menu] [role="menuitem"]', () => closeAllDropdowns());
   // Klik di luar dropdown menutup semua menu. Klik pada trigger ditangani listener di atas
   // (listener ini berada di elemen yang sama, sehingga stopPropagation tidak berlaku).
