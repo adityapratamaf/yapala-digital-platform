@@ -1,19 +1,24 @@
 /**
- * Sidebar (D-002, D-010, D-049):
- * - Tampilan: latar putih, menu aktif = pill orange (referensi desain sidebar terbaru).
- * - ≥ 1024 px : fixed di kiri.  < 1024 px : drawer overlay dari tombol hamburger.
- * - Parent "Logistik" dapat expand/collapse; saat submenu aktif, parent ditandai (teks orange)
- *   dan otomatis expanded.
+ * Sidebar (D-002, D-010, D-049, D-050):
+ * - Tampilan: latar putih, menu aktif = pill orange.
+ * - ≥ 1024 px : fixed di kiri; dapat di-collapse menjadi ikon saja (tombol ☰ di topbar, D-050).
+ *               Saat collapse, ikon parent (Logistik) membuka flyout submenu; ikon lain diberi tooltip.
+ * - < 1024 px : drawer overlay penuh dari tombol ☰ (tidak ada mode collapse).
+ * - Parent "Logistik" dapat expand/collapse; saat submenu aktif, parent ditandai dan otomatis expanded.
  * Isi menu tetap mengikuti config/navigation.js.
  */
 import { navigation } from '../config/navigation.js';
 import { cx, escapeHtml } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { brandBlock } from './brand.js';
+import { dropdown } from '../components/dropdown.js';
+import { brandBlock, logoMark } from './brand.js';
 
 const ITEM_BASE = 'flex w-full items-center gap-3 rounded-xl px-3.5 text-[15px] font-semibold transition-colors';
+const ICON_ITEM = 'mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-colors';
 
-function topLevelItem(item, { activeKey, activeParent, expanded }) {
+/* ---------- mode penuh ---------- */
+
+function fullItem(item, { activeKey, activeParent, expanded }) {
   if (item.comingSoon) {
     return `<li>
       <span class="${cx(ITEM_BASE, 'h-11 cursor-not-allowed text-slate-400')}" aria-disabled="true" title="${escapeHtml(item.label)} belum tersedia">
@@ -70,18 +75,64 @@ function topLevelItem(item, { activeKey, activeParent, expanded }) {
   </li>`;
 }
 
-export function renderSidebarNav(state) {
-  return `<ul class="space-y-1.5">${navigation.map((item) => topLevelItem(item, state)).join('')}</ul>`;
+/* ---------- mode ikon saja (collapse) ---------- */
+
+function iconItem(item, { activeKey, activeParent }) {
+  if (item.comingSoon) {
+    return `<li><span class="${cx(ICON_ITEM, 'cursor-not-allowed text-slate-300')}" aria-disabled="true" aria-label="${escapeHtml(item.label)} (segera)" title="${escapeHtml(item.label)} – segera">${icon(item.icon, { size: 'md' })}</span></li>`;
+  }
+
+  if (item.children) {
+    const isActiveParent = activeParent === item.key;
+    return `<li class="flex justify-center">${dropdown({
+      label: item.label,
+      placement: 'right',
+      menuClassName: 'w-56',
+      trigger: `<button type="button" data-nav-flyout="${escapeHtml(item.key)}" aria-label="${escapeHtml(item.label)}" title="${escapeHtml(item.label)}" class="${cx(
+        ICON_ITEM,
+        isActiveParent ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-900 hover:bg-slate-100',
+      )}">${icon(item.icon, { size: 'md' })}</button>`,
+      content: `<p class="px-3 pt-1.5 pb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">${escapeHtml(item.label)}</p>`,
+      items: item.children.map((child) => ({
+        label: child.label,
+        icon: child.icon,
+        href: `#${child.path}`,
+        active: child.key === activeKey,
+        attributes: { 'data-nav-key': child.key },
+      })),
+    })}</li>`;
+  }
+
+  const isActive = item.key === activeKey;
+  return `<li><a href="#${escapeHtml(item.path)}" data-nav-key="${escapeHtml(item.key)}" ${isActive ? 'aria-current="page"' : ''} aria-label="${escapeHtml(item.label)}" title="${escapeHtml(item.label)}" class="${cx(
+    ICON_ITEM,
+    isActive ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-900 hover:bg-slate-100',
+  )}">${icon(item.icon, { size: 'md' })}</a></li>`;
 }
 
+/** state: { activeKey, activeParent, expanded:Set, compact:boolean } */
+export function renderSidebarNav(state) {
+  const render = state.compact ? iconItem : fullItem;
+  return `<ul class="space-y-1.5">${navigation.map((item) => render(item, state)).join('')}</ul>`;
+}
+
+export function renderSidebarBrand({ compact }) {
+  if (compact) {
+    return `<a href="#/dashboard" class="mx-auto" aria-label="YAPALA Digital Platform – ke Dashboard" title="YAPALA Digital Platform">${logoMark({ size: 36 })}</a>`;
+  }
+  return `${brandBlock()}
+    <button type="button" class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden" data-sidebar-close aria-label="Tutup menu">${icon('x', { size: 'md' })}</button>`;
+}
+
+/*
+ * Catatan: di ≥ 1024 px sidebar memakai `lg:translate-none` (bukan translate-x-0) karena properti
+ * translate membuat elemen position: fixed di dalamnya (flyout) diposisikan relatif ke sidebar.
+ */
 export function sidebarShell() {
   return `<aside id="app-sidebar" aria-label="Navigasi utama" data-open="false"
-    class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col overflow-hidden border-r border-slate-200 bg-white transition-transform duration-200 data-[open=true]:translate-x-0 lg:z-30 lg:translate-x-0">
-    <div class="flex items-center justify-between px-5 pt-6 pb-6">
-      ${brandBlock()}
-      <button type="button" class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden" data-sidebar-close aria-label="Tutup menu">${icon('x', { size: 'md' })}</button>
-    </div>
-    <nav class="flex-1 overflow-y-auto px-3 pb-6" data-sidebar-nav></nav>
+    class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col overflow-hidden border-r border-slate-200 bg-white transition-[translate,width] duration-200 data-[open=true]:translate-x-0 lg:z-30 lg:translate-none">
+    <div class="flex h-[88px] shrink-0 items-center justify-between px-5" data-sidebar-brand></div>
+    <nav class="flex-1 overflow-x-hidden overflow-y-auto px-3 pb-6" data-sidebar-nav></nav>
   </aside>
   <div class="fixed inset-0 z-40 hidden bg-slate-900/50 data-[open=true]:block lg:hidden" data-sidebar-backdrop data-open="false"></div>`;
 }

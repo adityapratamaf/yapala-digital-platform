@@ -12,9 +12,11 @@ import { brandBlock } from './brand.js';
 
 export function topbarShell() {
   // Catatan: jangan pakai backdrop-filter/transform di header – dropdown memakai position: fixed.
-  return `<header class="sticky top-0 z-20 border-b border-slate-200/60 bg-surface-app lg:border-none">
+  // D-051: topbar putih seperti sidebar, dengan garis bawah.
+  return `<header class="sticky top-0 z-20 border-b border-slate-200 bg-white">
     <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-      <button type="button" class="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-200/60 lg:hidden" data-sidebar-open aria-controls="app-sidebar" aria-expanded="false" aria-label="Buka menu">${icon('menu', { size: 'md' })}</button>
+      <!-- D-050: < 1024 px membuka drawer; ≥ 1024 px expand/collapse sidebar. Label diatur app-shell. -->
+      <button type="button" class="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Buka menu">${icon('menu', { size: 'md' })}</button>
       <div class="flex shrink-0 items-center sm:hidden">${brandBlock({ compact: true })}</div>
       <div class="hidden min-w-0 flex-1 sm:block" data-breadcrumb></div>
       <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
@@ -29,7 +31,7 @@ export function topbarShell() {
 function notificationMenu() {
   return dropdown({
     label: 'Notifikasi',
-    trigger: `<button type="button" class="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/60" aria-label="Notifikasi">${icon('bell', { size: 'md' })}</button>`,
+    trigger: `<button type="button" class="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100" aria-label="Notifikasi">${icon('bell', { size: 'md' })}</button>`,
     menuClassName: 'w-72 sm:w-80',
     content: `<div class="px-3 pt-2 pb-1"><p class="text-sm font-semibold text-slate-900">Notifikasi</p></div>
       <div class="flex flex-col items-center px-4 py-6 text-center">
@@ -53,7 +55,7 @@ export function userMenu({ user, loading = false, error = false } = {}) {
   const avatar = `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-sm font-semibold text-white">${escapeHtml(initials(user.name))}</span>`;
   return dropdown({
     label: 'Menu pengguna',
-    trigger: `<button type="button" class="flex items-center gap-3 rounded-full py-1 pr-1 pl-1 text-left hover:bg-slate-200/60 sm:pr-2" aria-label="Menu pengguna ${escapeHtml(user.name)}">
+    trigger: `<button type="button" class="flex items-center gap-3 rounded-full py-1 pr-1 pl-1 text-left hover:bg-slate-100 sm:pr-2" aria-label="Menu pengguna ${escapeHtml(user.name)}">
       ${avatar}
       <span class="hidden leading-tight sm:block">
         <span class="block text-sm font-semibold text-slate-900">${escapeHtml(user.name)}</span>

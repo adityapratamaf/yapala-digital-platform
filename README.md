@@ -287,7 +287,7 @@ Pola responsive yang sudah diputuskan (Decision Log `docs/PRD.md` §16):
 
 | Elemen | < 768 px (mobile) | 768–1023 px (tablet) | ≥ 1024 px (desktop) | Keputusan |
 |---|---|---|---|---|
-| Sidebar | Drawer overlay via tombol hamburger | Drawer overlay via tombol hamburger | Fixed penuh seperti mockup | D-010 |
+| Sidebar | Drawer overlay via tombol ☰ | Drawer overlay via tombol ☰ | Fixed; tombol ☰ meng-collapse menjadi ikon saja (Logistik → flyout submenu), status diingat per browser | D-010, D-050 |
 | Tabel daftar | Kartu per baris (info utama, status, aksi) | Tabel, scroll horizontal di dalam container | Tabel penuh | D-009 |
 | Panel filter | Tombol "Filter" (dengan jumlah filter aktif) membuka drawer/bottom sheet | Sama seperti mobile | Panel kiri seperti mockup | D-011 |
 

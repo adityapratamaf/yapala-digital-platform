@@ -99,20 +99,28 @@ export function stepper({ steps = [], current = 0 } = {}) {
   </nav>`;
 }
 
-/** Breadcrumb: items [{ label, href? }]. Item terakhir = halaman aktif. */
-export function breadcrumb(items = []) {
+/**
+ * Breadcrumb (D-051): ikon rumah (→ Dashboard) › item › … › item aktif (tebal).
+ * items [{ label, href? }]. Item terakhir = halaman aktif.
+ */
+export function breadcrumb(items = [], { homeHref = '#/dashboard' } = {}) {
+  const sep = `<span class="shrink-0 text-slate-400" aria-hidden="true">${icon('chevron-right', { size: 14, strokeWidth: 2.5 })}</span>`;
+  const home = `<li class="flex shrink-0 items-center" data-crumb-home>
+    <a href="${escapeHtml(homeHref)}" class="flex h-7 w-7 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-primary-600" aria-label="Dashboard" title="Dashboard">${icon('house', { size: 'sm' })}</a>
+  </li>`;
   return `<nav aria-label="Breadcrumb" class="min-w-0">
     <ol class="flex min-w-0 items-center gap-1.5 text-sm text-slate-600">
+      ${home}
       ${items
         .map((item, i) => {
           const last = i === items.length - 1;
           const label = escapeHtml(item.label);
           const node = last
-            ? `<span class="truncate font-medium text-slate-900" aria-current="page">${label}</span>`
+            ? `<span class="truncate font-semibold text-slate-900" aria-current="page">${label}</span>`
             : item.href
               ? `<a href="${escapeHtml(item.href)}" class="truncate hover:text-primary-600">${label}</a>`
               : `<span class="truncate">${label}</span>`;
-          return `<li class="flex min-w-0 items-center gap-1.5">${i > 0 ? '<span class="text-slate-400" aria-hidden="true">/</span>' : ''}${node}</li>`;
+          return `<li class="flex min-w-0 items-center gap-1.5">${sep}${node}</li>`;
         })
         .join('')}
     </ol>

@@ -16,7 +16,7 @@ test.describe('routing & layout', () => {
       await expect(page.locator('[data-page-root] h1')).toHaveText(route.heading);
 
       const crumbRoot = isDesktop(testInfo) || testInfo.project.name === 'tablet' ? '[data-breadcrumb]' : '[data-breadcrumb-mobile]';
-      await expect(page.locator(`${crumbRoot} li`)).toHaveText(route.crumbs.map((c) => new RegExp(`${c}$`)));
+      await expect(page.locator(`${crumbRoot} li:not([data-crumb-home])`)).toHaveText(route.crumbs.map((c) => new RegExp(`${c}$`)));
 
       const activeLink = page.locator(`#app-sidebar a[data-nav-key="${route.navKey}"]`);
       await expect(activeLink).toHaveAttribute('aria-current', 'page');
@@ -95,6 +95,36 @@ test.describe('routing & layout', () => {
   });
 });
 
+test.describe('sidebar collapse desktop (D-050)', () => {
+  test('collapse jadi ikon saja, flyout submenu, dan diingat setelah reload', async ({ page }, testInfo) => {
+    test.skip(!isDesktop(testInfo), 'Collapse hanya di ≥ 1024 px.');
+    await page.goto('/#/dashboard');
+    await waitForApp(page);
+    const sidebar = page.locator('#app-sidebar');
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+    await page.getByRole('button', { name: 'Ciutkan menu' }).click();
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+    await expect.poll(async () => (await sidebar.boundingBox()).width).toBeLessThan(100);
+    await expect(sidebar.getByText('Dashboard', { exact: true })).toHaveCount(0);
+    await expectNoHorizontalOverflow(page);
+
+    await sidebar.getByRole('button', { name: 'Logistik' }).click();
+    const flyout = page.getByRole('menu', { name: 'Logistik' });
+    await expect(flyout).toBeVisible();
+    await expect(flyout.getByRole('menuitem')).toHaveCount(6);
+    await flyout.getByRole('menuitem', { name: 'Inventaris' }).click();
+    await expect(page).toHaveURL(/#\/logistik\/inventaris$/);
+    await expect(sidebar.getByRole('button', { name: 'Logistik' })).toHaveClass(/bg-primary-500/);
+
+    await page.reload();
+    await waitForApp(page);
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'true');
+    await page.getByRole('button', { name: 'Lebarkan menu' }).click();
+    await expect(sidebar).toHaveAttribute('data-collapsed', 'false');
+    await expect(sidebar.getByRole('link', { name: 'Inventaris' })).toBeVisible();
+  });
+});
+
 test.describe('sidebar responsive (D-010)', () => {
   test('fixed di desktop, drawer di bawah 1024 px', async ({ page }, testInfo) => {
     await page.goto('/#/dashboard');
@@ -103,7 +133,7 @@ test.describe('sidebar responsive (D-010)', () => {
     const hamburger = page.getByRole('button', { name: 'Buka menu' });
     if (isDesktop(testInfo)) {
       await expect(sidebar).toBeInViewport();
-      await expect(hamburger).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Ciutkan menu' })).toBeVisible();
       return;
     }
     await expect(sidebar).not.toBeInViewport();

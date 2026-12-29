@@ -36,10 +36,18 @@ function positionMenu(menu, triggerEl) {
   const gap = 8;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  let left = alignRight ? rect.right - width : rect.left;
-  left = Math.min(Math.max(gap, left), vw - width - gap);
-  let top = rect.bottom + gap;
-  if (top + height > vh - gap && rect.top - gap - height > gap) top = rect.top - gap - height;
+  let left;
+  let top;
+  if (menu.dataset.placement === 'right') {
+    // Flyout di kanan tombol (mis. submenu sidebar saat collapse).
+    left = Math.min(rect.right + gap, vw - width - gap);
+    top = Math.min(rect.top, vh - height - gap);
+  } else {
+    left = alignRight ? rect.right - width : rect.left;
+    left = Math.min(Math.max(gap, left), vw - width - gap);
+    top = rect.bottom + gap;
+    if (top + height > vh - gap && rect.top - gap - height > gap) top = rect.top - gap - height;
+  }
   menu.style.left = `${left}px`;
   menu.style.right = 'auto';
   menu.style.top = `${Math.max(gap, top)}px`;
