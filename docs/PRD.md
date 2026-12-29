@@ -111,8 +111,8 @@ Modern Enterprise dengan sentuhan Outdoor.
 - Font utama: Inter.
 - Styling utama: Tailwind CSS v4.
 - Icon: Lucide Icons.
-- Warna brand: Forest Green (sidebar, identitas) (D-001).
-- Warna aksi: Orange (tombol primer, menu/tab/step aktif) mengikuti mockup (D-001).
+- Warna brand dan aksi: **Orange** – logo, tombol primer, menu/tab/step aktif (D-049, menggantikan D-001).
+- Sidebar berlatar putih (D-049). Forest Green tetap tersedia sebagai token pendukung.
 - Warna pendukung: white, slate, dan neutral.
 - Bahasa UI: Bahasa Indonesia; istilah domain seperti Serialized dan Non-Serialized tetap dalam bahasa Inggris.
 
@@ -344,7 +344,7 @@ Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Lo
 
 | ID | Tanggal | Keputusan | Konteks | Dampak | Status |
 |---|---|---|---|---|---|
-| D-001 | 2026-12-29 | Warna mengikuti mockup: **Forest Green = brand** (sidebar, identitas), **Orange = aksi** (tombol primer, menu/submenu aktif, tab aktif, pagination aktif, step aktif). | Mockup memakai orange sebagai aksi, sementara dokumen awal menyebut Forest Green sebagai warna utama. | Design tokens: `brand` (forest green) dan `primary` (orange). | Diputuskan |
+| D-001 | 2026-12-29 | Warna mengikuti mockup: **Forest Green = brand** (sidebar, identitas), **Orange = aksi** (tombol primer, menu/submenu aktif, tab aktif, pagination aktif, step aktif). | Mockup memakai orange sebagai aksi, sementara dokumen awal menyebut Forest Green sebagai warna utama. | Design tokens: `brand` (forest green) dan `primary` (orange). | Diganti oleh D-049 |
 | D-002 | 2026-12-29 | Sidebar: Dashboard + Logistik (6 submenu, submenu ke-6 = `Laporan`). Keanggotaan, Pendidikan, Kegiatan, dan Administrasi tampil **disabled dengan badge "Segera"**, tanpa route. Menu top-level `Laporan` dan `Pengaturan` dari mockup **tidak ditampilkan**. | Mockup menampilkan module masa depan sejajar, `Laporan` sebagai menu top-level (bukan submenu Logistik), dan ada menu Pengaturan. | Layout sidebar, routing. | Diputuskan |
 | D-003 | 2026-12-29 | Fitur tambahan di mockup **diimplementasikan**: notifikasi (bell), pengingat, Export, Import, Cetak dokumen, Duplikasi, aksi massal (checkbox), toggle tampilan list/grid. Detail perilaku tiap fitur (format export, isi cetakan, sumber notifikasi, dsb.) **tetap diputuskan per fitur** saat menu terkait dikerjakan. | Mockup memuat fitur yang belum ada di dokumen. | Lihat `module-logistik.md` §16 untuk daftar sub-keputusan yang masih terbuka. | Diputuskan (detail per fitur: OPEN QUESTION) |
 | D-004 | 2026-12-29 | **Hash routing**, contoh `#/logistik/inventaris/detail?id=EQP-001`. | Aplikasi akan di-host via Google Apps Script HtmlService (iframe). | Router SPA berbasis `location.hash`, query parameter di dalam hash. | Diputuskan |
@@ -374,6 +374,7 @@ Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Lo
 | D-028 s.d. D-047 | 2026-12-29 | Keputusan Fase 2 (Inventaris) dicatat di `docs/modules/module-logistik/module-logistik.md` §16.3. | – | – | Diputuskan |
 | D-036 | 2026-12-29 | Submenu Logistik **"Peminjaman" diganti nama menjadi "Transaksi"**, mencakup jenis Peminjaman dan Penggunaan (pemakaian internal). Jumlah submenu tetap enam. Detail di `module-logistik.md` §16.3. | Kebutuhan mencatat pemakaian internal organisasi. | Navigasi, route `/logistik/transaksi`, dokumen module §4. | Diputuskan |
 | D-048 | 2026-12-30 | Submenu Logistik **"Peralatan" diganti nama menjadi "Inventaris"**, dan seluruh istilah "peralatan" di aplikasi, kode, nama file, dan dokumen diganti "inventaris". Nama operasi API dan kolom database (bahasa Inggris) tidak berubah. Detail di `module-logistik.md` §16.5. | Permintaan pengguna. | Route `/logistik/inventaris`, nama file/folder, teks UI semua menu, dokumen. | Diputuskan |
+| D-049 | 2026-12-30 | Desain sidebar mengikuti referensi baru dari pengguna: **latar putih**, logo gunung **orange** dengan teks "YAPALA / Digital Platform", menu aktif (top-level & submenu) = **pill orange**, parent Logistik dengan submenu aktif ditandai teks orange, tanpa ilustrasi gunung. **Orange menjadi warna brand**; Forest Green tidak lagi dipakai sebagai identitas sidebar (token tetap tersedia). **Isi menu tidak berubah** (D-002, D-036, D-048). | Referensi desain sidebar terbaru dari pengguna. | `layouts/sidebar.js`, `layouts/brand.js`, logo topbar mobile; menggantikan D-001. | Diputuskan |
 
 ### Open Question – Platform
 

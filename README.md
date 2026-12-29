@@ -251,9 +251,10 @@ Aturan struktur kode:
 ## 7. UI/UX Standards
 
 - Arah visual: **Modern Enterprise dengan sentuhan Outdoor**.
-- Warna (keputusan D-001, mengikuti mockup):
-  - **Forest Green** = warna brand/identitas: sidebar, latar brand, ilustrasi.
-  - **Orange** = warna aksi: tombol primer, menu/submenu aktif, tab aktif, pagination aktif, progress step aktif.
+- Warna (keputusan D-049, menggantikan D-001):
+  - **Orange** = warna brand dan aksi: logo, tombol primer, menu/submenu aktif (pill orange), tab aktif, pagination aktif, progress step aktif.
+  - **Sidebar berlatar putih** dengan logo orange "YAPALA / Digital Platform", mengikuti referensi desain sidebar terbaru.
+  - Forest Green tetap tersedia sebagai token pendukung (mis. avatar), bukan lagi warna identitas sidebar.
   - Neutral white/slate untuk permukaan dan teks; hijau/orange/merah/biru semantik untuk badge status sesuai mockup.
 - Aset visual (logo YAPALA, foto inventaris, ilustrasi gunung) memakai **placeholder** sampai aset asli tersedia di `src/public/images/` (keputusan D-007).
 - Referensi mockup berada di `ui/<module>/<menu>/` (D-020).

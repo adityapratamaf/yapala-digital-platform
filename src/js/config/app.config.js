@@ -6,6 +6,8 @@ export const appConfig = Object.freeze({
   appShortName: 'YDP',
   orgName: 'YAPALA',
   orgTagline: 'Pecinta Alam',
+  /** Teks di bawah logo sidebar (D-049). */
+  brandSubtitle: 'Digital Platform',
 
   /**
    * Adapter data yang dipakai service.
