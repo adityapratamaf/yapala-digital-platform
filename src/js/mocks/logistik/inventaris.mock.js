@@ -11,10 +11,6 @@ import {
   validateUpdatePayload,
 } from '../../services/logistik/inventaris.validation.js';
 import * as seed from './inventaris.data.js';
-import { transactions as seedTransactions } from './transaksi.data.js';
-
-/** D-056: jenis transaksi → kelompok ketersediaan saat barang keluar. */
-const OUT_BUCKET = { LOAN: 'BORROWED', USAGE: 'IN_USE' };
 
 export const AVAILABILITY = ['AVAILABLE', 'IN_USE', 'BORROWED', 'MAINTENANCE', 'QUARANTINE'];
 const SORTABLE = ['variant_code', 'name', 'category', 'stock_available', 'stock_total'];
@@ -61,7 +57,6 @@ export function createInventarisStore() {
     balances: [], // { variant_id, location_id, quantities: {AVAILABLE,...} }
     units: [], // { id, variant_id, inventory_code, serial_number, location_id, acquisition_date, acquisition_price, availability, created_at }
     stockTransactions: [], // { id, variant_id, type, date, notes, lines: [...], created_at, created_by }
-    loans: [], // transaksi Peminjaman/Penggunaan – simulasi (D-057)
     changeLogs: [], // { id, entity_id, action, summary, changed_at, changed_by }
     seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0 },
   };
@@ -147,43 +142,6 @@ export function createInventarisStore() {
     log(c.entity_id, c.action, c.summary, c.changed_at, seed.SEED_USER);
     const v = find(db.variants, c.entity_id);
     if (v && c.changed_at > v.updated_at) v.updated_at = c.changed_at;
-  });
-
-  /* --- transaksi simulasi (D-056, D-057) ---
-   * Barang keluar   : AVAILABLE → BORROWED (Peminjaman) / IN_USE (Penggunaan).
-   * Pengembalian    : kembali ke AVAILABLE; barang rusak → MAINTENANCE/QUARANTINE sesuai exception.
-   */
-  function moveQty(variantId, locationId, from, to, qty) {
-    const bal = db.balances.find((b) => b.variant_id === variantId && b.location_id === locationId);
-    if (!bal || bal.quantities[from] < qty) throw new Error(`Seed transaksi tidak valid: stok ${variantId}/${locationId} kurang.`);
-    bal.quantities[from] -= qty;
-    bal.quantities[to] += qty;
-  }
-  function unitByCode(code) {
-    const unit = db.units.find((u) => u.inventory_code === code);
-    if (!unit) throw new Error(`Seed transaksi tidak valid: unit ${code} tidak ada.`);
-    return unit;
-  }
-  seedTransactions.forEach((trx) => {
-    const out = OUT_BUCKET[trx.transaction_type];
-    const returned = Boolean(trx.returned_at);
-    const exceptions = trx.return_exceptions ?? [];
-    trx.items.forEach((item) => {
-      if (item.inventory_codes) {
-        item.inventory_codes.forEach((code) => {
-          const unit = unitByCode(code);
-          if (unit.availability !== 'AVAILABLE') throw new Error(`Seed transaksi tidak valid: unit ${code} sudah dipakai.`);
-          const ex = exceptions.find((x) => x.inventory_code === code);
-          unit.availability = returned ? ex?.to ?? 'AVAILABLE' : out;
-        });
-      } else if (!returned) {
-        moveQty(item.variant_id, item.location_id, 'AVAILABLE', out, item.quantity);
-      } else {
-        const ex = exceptions.find((x) => x.variant_id === item.variant_id && x.location_id === item.location_id);
-        if (ex) moveQty(item.variant_id, item.location_id, 'AVAILABLE', ex.to, ex.quantity);
-      }
-    });
-    db.loans.push(structuredClone(trx));
   });
 
   /* --- read models --- */
@@ -558,36 +516,6 @@ export function createInventarisStore() {
         .filter((t) => !filters.variant_id || t.variant_id === filters.variant_id)
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map((t) => ({ ...t, lines: t.lines.map((l) => ({ ...l, location: pickLocation(l.location_id) })) }));
-      return ok(items, 'Data berhasil diambil.', paginationMeta({ page: 1, pageSize: Math.max(1, items.length), totalItems: items.length }));
-    },
-
-    /**
-     * Riwayat transaksi Peminjaman/Penggunaan per varian (SIMULASI, D-057).
-     * Struktur final ditetapkan di Fase 4 (OQ-LOG-004).
-     */
-    'loan.list': ({ filters = {} } = {}) => {
-      const variantId = filters.variant_id;
-      const items = db.loans
-        .filter((t) => !variantId || t.items.some((i) => i.variant_id === variantId))
-        .sort((a, b) => b.loan_date.localeCompare(a.loan_date))
-        .map((t) => {
-          const lines = t.items.filter((i) => !variantId || i.variant_id === variantId);
-          const exceptions = (t.return_exceptions ?? []).filter((x) => lines.some((l) => l.inventory_codes?.includes(x.inventory_code) || l.variant_id === x.variant_id));
-          return {
-            id: t.id,
-            number: t.number,
-            transaction_type: t.transaction_type,
-            borrower_name: t.borrower_name,
-            notes: t.notes,
-            loan_date: t.loan_date,
-            expected_return_date: t.expected_return_date,
-            returned_at: t.returned_at,
-            is_returned: Boolean(t.returned_at),
-            quantity: lines.reduce((s, l) => s + (l.inventory_codes ? l.inventory_codes.length : l.quantity), 0),
-            inventory_codes: lines.flatMap((l) => l.inventory_codes ?? []),
-            return_exceptions: exceptions.map((x) => ({ inventory_code: x.inventory_code ?? null, quantity: x.quantity ?? 1, to: x.to, note: x.note })),
-          };
-        });
       return ok(items, 'Data berhasil diambil.', paginationMeta({ page: 1, pageSize: Math.max(1, items.length), totalItems: items.length }));
     },
 

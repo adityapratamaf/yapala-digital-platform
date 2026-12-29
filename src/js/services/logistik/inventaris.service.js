@@ -56,11 +56,6 @@ export const inventarisService = {
     return api.request('stock_transaction.list', { filters: { variant_id: variantId } });
   },
 
-  /** Riwayat transaksi Peminjaman/Penggunaan per varian (simulasi sampai Fase 4, D-057). */
-  loans(variantId) {
-    return api.request('loan.list', { filters: { variant_id: variantId } });
-  },
-
   changeLogs(variantId) {
     return api.request('change_log.list', { filters: { entity_id: variantId } });
   },

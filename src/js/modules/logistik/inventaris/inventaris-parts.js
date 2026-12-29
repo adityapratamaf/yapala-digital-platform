@@ -5,14 +5,12 @@
 import { escapeHtml } from '../../../core/dom.js';
 import { icon } from '../../../core/icons.js';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '../../../core/utils.js';
-import { badge } from '../../../components/badge.js';
 import { CARD_CLASS } from '../../../components/card.js';
 import { emptyState } from '../../../components/states.js';
 import {
   activeBadge,
   availabilityBadge,
   AVAILABILITY,
-  AVAILABILITY_LABEL,
   CHANGE_ACTION_LABEL,
   categoryBadge,
   STOCK_TX_LABEL,
@@ -156,33 +154,6 @@ export function changeTimeline(items, { limit } = {}) {
       )
       .join('')}
   </ol>`;
-}
-
-/** Riwayat transaksi Peminjaman/Penggunaan (D-056, simulasi D-057). */
-export function loanHistory(items, d) {
-  if (!items.length) return emptyState({ compact: true, icon: 'arrow-left-right', title: 'Belum ada riwayat transaksi' });
-  const uom = uomLabel(d);
-  const typeBadge = (t) => (t === 'USAGE' ? badge({ label: 'Penggunaan', tone: 'info', size: 'sm' }) : badge({ label: 'Peminjaman', tone: 'primary', size: 'sm' }));
-  const statusBadge = (t) =>
-    t.is_returned ? badge({ label: 'Dikembalikan', tone: 'success', icon: 'circle-check', size: 'sm' }) : badge({ label: 'Sedang berjalan', tone: 'warning', icon: 'clock', size: 'sm' });
-  return `<ul class="divide-y divide-slate-100" data-loans>
-    ${items
-      .map(
-        (t) => `<li class="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between" data-loan-number="${escapeHtml(t.number)}">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2"><span class="font-semibold text-slate-900">${escapeHtml(t.number)}</span>${typeBadge(t.transaction_type)}${statusBadge(t)}</div>
-            <p class="mt-1 text-sm text-slate-700">${escapeHtml(t.borrower_name)}${t.notes ? ` · ${escapeHtml(t.notes)}` : ''}</p>
-            <p class="text-xs text-slate-500">Keluar ${formatDate(t.loan_date)} · Rencana kembali ${formatDate(t.expected_return_date)}${t.returned_at ? ` · Kembali ${formatDateTime(t.returned_at)}` : ''}</p>
-            ${t.return_exceptions.length ? `<p class="mt-1 text-xs text-red-600">${t.return_exceptions.map((x) => `${escapeHtml(x.inventory_code ?? `${x.quantity} ${uom}`)} → ${escapeHtml(AVAILABILITY_LABEL[x.to] ?? x.to)}: ${escapeHtml(x.note)}`).join('; ')}</p>` : ''}
-          </div>
-          <div class="shrink-0 text-sm sm:text-right">
-            <p class="font-semibold text-slate-900">${formatNumber(t.quantity)} ${escapeHtml(uom)}</p>
-            ${t.inventory_codes.length ? `<p class="text-xs text-slate-500">${escapeHtml(t.inventory_codes.join(', '))}</p>` : ''}
-          </div>
-        </li>`,
-      )
-      .join('')}
-  </ul>`;
 }
 
 export function priceText(value, fallback = 'Mengikuti harga default') {
