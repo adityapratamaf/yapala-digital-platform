@@ -378,3 +378,4 @@ Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Lo
 |---|---|---|
 | OQ-001 | Transport ke Google Apps Script: `fetch` ke Web App URL atau `google.script.run`. Frontend memakai adapter interface yang transport-agnostic, jadi keputusan ini tidak memblokir frontend. | Diputuskan pada tahap backend |
 | OQ-002 | Cara upload file/lampiran ke GAS/Drive (format payload, batas ukuran, tipe file). Tidak memblokir Fase 1; komponen upload hanya menyiapkan file di sisi UI. | Diputuskan saat Fase 2 (Peralatan) |
+| OQ-003 | Lokasi aset gambar asli (logo, ilustrasi). File di `src/public/` tidak ikut di-inline ke build single-file, sehingga tidak dapat disajikan GAS (D-021). Aset yang di-import dari JS/CSS ikut di-inline. Perlu diputuskan apakah aset disimpan di folder yang di-import (mis. `src/assets/`) atau diambil dari Google Drive. Sementara placeholder SVG inline (D-007). | Menunggu keputusan pengguna sebelum aset asli tersedia |

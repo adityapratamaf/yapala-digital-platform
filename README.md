@@ -161,12 +161,15 @@ Aturan utama (keputusan D-017, D-018, D-020):
 yapala-digital-platform/
 ├── README.md                    # gambaran umum project (dokumen ini)
 ├── package.json                 # dependency & npm scripts
-├── vite.config.js               # Vite: root = 'src', build output = dist/
-├── playwright.config.js         # konfigurasi Playwright (D-006)
+├── vite.config.js               # Vite: root = 'src', build output = dist/ (single-file)
+├── playwright.config.js         # Playwright terhadap dev server (D-006)
+├── playwright.build.config.js   # Playwright terhadap hasil build (bentuk yang di-upload ke GAS)
+├── .gitignore
 │
 ├── docs/                        # SELURUH DOKUMENTASI (lihat docs/README.md)
 │   ├── README.md                # aturan dokumentasi
 │   ├── PRD.md                   # product requirements & decision log platform
+│   ├── deploy-gas.md            # panduan uji deploy ke Google Apps Script
 │   ├── modules/
 │   │   └── module-logistik/
 │   │       ├── module-logistik.md   # requirement, business rules, decision log module
@@ -184,27 +187,42 @@ yapala-digital-platform/
 │
 ├── src/                         # SELURUH SOURCE CODE APLIKASI
 │   ├── index.html               # entry point Vite
-│   ├── public/                  # aset statis, disalin apa adanya saat build
-│   │   ├── images/
-│   │   └── favicon/
+│   ├── public/                  # (belum dibuat) lihat catatan OQ-003 di bawah
 │   ├── styles/
 │   │   └── main.css             # import Tailwind, design tokens, animation
 │   └── js/
-│       ├── app.js               # bootstrap aplikasi
-│       ├── router.js            # hash router (D-004)
+│       ├── app.js               # bootstrap: shell, router, render halaman
+│       ├── router.js            # hash router (D-004) di atas location adapter
+│       ├── routes.js            # tabel route + breadcrumb; route dev hanya saat development
 │       ├── config/
-│       │   └── app.config.js    # pemilihan adapter (mock/api), konstanta
+│       │   ├── app.config.js    # pemilihan adapter (mock/api), konstanta
+│       │   └── navigation.js    # struktur menu sidebar (D-002)
 │       ├── core/
-│       │   ├── api-client.js    # lapisan transport terpusat
+│       │   ├── api-client.js    # pintu tunggal service → adapter
+│       │   ├── response.js      # envelope {success, code, message, data, meta, errors}
+│       │   ├── location.js      # location adapter hash / memory (D-022)
+│       │   ├── query.js         # parse/serialize query di dalam hash
+│       │   ├── icons.js         # registry Lucide (tree-shaken)
+│       │   ├── dom.js           # escapeHtml, event delegation, focus trap
 │       │   ├── event-bus.js
-│       │   └── utils.js         # format tanggal/angka Indonesia, helper
-│       ├── components/          # komponen UI reusable
-│       ├── layouts/             # app shell: sidebar, navbar, breadcrumb
-│       ├── services/            # kontrak operasi data per module
-│       │   └── logistik/
-│       ├── mocks/               # mock adapter & dataset per module
-│       │   └── logistik/
+│       │   └── utils.js         # format tanggal/angka/Rupiah Indonesia, helper
+│       ├── components/          # komponen UI reusable (button, form, table, modal, …)
+│       ├── layouts/             # app shell: sidebar, topbar, breadcrumb, brand
+│       ├── services/            # kontrak operasi data
+│       │   ├── api.js           # instance api client + pemilihan adapter
+│       │   ├── platform/        # lintas module (mis. current_user)
+│       │   ├── dev/             # khusus halaman demo (development)
+│       │   └── logistik/        # (Fase 2 dst.)
+│       ├── mocks/               # mock adapter & dataset
+│       │   ├── mock-adapter.js
+│       │   ├── index.js         # kumpulan handler mock
+│       │   ├── platform/
+│       │   ├── dev/
+│       │   └── logistik/        # (Fase 2 dst.)
 │       └── modules/             # halaman per module/menu
+│           ├── shared/          # template halaman bersama
+│           ├── system/          # 404
+│           ├── dev/             # demo komponen (development saja, D-027)
 │           ├── dashboard/
 │           └── logistik/
 │               ├── peralatan/
@@ -215,9 +233,11 @@ yapala-digital-platform/
 │               └── laporan/
 │
 └── tests/                       # test otomatis (D-006)
-    ├── unit/                    # Vitest: service, validasi, mock, utils
-    └── e2e/                     # Playwright: navigasi & responsive
+    ├── unit/                    # Vitest: router, api client, mock, utils, komponen
+    └── e2e/                     # Playwright: navigasi, responsive, demo komponen
 ```
+
+> **OPEN QUESTION (OQ-003) – lokasi aset gambar.** File di `src/public/` disalin apa adanya oleh Vite dan **tidak ikut di-inline** ke `dist/index.html`. Karena itu file tersebut tidak dapat disajikan oleh GAS (D-021). Aset yang di-*import* dari JS/CSS ikut di-inline. Lokasi aset asli (logo, ilustrasi) perlu diputuskan sebelum aset tersedia. Sementara ini placeholder berupa SVG inline di `layouts/brand.js` (D-007).
 
 Aturan struktur kode:
 - Setiap module memiliki folder sendiri yang sejajar di `services/`, `mocks/`, dan `modules/` (contoh: `services/logistik/`, `mocks/logistik/`, `modules/logistik/`). Module baru mengikuti pola yang sama.
@@ -411,3 +431,22 @@ Format klarifikasi yang dianjurkan:
 | Status | Menunggu keputusan pengguna / Diputuskan |
 
 **Prinsip utama: lebih baik bertanya sebelum coding daripada membangun fitur berdasarkan asumsi yang salah.**
+
+## 15. Menjalankan Project Secara Lokal
+
+Prasyarat: Node.js dan npm.
+
+| Perintah | Kegunaan |
+|---|---|
+| `npm install` | Pasang dependency |
+| `npm run dev` | Dev server di <http://127.0.0.1:5173> (hash routing, mis. `#/logistik/peralatan`) |
+| `npm run build` | Build menjadi satu file `dist/index.html` untuk GAS (D-021) |
+| `npm run preview` | Sajikan hasil build di <http://127.0.0.1:4173> |
+| `npm test` | Unit test (Vitest) |
+| `npx playwright install chromium` | Unduh browser untuk test e2e (sekali saja) |
+| `npm run test:e2e` | Test e2e + screenshot responsive 360/768/1280 px terhadap dev server |
+| `npm run test:e2e:build` | Test e2e terhadap hasil build single-file |
+
+Halaman demo komponen: <http://127.0.0.1:5173/#/dev/components> (hanya `npm run dev`, D-027).
+
+Screenshot hasil test e2e tersimpan di `test-results/`. Panduan uji deploy ke Google Apps Script ada di `docs/deploy-gas.md`.

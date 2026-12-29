@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.2 |
+| Versi | 0.3 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -294,8 +294,26 @@ Status: belum didefinisikan (Fase 6).
 Status: belum didefinisikan (Fase 7).
 
 ## 5.7 Shared / Master Data
-Contoh: kategori, brand, unit, lokasi, user simulasi (D-008).
+Contoh: kategori, brand, unit, lokasi.
 Status: belum didefinisikan; diisi saat dibutuhkan oleh menu pertama yang memakainya.
+
+### current_user.get
+```text
+Tujuan   : Mengambil data pengguna aktif untuk ditampilkan di navbar.
+Request  : – (tanpa parameter)
+Response : data = { id: string, name: string, role_name: string, is_simulated: boolean }
+Filter   : –
+Sort     : –
+Error    : UNAUTHORIZED (saat auth sudah ada), SERVER_ERROR
+Rules    : D-008 – tahap frontend memakai user simulasi (is_simulated = true).
+           role_name hanya label tampilan, BUKAN dasar otorisasi. Bentuk final
+           mengikuti keputusan auth/RBAC pada tahap backend.
+Status   : Draft (dipakai Fase 1)
+```
+
+## 5.8 Operasi khusus development
+
+Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D-027). Operasi ini tidak ikut build produksi dan **bukan bagian kontrak backend**.
 
 # 6. Changelog
 
@@ -303,3 +321,4 @@ Status: belum didefinisikan; diisi saat dibutuhkan oleh menu pertama yang memaka
 |---|---|---|
 | 0.1 | 2026-12-29 | Standar umum: konvensi, request list/detail, response envelope, kode error, perilaku mock (D-012 s.d. D-016). |
 | 0.2 | 2026-12-29 | Standar soft delete (D-024), operasi aksi proses (D-025), optimistic locking `updated_at` (D-026), submit ganda, dan OQ-002 upload file. |
+| 0.3 | 2026-12-29 | Operasi pertama `current_user.get` (Draft, Fase 1) dan catatan operasi khusus development (§5.8). |

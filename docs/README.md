@@ -13,6 +13,7 @@ Dokumen ini menjelaskan apa saja isi `docs/`, di mana setiap jenis informasi dit
 docs/
 ├── README.md                      # aturan dokumentasi (dokumen ini)
 ├── PRD.md                         # product requirements & decision log platform
+├── deploy-gas.md                  # panduan uji deploy frontend ke Google Apps Script (D-023)
 ├── modules/                       # satu folder per module (D-016)
 │   └── module-<nama>/
 │       ├── module-<nama>.md       # requirement, business rules, decision log module
@@ -36,6 +37,7 @@ Setiap informasi hanya punya **satu tempat utama**. Dokumen lain cukup merujuk, 
 |---|---|---|
 | `/README.md` (root) | Gambaran umum project, tech stack, struktur repository, standar UI/UX & responsive, cara menjalankan project | Business rules detail module |
 | `docs/PRD.md` | Scope produk, navigasi platform, kebutuhan non-fungsional, acceptance criteria tingkat produk, **Decision Log & Open Question platform** | Detail field, validasi, dan status per module |
+| `docs/deploy-gas.md` | Langkah build, `Code.gs` minimal, deploy Web App, dan checklist uji kompatibilitas GAS | Kode backend/business logic |
 | `docs/modules/module-<nama>/module-<nama>.md` | Menu/submenu, aktor, alur proses, business rules, data requirement, validasi, constraint, status & transisi, acceptance criteria, **Decision Log & Open Question module** | Bentuk request/response API |
 | `docs/modules/module-<nama>/api-contract.md` | Konvensi payload, format request/response, kode error, perilaku mock adapter, **daftar operasi service per menu**, changelog kontrak | Business rules (cukup dirujuk ke dokumen module) |
 | `ui/module-<nama>/<menu>/` (root repository) | File mockup/gambar referensi UI per menu | Catatan keputusan (ditulis di dokumen module) |
