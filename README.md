@@ -58,6 +58,7 @@ Dependency yang disetujui (Fase 0, lihat Decision Log di `docs/PRD.md` §16):
 | `lucide` | Lucide Icons versi vanilla JS, di-bundle lokal |
 | `vitest` (dev) | Unit test service, validasi, dan mock |
 | `@playwright/test` (dev) | Test navigasi dan pemeriksaan responsive (360 / 768 / 1280 px) |
+| `vite-plugin-singlefile` (dev) | Build menjadi satu file `index.html` (JS/CSS/font inline) agar dapat disajikan oleh Google Apps Script HtmlService (D-021) |
 
 Dependency di luar daftar ini tetap memerlukan persetujuan.
 
@@ -81,6 +82,22 @@ Rencana awal:
 - Google Drive sebagai penyimpanan foto dan dokumen.
 
 Backend belum menjadi scope implementasi saat ini. Frontend harus dirancang agar dapat menggunakan mock data sekarang dan dihubungkan ke backend melalui service layer di kemudian hari.
+
+### 3.4 Kompatibilitas Deploy ke Google Apps Script
+
+Frontend adalah HTML, CSS, dan JavaScript vanilla. Vite dan Tailwind hanya dipakai saat development/build; hasil build berupa file statis tanpa framework runtime.
+
+Syarat agar hasil build dapat di-deploy ke Google Apps Script HtmlService:
+
+| # | Kendala GAS | Penanganan | Keputusan |
+|---|---|---|---|
+| 1 | HtmlService hanya menyajikan file HTML; tidak dapat menyajikan file `.js`, `.css`, font, atau gambar terpisah. | `npm run build` menghasilkan **satu file `dist/index.html`** dengan seluruh JS, CSS, dan font di-inline (`vite-plugin-singlefile`). | D-021 |
+| 2 | Tag `<meta name="viewport">` di file HTML diabaikan oleh HtmlService. | `doGet()` di backend wajib memanggil `.addMetaTag('viewport', 'width=device-width, initial-scale=1')`. | Syarat tahap backend |
+| 3 | Web app berjalan di dalam iframe; perubahan hash tidak tercermin di address bar browser. | Router memakai **location adapter** terpisah. Lokal memakai `window.location.hash`; di GAS dapat disambungkan ke `google.script.history` / `google.script.url` tanpa menulis ulang router. | D-022 |
+| 4 | Ukuran file HTML sebaiknya kecil. | Hanya weight font Inter yang dipakai yang di-bundle; foto peralatan asli diambil dari Google Drive, bukan di-bundle. Placeholder memakai SVG. | D-007, PRD §8 |
+| 5 | `google.script.run` tidak tersedia di Vite dev server lokal. | Lokal memakai mock adapter; build untuk GAS memakai adapter API. Pemilihan adapter melalui konfigurasi. | OQ-001 |
+
+Pengujian: build single-file dan contoh `Code.gs` minimal (`doGet` + viewport meta) disiapkan di **akhir Fase 1**, lalu dideploy manual oleh pengguna ke Apps Script untuk memastikan layout, navigasi, dan responsive berjalan sebelum halaman bisnis dibuat (D-023).
 
 ## 4. Arsitektur dan Prinsip Pengembangan
 
@@ -130,6 +147,7 @@ Aturan navigasi:
 - Dashboard platform merupakan halaman ringkasan, bukan pengganti halaman module.
 - Menu module masa depan (Keanggotaan, Pendidikan, Kegiatan, Administrasi) **ditampilkan disabled dengan badge "Segera"**, tidak dapat diklik, dan tidak memiliki route/halaman (keputusan D-002).
 - Menu top-level `Laporan` dan `Pengaturan` yang ada di mockup **tidak ditampilkan**. `Laporan` berada sebagai submenu ke-6 di bawah Logistik (keputusan D-002).
+- Halaman demo komponen `#/dev/components` hanya tersedia saat `npm run dev`. Halaman ini tidak tampil di sidebar dan tidak ikut di build produksi (keputusan D-027).
 
 ## 6. Struktur Repository
 
@@ -273,7 +291,10 @@ Ketika backend tersedia:
 - payload memakai **snake_case** sama dengan nama kolom database (D-012);
 - list memakai `page`, `page_size`, `search`, `sort_by`, `sort_order`, `filters` (D-013);
 - response `{ success, code?, message, data, meta, errors? }` dengan pagination di `meta` dan error validasi per field di `errors` (D-014);
-- tanggal ISO 8601, harga/kuantitas berupa number; format Indonesia hanya di UI (D-015).
+- tanggal ISO 8601, harga/kuantitas berupa number; format Indonesia hanya di UI (D-015);
+- create `{ ...field }`, update `{ id, updated_at, ...field }`, delete = soft delete `{ id, updated_at }` (D-024);
+- perubahan status/proses lewat operasi aksi khusus, misalnya `loan.return` (D-025);
+- update, delete, dan aksi ditolak dengan `CONFLICT` bila `updated_at` sudah berubah di server (D-026).
 
 Frontend dikerjakan lebih dulu dengan mock service yang mengikuti kontrak ini. Saat backend siap, cukup ganti adapter mock dengan adapter API, tanpa mengubah UI.
 

@@ -4,10 +4,10 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.1 |
+| Versi | 0.2 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
-| Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016) |
+| Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
 
 Dokumen ini adalah **kontrak data antara frontend dan backend** Module Logistik.
 
@@ -96,8 +96,89 @@ Catatan:
 ## 2.3 Request create / update
 
 - **Create:** body berisi field entity tanpa `id`. Identifier dibuat oleh backend; mock service mensimulasikan hal yang sama.
-- **Update:** body berisi `id` dan field yang diubah. Field yang boleh diubah ditetapkan per operasi.
-- Field sistem (`created_at`, `updated_at`, `created_by`, `updated_by`) diisi backend dan tidak dikirim oleh frontend.
+- **Update:** body berisi `id`, `updated_at` (§2.6), dan field yang diubah. Field yang boleh diubah ditetapkan per operasi.
+- **Update biasa tidak boleh mengubah status proses.** Perubahan status dilakukan lewat operasi aksi (§2.5).
+- Field sistem (`created_at`, `updated_at`, `created_by`, `updated_by`) diisi backend. Frontend tidak mengirim nilai baru untuk field ini; `updated_at` hanya dikirim kembali sebagai penanda versi (§2.6).
+
+```json
+// create
+{ "name": "Webbing", "category_id": "CAT-001", "tracking_type": "NON_SERIALIZED" }
+
+// update
+{ "id": "EQP-001", "updated_at": "2026-12-27T09:15:00+07:00", "name": "Webbing Tubular" }
+```
+
+Contoh field di atas hanya ilustrasi format; field final ditetapkan per operasi di §5.
+
+## 2.4 Request delete – soft delete / archive (D-024)
+
+Semua operasi delete adalah **soft delete**: data ditandai archived, tidak dihapus permanen, sehingga histori transaksi tetap dapat dibaca (`module-logistik.md` §9 butir 7).
+
+```json
+// request
+{ "id": "EQP-001", "updated_at": "2026-12-27T09:15:00+07:00" }
+
+// sukses
+{
+  "success": true,
+  "message": "Data berhasil dihapus.",
+  "data": { "id": "EQP-001", "is_archived": true },
+  "meta": null
+}
+
+// ditolak oleh aturan bisnis
+{
+  "success": false,
+  "code": "CONFLICT",
+  "message": "Peralatan sudah dipakai di transaksi. Nonaktifkan saja.",
+  "data": null,
+  "meta": null
+}
+```
+
+- Data archived tidak muncul di daftar default dan tidak dapat dipakai untuk transaksi baru.
+- Backend menolak delete dengan `CONFLICT` bila aturan bisnis tidak mengizinkan; `message` menjelaskan alasannya.
+- **Menu mana yang menyediakan delete, dan dalam kondisi apa, ditetapkan per operasi** di §5. Standar ini tidak otomatis mengizinkan tombol Hapus di setiap menu (lihat konflik K6 untuk Edit Peralatan).
+- UI wajib menampilkan confirmation dialog sebelum mengirim delete (`module-logistik.md` §10.1).
+
+## 2.5 Operasi aksi proses (D-025)
+
+Perubahan status dan proses bisnis dilakukan melalui **operasi aksi khusus**, bukan update biasa. Contoh penamaan: `loan.return`, `stock_opname.approve`, `stock_opname.close`, `maintenance.complete`.
+
+```json
+// contoh ilustrasi: loan.return
+{
+  "id": "LN-2026-047",
+  "updated_at": "2026-12-29T08:30:00+07:00",
+  "items": [
+    { "loan_detail_id": "LND-001", "returned_quantity": 2, "condition_on_return": "..." }
+  ],
+  "notes": "..."
+}
+```
+
+- Setiap aksi membawa `id`, `updated_at`, dan payload yang dibutuhkan aksi tersebut.
+- Backend memvalidasi apakah transisi status diizinkan dari status saat ini. Jika tidak, backend mengembalikan `CONFLICT`.
+- Response sukses mengembalikan data entity terbaru (termasuk status dan `updated_at` baru).
+- Daftar aksi, payload, dan transisi yang valid **ditetapkan per menu** di §5 setelah status dan alur dikonfirmasi pengguna. Nama aksi di atas hanya contoh pola, bukan daftar final.
+
+## 2.6 Konkurensi – optimistic locking (D-026)
+
+- Setiap request update, delete, dan aksi **wajib** mengirim `updated_at` terakhir yang diterima frontend dari server.
+- Jika `updated_at` di server berbeda (data sudah diubah orang lain), backend menolak dengan `CONFLICT` dan tidak menyimpan perubahan.
+- UI menampilkan pesan bahwa data sudah berubah dan menawarkan memuat ulang data terbaru.
+- Mock adapter mensimulasikan perilaku yang sama.
+
+## 2.7 Submit ganda
+
+- Frontend menonaktifkan tombol submit dan menampilkan loading selama request berjalan (`module-logistik.md` §10.1).
+- Backend tetap wajib menangani request ganda (misalnya double click atau jaringan lambat) dengan validasi ulang dan pengecekan `updated_at`.
+
+## 2.8 Upload file / lampiran
+
+`OPEN QUESTION` (OQ-002): cara mengirim file ke backend GAS dan Google Drive (misalnya base64 dalam payload atau mekanisme lain), batas ukuran, dan tipe file. Diputuskan saat menu pertama yang membutuhkan lampiran dikerjakan (Peralatan, Fase 2).
+
+Sampai diputuskan, komponen upload di frontend hanya menyiapkan dan menampilkan preview file di sisi UI. Komponen itu tidak mengirim file melalui service.
 
 # 3. Response (D-014)
 
@@ -161,7 +242,7 @@ Catatan:
 |---|---|---|
 | `VALIDATION_ERROR` | Input tidak lolos validasi | Tandai field sesuai `errors`, tampilkan `message` |
 | `NOT_FOUND` | Data dengan identifier tersebut tidak ada | Tampilkan not-found state |
-| `CONFLICT` | Bertentangan dengan state terbaru (mis. stok berubah, unit sudah dipinjam, data duplikat) | Tampilkan `message`, minta pengguna memuat ulang data |
+| `CONFLICT` | Bertentangan dengan state terbaru (mis. stok berubah, unit sudah dipinjam, data duplikat, `updated_at` tidak cocok, transisi status tidak diizinkan, delete tidak diizinkan) | Tampilkan `message`, minta pengguna memuat ulang data |
 | `UNAUTHORIZED` | Belum terautentikasi | Ditangani terpusat di API client (detail ditentukan saat auth dibuat) |
 | `FORBIDDEN` | Tidak memiliki hak akses | Tampilkan pesan akses ditolak |
 | `SERVER_ERROR` | Kesalahan tak terduga di server | Tampilkan error state dengan opsi coba lagi |
@@ -221,3 +302,4 @@ Status: belum didefinisikan; diisi saat dibutuhkan oleh menu pertama yang memaka
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 2026-12-29 | Standar umum: konvensi, request list/detail, response envelope, kode error, perilaku mock (D-012 s.d. D-016). |
+| 0.2 | 2026-12-29 | Standar soft delete (D-024), operasi aksi proses (D-025), optimistic locking `updated_at` (D-026), submit ganda, dan OQ-002 upload file. |
