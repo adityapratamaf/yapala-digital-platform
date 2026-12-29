@@ -46,6 +46,20 @@ Aplikasi dirancang sebagai satu platform dengan beberapa module yang memiliki ta
 - **Inter** sebagai font utama.
 - **Lucide Icons** sebagai library ikon.
 - **Fetch API** melalui satu lapisan API client untuk komunikasi HTTP ketika backend tersedia.
+- **Hash routing** (contoh: `#/logistik/peralatan/detail?id=EQP-001`) agar kompatibel dengan Vite dev server, static hosting, dan Google Apps Script HtmlService (iframe). Lihat keputusan D-004.
+
+Dependency yang disetujui (Fase 0, lihat Decision Log di `docs/PRD.md` §16):
+
+| Package | Kegunaan |
+|---|---|
+| `vite` | Dev server dan build tool |
+| `tailwindcss`, `@tailwindcss/vite` | Tailwind CSS v4 melalui plugin Vite |
+| `@fontsource/inter` | Font Inter di-bundle lokal (tidak memakai CDN) |
+| `lucide` | Lucide Icons versi vanilla JS, di-bundle lokal |
+| `vitest` (dev) | Unit test service, validasi, dan mock |
+| `@playwright/test` (dev) | Test navigasi dan pemeriksaan responsive (360 / 768 / 1280 px) |
+
+Dependency di luar daftar ini tetap memerlukan persetujuan.
 
 Tidak menggunakan React, Next.js, Vue, Angular, Bootstrap, atau jQuery pada tahap ini, kecuali ada keputusan arsitektur baru yang disetujui.
 
@@ -101,11 +115,11 @@ YAPALA DIGITAL PLATFORM
 │   ├── Stock Opname
 │   ├── Perawatan
 │   ├── Katalog
-│   └── Laporan Logistik
-├── Keanggotaan             [future; jangan implementasikan]
-├── Pendidikan              [future; jangan implementasikan]
-├── Kegiatan                [future; jangan implementasikan]
-└── Administrasi            [future; jangan implementasikan]
+│   └── Laporan
+├── Keanggotaan             [future; tampil disabled, badge "Segera"]
+├── Pendidikan              [future; tampil disabled, badge "Segera"]
+├── Kegiatan                [future; tampil disabled, badge "Segera"]
+└── Administrasi            [future; tampil disabled, badge "Segera"]
 ```
 
 Aturan navigasi:
@@ -114,7 +128,8 @@ Aturan navigasi:
 - Saat salah satu submenu aktif, parent `Logistik` tetap ditandai aktif/expanded.
 - Setiap submenu memiliki halaman, state, dan route sendiri.
 - Dashboard platform merupakan halaman ringkasan, bukan pengganti halaman module.
-- Menu module masa depan tidak perlu ditampilkan sebagai fitur aktif. Jika desain memerlukan placeholder, tampilkan sebagai belum tersedia dan jangan membuat fungsi palsu.
+- Menu module masa depan (Keanggotaan, Pendidikan, Kegiatan, Administrasi) **ditampilkan disabled dengan badge "Segera"**, tidak dapat diklik, dan tidak memiliki route/halaman (keputusan D-002).
+- Menu top-level `Laporan` dan `Pengaturan` yang ada di mockup **tidak ditampilkan**. `Laporan` berada sebagai submenu ke-6 di bawah Logistik (keputusan D-002).
 
 ## 6. Struktur Repository yang Disarankan
 
@@ -168,7 +183,12 @@ Struktur dapat disesuaikan berdasarkan kebutuhan Vite dan implementasi aktual. J
 ## 7. UI/UX Standards
 
 - Arah visual: **Modern Enterprise dengan sentuhan Outdoor**.
-- Warna utama: Forest Green; gunakan neutral white/slate untuk permukaan dan teks.
+- Warna (keputusan D-001, mengikuti mockup):
+  - **Forest Green** = warna brand/identitas: sidebar, latar brand, ilustrasi.
+  - **Orange** = warna aksi: tombol primer, menu/submenu aktif, tab aktif, pagination aktif, progress step aktif.
+  - Neutral white/slate untuk permukaan dan teks; hijau/orange/merah/biru semantik untuk badge status sesuai mockup.
+- Aset visual (logo YAPALA, foto peralatan, ilustrasi gunung) memakai **placeholder** sampai aset asli tersedia di `public/images/` (keputusan D-007).
+- Navbar menampilkan **user simulasi** dari mock service (nama + role). Dropdown hanya berisi info profil; tidak ada login/logout palsu. Role simulasi bukan kontrol keamanan (keputusan D-008).
 - Font: Inter.
 - Ikon: Lucide Icons, gunakan gaya dan ukuran konsisten.
 - Layout desktop: sidebar, topbar, breadcrumb, dan main content.

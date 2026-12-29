@@ -46,7 +46,7 @@ Logistik
 ├── Katalog
 │   ├── Daftar Katalog
 │   └── Detail Katalog
-└── Laporan Logistik
+└── Laporan 
     ├── Laporan Inventaris
     ├── Laporan Peminjaman
     ├── Laporan Stock Opname
@@ -412,7 +412,7 @@ Menyediakan referensi read-only mengenai definisi equipment, kategori, brand, un
 - katalog menampilkan master data, bukan menggantikan inventory record;
 - data inactive dapat ditampilkan dengan penanda yang jelas jika diperlukan.
 
-# 8. Menu Laporan Logistik
+# 8. Menu Laporan
 
 Laporan yang disediakan:
 - laporan inventaris;
@@ -656,3 +656,33 @@ Pertanyaan terbuka yang sudah teridentifikasi pada baseline dokumen ini:
 - Apa role dan permission detail setiap aktor?
 
 Daftar ini bukan keputusan. AI harus mengklarifikasi hal yang relevan sebelum mengimplementasikannya.
+
+# 16. Decision Log – Module Logistik
+
+Keputusan global (warna, sidebar, routing, dependency, testing, aset, user simulasi) dicatat di `docs/PRD.md` §16 (D-001 s.d. D-008). Bagian ini mencatat dampaknya pada Logistik.
+
+## 16.1 Keputusan Fase 0 (2026-12-29)
+
+| ID | Keputusan | Dampak pada Logistik |
+|---|---|---|
+| D-002 | Submenu Logistik tetap enam: Peralatan, Peminjaman, Stock Opname, Perawatan, Katalog, **Laporan**. | Submenu `Laporan` ditempatkan di bawah Logistik (di mockup `Laporan` adalah menu top-level). Desain halamannya belum ada (OPEN QUESTION, Fase 7). |
+| D-003 | Fitur tambahan dari mockup diimplementasikan. Detail tiap fitur diputuskan saat menu terkait dikerjakan. | Lihat 16.2. |
+| D-004 | Hash routing; identifier dibawa lewat query parameter di dalam hash, misalnya `#/logistik/peralatan/detail?id=EQP-001`. | Semua halaman detail membaca `id` dari query hash dan menampilkan not-found state jika tidak ditemukan. |
+
+## 16.2 Sub-keputusan D-003 yang masih OPEN QUESTION
+
+Fitur di bawah ini **akan diimplementasikan**, tetapi perilaku detailnya belum diputuskan dan harus ditanyakan sebelum menu terkait dikerjakan:
+
+| Fitur | Lokasi di mockup | Yang perlu diputuskan |
+|---|---|---|
+| Notifikasi (bell) | Navbar semua halaman | Sumber notifikasi (jatuh tempo, overdue, jadwal perawatan, dsb.), isi panel, status dibaca/belum. |
+| Pengingat (mis. H-1) | Tambah Perawatan, Rekomendasi Perawatan Berikutnya | Opsi nilai pengingat, apakah membuat jadwal perawatan baru otomatis. |
+| Export | Daftar Peralatan, Peminjaman, Stock Opname, Perawatan, Katalog; Detail Peminjaman/Stock Opname/Perawatan | Format (CSV/XLSX/PDF), kolom, apakah mengikuti filter aktif. |
+| Import | Daftar Peralatan | Format file, template kolom, validasi, perilaku saat ada duplikasi/error. |
+| Cetak Surat / Berita Acara / Laporan | Detail Peminjaman, Detail Stock Opname, Detail Perawatan | Isi dan layout dokumen cetak, tanda tangan, kop. |
+| Duplikasi | Detail Peralatan | Field yang disalin, apakah stok/unit ikut disalin (seharusnya tidak). |
+| Aksi massal (checkbox) | Semua tabel daftar | Aksi apa saja yang tersedia untuk item terpilih. |
+| Toggle list/grid | Semua tabel daftar | Isi kartu pada tampilan grid. |
+| Menu "..." per baris | Semua tabel daftar | Isi aksi di dalam menu. |
+
+Sampai sub-keputusan di atas dijawab, fitur tersebut tidak boleh diimplementasikan berdasarkan asumsi.

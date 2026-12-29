@@ -48,7 +48,7 @@ Implementasikan:
    - Stock Opname
    - Perawatan
    - Katalog
-   - Laporan Logistik
+   - Laporan
 8. Dashboard.
 9. Seluruh halaman frontend pada Module Logistik sesuai dokumen dan referensi UI.
 10. Routing dan query parameter.

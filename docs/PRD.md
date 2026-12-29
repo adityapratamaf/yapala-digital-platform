@@ -84,12 +84,12 @@ Logistik
 ├── Stock Opname
 ├── Perawatan
 ├── Katalog
-└── Laporan Logistik
+└── Laporan
 
-Keanggotaan       (rencana)
-Pendidikan        (rencana)
-Kegiatan          (rencana)
-Administrasi      (rencana)
+Keanggotaan       (rencana – disabled, badge "Segera")
+Pendidikan        (rencana – disabled, badge "Segera")
+Kegiatan          (rencana – disabled, badge "Segera")
+Administrasi      (rencana – disabled, badge "Segera")
 ```
 
 Aturan:
@@ -99,7 +99,8 @@ Aturan:
 - Saat submenu aktif, parent menu tetap expanded dan memiliki active state.
 - Breadcrumb harus menggambarkan hierarki, misalnya `Logistik / Peralatan / Detail Peralatan`.
 - Jangan membuat semua submenu sebagai tab dalam satu halaman.
-- Jangan membuat menu module masa depan seolah-olah sudah berfungsi.
+- Jangan membuat menu module masa depan seolah-olah sudah berfungsi. Menu tersebut tampil disabled dengan badge "Segera" dan tidak dapat diklik (D-002).
+- Menu top-level `Laporan` dan `Pengaturan` dari mockup tidak ditampilkan (D-002).
 
 ## 6. Kebutuhan Desain dan Pengalaman Pengguna
 
@@ -110,7 +111,8 @@ Modern Enterprise dengan sentuhan Outdoor.
 - Font utama: Inter.
 - Styling utama: Tailwind CSS v4.
 - Icon: Lucide Icons.
-- Warna utama: Forest Green.
+- Warna brand: Forest Green (sidebar, identitas) (D-001).
+- Warna aksi: Orange (tombol primer, menu/tab/step aktif) mengikuti mockup (D-001).
 - Warna pendukung: white, slate, dan neutral.
 - Bahasa UI: Bahasa Indonesia; istilah domain seperti Serialized dan Non-Serialized tetap dalam bahasa Inggris.
 
@@ -152,7 +154,7 @@ Menu Logistik:
 3. Stock Opname.
 4. Perawatan.
 5. Katalog.
-6. Laporan Logistik.
+6. Laporan.
 
 ## 8. Prinsip Data dan Database
 
@@ -326,3 +328,18 @@ Keputusan yang sudah dikonfirmasi harus dicatat dalam dokumen yang relevan, mini
 - status keputusan.
 
 Jangan mengubah keputusan yang telah disepakati tanpa persetujuan baru.
+
+## 16. Decision Log – Platform
+
+Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Logistik dicatat di `docs/modules/module-logistik.md` §16.
+
+| ID | Tanggal | Keputusan | Konteks | Dampak | Status |
+|---|---|---|---|---|---|
+| D-001 | 2026-12-29 | Warna mengikuti mockup: **Forest Green = brand** (sidebar, identitas), **Orange = aksi** (tombol primer, menu/submenu aktif, tab aktif, pagination aktif, step aktif). | Mockup memakai orange sebagai aksi, sementara dokumen awal menyebut Forest Green sebagai warna utama. | Design tokens: `brand` (forest green) dan `primary` (orange). | Diputuskan |
+| D-002 | 2026-12-29 | Sidebar: Dashboard + Logistik (6 submenu, submenu ke-6 = `Laporan`). Keanggotaan, Pendidikan, Kegiatan, dan Administrasi tampil **disabled dengan badge "Segera"**, tanpa route. Menu top-level `Laporan` dan `Pengaturan` dari mockup **tidak ditampilkan**. | Mockup menampilkan module masa depan sejajar, `Laporan` sebagai menu top-level (bukan submenu Logistik), dan ada menu Pengaturan. | Layout sidebar, routing. | Diputuskan |
+| D-003 | 2026-12-29 | Fitur tambahan di mockup **diimplementasikan**: notifikasi (bell), pengingat, Export, Import, Cetak dokumen, Duplikasi, aksi massal (checkbox), toggle tampilan list/grid. Detail perilaku tiap fitur (format export, isi cetakan, sumber notifikasi, dsb.) **tetap diputuskan per fitur** saat menu terkait dikerjakan. | Mockup memuat fitur yang belum ada di dokumen. | Lihat `module-logistik.md` §16 untuk daftar sub-keputusan yang masih terbuka. | Diputuskan (detail per fitur: OPEN QUESTION) |
+| D-004 | 2026-12-29 | **Hash routing**, contoh `#/logistik/peralatan/detail?id=EQP-001`. | Aplikasi akan di-host via Google Apps Script HtmlService (iframe). | Router SPA berbasis `location.hash`, query parameter di dalam hash. | Diputuskan |
+| D-005 | 2026-12-29 | Inter (`@fontsource/inter`) dan Lucide (`lucide`) dipasang via **npm dan di-bundle lokal**, bukan dari CDN. | Hosting di Apps Script; versi harus terkunci. | `package.json`. | Diputuskan |
+| D-006 | 2026-12-29 | Testing: **Vitest** (unit test service/validasi/mock) dan **Playwright** (navigasi dan screenshot responsive 360/768/1280 px). | Kebutuhan uji responsive dan regresi. | devDependencies; folder test. | Diputuskan |
+| D-007 | 2026-12-29 | Aset visual memakai **placeholder** (logo teks + ikon gunung SVG, foto diganti ikon/ilustrasi netral) sampai aset asli disediakan di `public/images/`. | Logo dan foto belum ada di repo. | Komponen gambar harus mudah diganti. | Diputuskan |
+| D-008 | 2026-12-29 | Navbar menampilkan **user simulasi** dari mock service (nama + role). Dropdown hanya info profil; **tidak ada login/logout palsu**. | Auth belum ada pada tahap frontend. | Mock service `currentUser`; bukan kontrol keamanan. | Diputuskan |
