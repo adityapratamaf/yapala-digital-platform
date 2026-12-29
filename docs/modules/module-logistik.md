@@ -1,0 +1,658 @@
+# MODULE REQUIREMENTS – LOGISTIK
+# YAPALA Digital Platform
+
+| Informasi | Keterangan |
+|---|---|
+| Module | Logistik |
+| Versi | 1.0 |
+| Status | Baseline requirement |
+| Tahap sekarang | Frontend only |
+| Backend | Dikerjakan setelah frontend disetujui |
+| Parent menu | Logistik |
+
+Dokumen ini menjadi sumber acuan bisnis untuk implementasi Module Logistik. Bahasa UI dan dokumentasi menggunakan Bahasa Indonesia dengan istilah teknis domain yang diperlukan. Nama tabel, kolom, enum teknis, dan identifier database menggunakan bahasa Inggris.
+
+---
+
+# 1. Tujuan dan Ruang Lingkup
+
+Module Logistik digunakan untuk mengelola master peralatan, inventaris aktual, peminjaman, pengembalian, stock opname, perawatan, katalog, dan laporan.
+
+Menu dan submenu:
+```text
+Logistik
+├── Peralatan
+│   ├── Daftar Peralatan
+│   ├── Tambah Peralatan
+│   ├── Detail Peralatan
+│   ├── Edit Peralatan
+│   └── Riwayat Peralatan
+├── Peminjaman
+│   ├── Daftar Peminjaman
+│   ├── Buat Peminjaman
+│   ├── Detail Peminjaman
+│   └── Pengembalian
+├── Stock Opname
+│   ├── Daftar Sesi
+│   ├── Buat Sesi
+│   ├── Detail / Penghitungan
+│   ├── Review Selisih
+│   └── Persetujuan dan Penutupan
+├── Perawatan
+│   ├── Daftar Perawatan
+│   ├── Buat Jadwal / Catatan
+│   ├── Detail Perawatan
+│   └── Riwayat Perawatan
+├── Katalog
+│   ├── Daftar Katalog
+│   └── Detail Katalog
+└── Laporan Logistik
+    ├── Laporan Inventaris
+    ├── Laporan Peminjaman
+    ├── Laporan Stock Opname
+    └── Laporan Perawatan
+```
+
+Nama submenu detail dapat disesuaikan agar mengikuti mockup final, tetapi keenam menu utama dan tanggung jawabnya tidak boleh berubah tanpa persetujuan.
+
+# 2. Konsep Domain dan Data
+
+## 2.1 Perbedaan Katalog dan Peralatan
+
+- **Katalog** adalah referensi/master data definisi peralatan. Halaman Katalog bersifat read-only.
+- **Peralatan** adalah pengelolaan data inventaris aktual dan unit/stok yang dimiliki organisasi.
+- Tidak boleh ada tombol tambah/edit/hapus di halaman Katalog.
+- Perubahan definisi master dilakukan melalui pengelolaan Peralatan atau master-data administration yang disetujui, bukan dari halaman katalog read-only.
+
+## 2.2 Tracking Type
+
+Setiap equipment menggunakan salah satu tracking type:
+
+### Serialized
+Setiap unit dicatat secara individual dan memiliki identitas unik, misalnya carabiner.
+
+Ketentuan:
+- Setiap unit memiliki inventory/asset code unik.
+- Serial number dapat bersifat opsional jika unit tidak memiliki serial number pabrikan.
+- Kondisi, lokasi, status ketersediaan, dan riwayat perawatan dapat ditelusuri per unit.
+- Peminjaman dan pengembalian harus menunjuk unit yang tepat.
+- Satu unit tidak boleh dipinjam pada dua transaksi aktif secara bersamaan.
+
+### Non-Serialized
+Stok dikelola berdasarkan equipment variant dan lokasi, misalnya webbing berdasarkan warna atau panjang.
+
+Ketentuan:
+- Kuantitas disimpan berdasarkan variant dan location.
+- Transaksi mencatat kuantitas, bukan identitas setiap unit.
+- Tidak dibuat unit identifier individual untuk setiap barang.
+- Stok tidak boleh menjadi negatif.
+- Perubahan stok harus memiliki sumber transaksi yang dapat ditelusuri.
+
+## 2.3 Variant dan Brand
+
+- Equipment dapat memiliki satu atau beberapa variant.
+- Atribut variant dapat meliputi color, length, size, model, specification, atau atribut relevan lainnya.
+- Brand boleh kosong/null untuk peralatan yang tidak memiliki brand.
+- Unit of measure harus dipilih dari master unit.
+- Variant yang sudah digunakan dalam transaksi tidak boleh dihapus secara fisik; gunakan inactive/archived policy.
+
+## 2.4 Price Rules
+
+- `EQUIPMENT.default_unit_price`: harga referensi default pada level equipment.
+- `EQUIPMENT_VARIANTS.unit_price`: harga referensi khusus variant, opsional; jika kosong dapat menggunakan default equipment.
+- `EQUIPMENT_UNITS.acquisition_price`: harga perolehan aktual unit Serialized.
+- Harga referensi tidak boleh dianggap sebagai bukti harga perolehan historis.
+- Nilai harga harus >= 0 dan menggunakan tipe numerik/decimal pada backend.
+
+# 3. Menu Peralatan
+
+## 3.1 Tujuan
+Mengelola master equipment dan inventaris aktual.
+
+## 3.2 Daftar Peralatan
+Menampilkan:
+- nama equipment;
+- kategori;
+- brand bila tersedia;
+- tracking type;
+- jumlah variant;
+- total stok/unit;
+- ringkasan ketersediaan;
+- status aktif;
+- aksi detail/edit sesuai hak akses.
+
+Fitur UI:
+- search;
+- filter kategori, brand, tracking type, status;
+- sorting;
+- pagination;
+- navigasi ke detail;
+- tombol tambah peralatan.
+
+Frontend validation:
+- pencarian tidak boleh merusak state halaman;
+- filter dapat digabungkan;
+- pagination kembali ke halaman pertama ketika filter utama berubah;
+- empty state ditampilkan bila hasil tidak ditemukan.
+
+Backend rules:
+- daftar hanya menampilkan data yang dapat diakses pengguna;
+- query harus mendukung pagination/filter;
+- data inactive tidak boleh dianggap tersedia untuk transaksi baru.
+
+## 3.3 Tambah/Edit Peralatan
+Field konseptual:
+- name (wajib);
+- category_id (wajib);
+- brand_id (opsional);
+- unit_id (wajib);
+- tracking_type (wajib: SERIALIZED atau NON_SERIALIZED);
+- description (opsional);
+- default_unit_price (opsional, >= 0);
+- variants;
+- status aktif/nonaktif.
+
+Variant dapat memiliki:
+- variant_name atau label;
+- color;
+- length;
+- size;
+- model;
+- specification;
+- unit_price (opsional, >= 0);
+- status.
+
+Validation:
+- nama wajib dan tidak boleh hanya whitespace;
+- category dan unit harus valid serta aktif;
+- brand boleh null;
+- tracking_type harus salah satu nilai yang diizinkan;
+- nilai harga tidak boleh negatif;
+- variant harus sesuai struktur equipment;
+- cegah duplikasi master berdasarkan aturan uniqueness yang ditetapkan backend (misalnya nama/kategori/atribut variant), jangan mengandalkan pemeriksaan frontend saja.
+
+Constraint:
+- equipment yang sudah direferensikan transaksi tidak boleh dihapus secara hard delete;
+- gunakan status inactive untuk menghentikan penggunaan baru;
+- perubahan tracking_type setelah ada stok/transaksi tidak diperbolehkan tanpa proses migrasi yang disetujui;
+- variant yang memiliki histori tidak boleh dihapus secara fisik.
+
+## 3.4 Detail Peralatan
+Menampilkan informasi master, variant, stok/ketersediaan, lokasi, unit Serialized bila relevan, dan riwayat transaksi/perawatan.
+
+Parameter:
+- detail page menerima identifier stabil, misalnya `?id=EQP-001`;
+- identifier harus divalidasi;
+- jika tidak ditemukan, tampilkan not-found state, bukan detail dummy yang salah.
+
+## 3.5 Inventaris Aktual
+
+### Serialized unit
+Data konseptual:
+- inventory_code;
+- serial_number (nullable);
+- equipment_id;
+- variant_id (nullable jika model mengizinkan);
+- location_id;
+- acquisition_date;
+- acquisition_price;
+- condition;
+- availability/status.
+
+Constraint:
+- inventory_code unik;
+- satu unit hanya memiliki satu status/lokasi aktual pada satu waktu;
+- unit yang sedang dipinjam, maintenance, atau quarantine tidak boleh dipinjam lagi;
+- status perubahan dilakukan melalui transaksi yang sah dan tercatat.
+
+### Non-Serialized stock
+Kuantitas dikelola per variant dan location.
+
+Constraint:
+- kombinasi variant + location harus unik pada saldo aktif;
+- quantity tidak boleh negatif;
+- perubahan quantity harus tercatat pada stock transaction/ledger;
+- saldo tidak boleh diedit bebas tanpa alasan dan proses yang berwenang.
+
+# 4. Menu Peminjaman
+
+## 4.1 Tujuan
+Mencatat pengeluaran peralatan untuk dipinjam dan pengembalian transaksi.
+
+## 4.2 Daftar Peminjaman
+Menampilkan:
+- loan number;
+- peminjam;
+- tanggal pinjam;
+- rencana tanggal kembali;
+- jumlah item;
+- status;
+- aksi detail dan pengembalian.
+
+Filter:
+- status;
+- rentang tanggal;
+- peminjam;
+- pencarian loan number.
+
+Status konseptual:
+- DRAFT;
+- PENDING/REQUESTED (jika alur persetujuan digunakan);
+- APPROVED;
+- BORROWED;
+- RETURNED;
+- CANCELLED;
+- OVERDUE (dapat menjadi derived state berdasarkan tanggal jatuh tempo dan status aktif).
+
+Status final dan kebutuhan approval perlu dikonfirmasi pada desain proses sebelum backend. Jangan mengarang approval workflow bila tidak ada di mockup/keputusan pengguna.
+
+## 4.3 Buat Peminjaman
+Satu transaksi dapat memiliki beberapa item equipment.
+
+Data konseptual:
+- borrower;
+- loan_date;
+- expected_return_date;
+- notes;
+- loan items;
+- quantity untuk Non-Serialized;
+- pilihan unit individual untuk Serialized.
+
+Validation:
+- peminjam wajib dipilih;
+- minimal satu item;
+- tanggal rencana kembali tidak boleh lebih awal dari tanggal pinjam;
+- quantity harus bilangan positif;
+- quantity yang diminta tidak boleh melebihi stok tersedia;
+- unit Serialized harus tersedia dan tidak sedang dipinjam/maintenance/quarantine;
+- equipment/variant harus aktif;
+- item yang sama tidak boleh terduplikasi secara tidak sengaja; jika digabung, quantity harus dijumlahkan dan divalidasi.
+
+Backend constraints:
+- ketersediaan harus dicek ulang saat commit untuk mencegah race condition;
+- stok tidak boleh menjadi negatif;
+- satu Serialized unit tidak boleh memiliki lebih dari satu loan aktif;
+- seluruh item dalam satu transaksi harus berhasil diproses secara konsisten atau transaksi dibatalkan (atomic business operation sejauh kemampuan backend memungkinkan).
+
+## 4.4 Pengembalian – Tidak Ada Pengembalian Parsial
+
+Aturan yang telah diputuskan:
+- tidak ada partial return;
+- satu loan memiliki maksimal satu transaksi pengembalian normal;
+- status tetap BORROWED sampai proses pengembalian seluruh transaksi diselesaikan;
+- semua item dalam loan diproses dalam satu sesi pengembalian;
+- kuantitas yang dikembalikan harus sesuai kuantitas yang dipinjam, kecuali ada exception resmi untuk kehilangan/kerusakan.
+
+Validation:
+- loan harus dalam status BORROWED/eligible untuk dikembalikan;
+- tidak boleh membuat return kedua untuk loan yang sudah selesai dikembalikan;
+- setiap loan detail hanya direkonsiliasi satu kali;
+- Serialized unit harus cocok dengan unit yang dipinjam;
+- Non-Serialized quantity harus direkonsiliasi penuh;
+- condition_on_return wajib dipilih sesuai kebijakan kondisi;
+- catatan dan bukti dapat diwajibkan jika ditemukan kehilangan/kerusakan.
+
+Exception flow:
+- item hilang atau rusak tidak boleh diam-diam dianggap sebagai pengembalian normal;
+- catat discrepancy, kondisi, alasan, penanggung jawab/reviewer, dan tindak lanjut;
+- exception harus diselesaikan atau disetujui sesuai policy sebelum loan dinyatakan selesai;
+- kehilangan dapat memicu penyesuaian stok dan audit trail;
+- item rusak dapat dialihkan ke maintenance/quarantine.
+
+Database constraints yang direncanakan:
+- `LOAN_RETURNS.loan_id` UNIQUE;
+- `LOAN_RETURN_DETAILS.loan_detail_id` UNIQUE;
+- validasi kuantitas lintas record ditegakkan di backend/service karena tidak semua aturan dapat dijamin dengan UNIQUE/FK sederhana.
+
+# 5. Menu Stock Opname
+
+## 5.1 Tujuan
+Membandingkan stok sistem dengan hasil penghitungan fisik dan menghasilkan penyesuaian yang disetujui.
+
+## 5.2 Alur
+1. Membuat sesi.
+2. Memilih lokasi dan ruang lingkup equipment.
+3. Membuat snapshot saldo sistem.
+4. Melakukan penghitungan fisik.
+5. Mengisi hasil hitung dan catatan kondisi.
+6. Meninjau selisih.
+7. Persetujuan.
+8. Menerapkan stock adjustment.
+9. Menutup sesi.
+
+## 5.3 Validation dan Constraints
+- sesi harus memiliki nomor unik;
+- lokasi dan ruang lingkup wajib ditentukan;
+- snapshot sistem disimpan dan tidak berubah setelah sesi dimulai;
+- penghitungan Serialized dilakukan per unit/inventory code;
+- penghitungan Non-Serialized dilakukan berdasarkan variant dan quantity;
+- physical quantity tidak boleh negatif;
+- selisih dihitung dari physical quantity dikurangi system snapshot;
+- adjustment tidak boleh diterapkan sebelum review/approval;
+- sesi yang sudah closed tidak dapat diedit;
+- adjustment harus menghasilkan stock transaction/ledger record;
+- sesi yang sama tidak boleh menerapkan adjustment lebih dari satu kali;
+- selisih wajib memiliki catatan bila diwajibkan oleh policy.
+
+Status konseptual:
+- DRAFT;
+- IN_PROGRESS;
+- REVIEW;
+- PENDING_APPROVAL;
+- APPROVED;
+- REJECTED;
+- ADJUSTED;
+- CLOSED.
+
+Transisi status harus dikontrol backend. Frontend hanya menampilkan aksi yang sesuai status dan hak akses.
+
+# 6. Menu Perawatan
+
+## 6.1 Tujuan
+Mencatat inspeksi, perawatan, perbaikan, dan keputusan kelayakan peralatan.
+
+## 6.2 Data konseptual
+- maintenance_number;
+- maintenance_type;
+- priority;
+- scheduled_date;
+- started_at;
+- completed_at;
+- location;
+- responsible_user;
+- description;
+- equipment/variant/unit yang diperiksa;
+- condition_before;
+- inspection_result;
+- action_taken;
+- condition_after;
+- disposition;
+- notes;
+- attachments.
+
+## 6.3 Disposition
+Nilai bisnis:
+- FIT_FOR_USE (Layak Digunakan);
+- NEEDS_REPAIR (Perlu Perbaikan);
+- UNFIT_QUARANTINE (Tidak Layak / Karantina).
+
+## 6.4 Rules dan Constraints
+- Serialized maintenance menunjuk unit individual.
+- Non-Serialized maintenance menunjuk variant dan quantity bila relevan.
+- equipment yang sedang maintenance/quarantine tidak tersedia untuk peminjaman.
+- status kembali tersedia hanya setelah pemeriksaan/penyelesaian yang berwenang.
+- condition_before dicatat sebelum tindakan.
+- condition_after dan disposition dicatat saat inspeksi/penyelesaian sesuai alur.
+- completed maintenance tidak boleh diubah tanpa mekanisme koreksi/audit.
+- attachment disimpan di Drive pada tahap backend; metadata disimpan di database.
+- riwayat perawatan tidak boleh dihapus jika sudah menjadi histori aset.
+
+Status konseptual:
+- SCHEDULED;
+- IN_PROGRESS;
+- COMPLETED;
+- CANCELLED.
+
+# 7. Menu Katalog
+
+## 7.1 Tujuan
+Menyediakan referensi read-only mengenai definisi equipment, kategori, brand, unit, dan variant.
+
+## 7.2 UI Behavior
+- daftar katalog;
+- pencarian dan filter;
+- detail katalog;
+- tampilan spesifikasi dan variant;
+- tautan menuju detail inventaris terkait jika relevan.
+
+## 7.3 Constraint
+- read-only;
+- tidak ada tombol create, edit, atau delete;
+- tidak ada perubahan stok dari katalog;
+- katalog menampilkan master data, bukan menggantikan inventory record;
+- data inactive dapat ditampilkan dengan penanda yang jelas jika diperlukan.
+
+# 8. Menu Laporan Logistik
+
+Laporan yang disediakan:
+- laporan inventaris;
+- laporan peminjaman/pengembalian;
+- laporan stock opname;
+- laporan perawatan.
+
+Filter konseptual:
+- rentang tanggal;
+- lokasi;
+- kategori;
+- equipment;
+- status;
+- peminjam atau penanggung jawab bila relevan.
+
+Rules:
+- total dan ringkasan harus dihitung dari dataset/service, bukan angka UI yang ditulis manual;
+- filter harus tercermin pada seluruh hasil dan ringkasan;
+- empty state jika tidak ada data;
+- export hanya diimplementasikan jika diminta/termasuk desain final;
+- data laporan mengikuti hak akses pengguna.
+
+# 9. Cross-Module Business Rules dalam Logistik
+
+1. Item yang inactive tidak dapat digunakan pada transaksi baru.
+2. Unit atau stok yang sedang dipinjam tidak dapat dipinjam kembali.
+3. Unit yang sedang maintenance atau quarantine tidak tersedia untuk peminjaman.
+4. Perubahan kuantitas stok harus memiliki sumber transaksi.
+5. Stock opname hanya menghasilkan adjustment setelah approval.
+6. Pengembalian tidak mendukung partial return.
+7. Data transaksi historis harus tetap dapat dibaca walaupun master equipment dinonaktifkan.
+8. Semua identifier harus stabil dan tidak berdasarkan row index spreadsheet.
+9. File disimpan di Google Drive pada tahap backend; database hanya menyimpan metadata dan Drive file ID.
+10. Backend wajib mengulang validasi kritis, walaupun frontend telah memvalidasi.
+
+# 10. Frontend Rules vs Backend Rules
+
+## 10.1 Frontend responsibilities
+- menampilkan form, tabel, detail, status, dan navigasi;
+- validasi required field, format, angka, dan tanggal untuk usability;
+- mencegah submit ganda pada UI;
+- menampilkan loading, success, empty, dan error state;
+- menampilkan/menyembunyikan aksi sesuai status dan role simulasi;
+- membawa identifier melalui route/query parameter;
+- mengirim payload melalui service layer;
+- mengonfirmasi tindakan destruktif atau perubahan status penting.
+
+Frontend tidak berwenang menentukan kebenaran stok atau otorisasi final.
+
+## 10.2 Backend responsibilities (fase berikutnya)
+- autentikasi dan authorization;
+- validasi ulang semua input;
+- memeriksa stok dan ketersediaan terbaru;
+- mencegah double booking dan race condition;
+- menegakkan uniqueness dan referential integrity;
+- mengontrol status transition;
+- mengelola stock ledger dan adjustment;
+- memproses return dan exception;
+- menyimpan audit trail;
+- mengelola file Drive dan metadata;
+- memastikan operasi transaksi konsisten;
+- mengembalikan error code/message yang konsisten.
+
+# 11. Data Model Awal (Nama Database dalam Bahasa Inggris)
+
+Daftar entity konseptual untuk dibahas dan difinalisasi pada tahap backend:
+
+### Master
+- `CATEGORIES`
+- `BRANDS`
+- `UNITS`
+- `EQUIPMENT`
+- `EQUIPMENT_VARIANTS`
+- `LOCATIONS`
+- `USERS`
+
+### Inventory
+- `EQUIPMENT_UNITS`
+- `STOCK_BALANCES`
+- `STOCK_TRANSACTIONS`
+
+### Loans
+- `LOANS`
+- `LOAN_DETAILS`
+- `LOAN_DETAIL_UNITS`
+- `LOAN_RETURNS`
+- `LOAN_RETURN_DETAILS`
+
+### Stock Opname
+- `STOCK_OPNAMES`
+- `STOCK_OPNAME_DETAILS`
+
+### Maintenance and supporting data
+- `MAINTENANCE_RECORDS`
+- `MAINTENANCE_ITEMS`
+- `ATTACHMENTS`
+- `ACTIVITY_LOGS`
+
+Catatan:
+- `EQUIPMENT` adalah master definisi equipment.
+- `EQUIPMENT_VARIANTS` menyimpan variasi.
+- `EQUIPMENT_UNITS` menyimpan unit individual untuk Serialized.
+- `STOCK_BALANCES` menyimpan kuantitas Non-Serialized per variant/location.
+- `STOCK_TRANSACTIONS` menjadi ledger perubahan stok.
+- File tidak disimpan sebagai binary di database.
+
+Constraint unik yang sudah menjadi baseline:
+- `EQUIPMENT_UNITS.inventory_code` UNIQUE.
+- `LOAN_RETURNS.loan_id` UNIQUE.
+- `LOAN_RETURN_DETAILS.loan_detail_id` UNIQUE.
+- Kombinasi variant/location pada saldo aktif harus unik.
+- Constraint lintas record seperti validasi kuantitas return dan ketersediaan unit ditegakkan di backend/service.
+
+Skema final, tipe data, FK, index, dan strategi transaksi harus ditetapkan sebelum implementasi backend. Jangan menganggap daftar ini sebagai migration final.
+
+# 12. Mock Data dan API Contract untuk Frontend
+
+- Buat mock dataset terpisah untuk setiap menu.
+- Gunakan ID stabil dan data saling konsisten antarhalaman.
+- Detail item harus dapat ditemukan dari ID yang digunakan pada daftar.
+- Simulasikan kondisi normal, kosong, invalid, unavailable, overdue, damaged, dan error jika relevan.
+- Semua komponen memanggil service, bukan membaca mock array langsung.
+- Buat response shape konsisten dengan `success`, `message`, `data`, dan `meta`.
+- Mock service boleh menyimpan perubahan sementara di memory/local development, tetapi jangan menyebutnya persistence produksi.
+
+# 13. Acceptance Criteria
+
+Frontend Logistik:
+- enam submenu tersedia di bawah parent Logistik;
+- seluruh halaman utama dan halaman detail yang dibutuhkan tersedia;
+- navigasi dan breadcrumb benar;
+- UI mengikuti mockup yang diberikan pengguna;
+- semua aksi yang terlihat memiliki perilaku;
+- validation dan state sesuai dokumen;
+- data berasal dari mock service;
+- Serialized dan Non-Serialized memiliki alur UI yang berbeda sesuai domain;
+- return tidak menyediakan partial return;
+- katalog read-only;
+- stock adjustment tidak dapat dilakukan sebelum review/approval;
+- item maintenance/quarantine tidak ditampilkan sebagai tersedia;
+- responsive pada mobile, tablet, desktop.
+
+Backend Logistik (dikerjakan kemudian):
+- seluruh business rules divalidasi ulang di server;
+- constraint dan relasi database ditegakkan;
+- operasi stok dan loan konsisten;
+- audit trail tersedia;
+- file Drive dan metadata terhubung;
+- API contract sesuai service frontend;
+- test mencakup validasi normal dan exception.
+
+# 14. Hal yang Perlu Dikonfirmasi Sebelum Backend
+
+Jangan membuat asumsi diam-diam. Tandai dan minta keputusan pengguna bila belum ditentukan:
+- apakah peminjaman memerlukan approval dan siapa approver-nya;
+- apakah ada batas maksimal durasi pinjam;
+- aturan denda atau konsekuensi keterlambatan;
+- daftar condition/condition grade yang baku;
+- aturan khusus barang hilang/rusak dan siapa yang mengesahkan;
+- apakah stock opname selalu memerlukan satu atau dua tingkat approval;
+- siapa yang boleh membuat dan menutup sesi stock opname;
+- apakah satu transaksi maintenance dapat mencakup beberapa unit/variant;
+- apakah laporan perlu export PDF/XLSX;
+- role dan permission detail.
+
+Jangan menghambat frontend dengan menciptakan workflow yang belum diputuskan. Untuk hal yang belum ditentukan, tampilkan alur dasar yang tidak mengunci kebijakan, dan dokumentasikan sebagai pertanyaan terbuka.
+
+---
+**End of Module Logistik Requirements**
+
+# 15. No Assumption Policy untuk Module Logistik
+
+Semua requirement Logistik yang belum dikonfirmasi harus diperlakukan sebagai pertanyaan terbuka, bukan business rule final.
+
+AI tidak boleh mengarang atau menetapkan sendiri:
+- alur approval peminjaman;
+- role yang boleh mengajukan, menyetujui, menyerahkan, menerima, atau menutup transaksi;
+- batas durasi peminjaman;
+- denda atau konsekuensi keterlambatan;
+- syarat identitas atau data peminjam;
+- daftar kondisi/condition grade dan definisinya;
+- kebijakan barang hilang, rusak, atau tidak lengkap;
+- siapa yang berwenang menyetujui exception pengembalian;
+- jumlah tingkat approval stock opname;
+- siapa yang boleh menghitung, mereview, menyetujui, dan menutup stock opname;
+- aturan toleransi selisih stok;
+- frekuensi dan jenis perawatan wajib;
+- aturan karantina dan pelepasan peralatan dari karantina;
+- format nomor transaksi;
+- field wajib yang belum ditetapkan;
+- formula ringkasan/dashboard dan laporan;
+- aturan penghapusan, arsip, dan retensi data;
+- role/permission;
+- notifikasi dan integrasi eksternal.
+
+## 15.1 Prosedur Saat Menemukan Requirement yang Belum Jelas
+
+Untuk setiap hal yang belum jelas:
+1. Sebutkan menu/submenu dan bagian requirement yang terdampak.
+2. Jelaskan keputusan yang perlu dibuat dan dampaknya.
+3. Berikan pilihan yang relevan beserta konsekuensi.
+4. Berikan satu rekomendasi dan alasannya.
+5. Minta konfirmasi pengguna.
+6. Jangan mengimplementasikan opsi sebagai aturan final sebelum disetujui.
+7. Setelah disetujui, perbarui dokumen ini dan catat dampaknya terhadap frontend, backend, database, dan API.
+
+## 15.2 Penerapan pada Tahap Frontend
+
+Pada tahap frontend saat ini:
+- Jangan membuat tombol approval, denda, notifikasi, atau workflow lain jika requirement-nya belum diputuskan.
+- Jangan membuat status tambahan hanya karena dianggap umum.
+- Jangan menambahkan field form yang belum memiliki dasar kebutuhan.
+- Jangan mengarang role pengguna atau hak akses.
+- Untuk area yang belum diputuskan, tampilkan hanya bagian UI yang sudah jelas atau tandai sebagai belum ditentukan pada catatan pengembangan.
+- Mock data tidak boleh memperkenalkan business rules baru.
+
+## 15.3 Penerapan pada Tahap Backend
+
+Sebelum membuat backend:
+- seluruh business rules yang memengaruhi transaksi harus dikonfirmasi;
+- status dan transisi status harus disepakati;
+- role dan permission harus disepakati;
+- field, relasi, unique constraint, dan validasi harus ditinjau;
+- exception flow harus ditetapkan;
+- aturan konsistensi stok dan transaksi harus jelas.
+
+Jangan membuat database schema, endpoint, atau validasi final berdasarkan asumsi. Jika ada constraint teknis yang perlu dipilih, jelaskan opsi dan rekomendasikan pilihan sebelum implementasi.
+
+## 15.4 Daftar Pertanyaan Terbuka
+
+Pertanyaan terbuka yang sudah teridentifikasi pada baseline dokumen ini:
+- Apakah peminjaman memerlukan approval? Siapa approver-nya?
+- Apakah ada batas maksimal durasi pinjam?
+- Apakah ada denda atau konsekuensi keterlambatan?
+- Apa daftar condition/condition grade yang digunakan?
+- Bagaimana proses resmi untuk barang hilang/rusak dan siapa yang mengesahkan?
+- Apakah stock opname membutuhkan satu atau dua tingkat approval?
+- Siapa yang boleh membuat, mereview, menyetujui, dan menutup sesi stock opname?
+- Apakah satu transaksi maintenance dapat mencakup beberapa unit/variant?
+- Apakah laporan perlu export PDF/XLSX?
+- Apa role dan permission detail setiap aktor?
+
+Daftar ini bukan keputusan. AI harus mengklarifikasi hal yang relevan sebelum mengimplementasikannya.
