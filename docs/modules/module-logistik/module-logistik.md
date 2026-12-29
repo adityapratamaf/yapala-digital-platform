@@ -535,7 +535,8 @@ Skema final, tipe data, FK, index, dan strategi transaksi harus ditetapkan sebel
 - Detail item harus dapat ditemukan dari ID yang digunakan pada daftar.
 - Simulasikan kondisi normal, kosong, invalid, unavailable, overdue, damaged, dan error jika relevan.
 - Semua komponen memanggil service, bukan membaca mock array langsung.
-- Buat response shape konsisten dengan `success`, `message`, `data`, dan `meta`.
+- Buat response shape konsisten sesuai standar di `api-contract.md` (folder yang sama): `success`, `code`, `message`, `data`, `meta`, `errors`.
+- Request, response, dan payload setiap operasi service Logistik didokumentasikan di `api-contract.md` sebelum/selama menu tersebut dikerjakan.
 - Mock service boleh menyimpan perubahan sementara di memory/local development, tetapi jangan menyebutnya persistence produksi.
 
 # 13. Acceptance Criteria

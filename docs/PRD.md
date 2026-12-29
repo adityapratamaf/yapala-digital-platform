@@ -124,9 +124,10 @@ Desktop:
 - Main content.
 
 Mobile/tablet:
-- Sidebar menjadi drawer atau pola navigasi responsif.
+- Sidebar menjadi drawer overlay di bawah 1024 px (D-010).
 - Kontrol dan form mudah disentuh.
-- Tabel memiliki strategi tampilan mobile yang jelas.
+- Tabel daftar menjadi kartu di bawah 768 px; tablet tetap tabel dengan scroll horizontal di dalam container (D-009).
+- Panel filter menjadi tombol "Filter" yang membuka drawer/bottom sheet di bawah 1024 px (D-011).
 - Modal menyesuaikan viewport.
 
 ### 6.4 Komponen bersama
@@ -146,7 +147,7 @@ Menampilkan ringkasan operasional Logistik seperti:
 Angka dashboard harus berasal dari mock service pada tahap frontend, bukan angka hardcoded yang tidak terkait data contoh.
 
 ### 7.2 Module Logistik
-Rincian requirement, business rules, validasi, constraint, status, dan API behavior berada di `docs/modules/module-logistik.md`. Dokumen tersebut menjadi acuan utama implementasi Logistik.
+Rincian requirement, business rules, validasi, constraint, status, dan API behavior berada di `docs/modules/module-logistik/module-logistik.md`. Kontrak data FE ↔ BE berada di `docs/modules/module-logistik/api-contract.md`. Kedua dokumen tersebut menjadi acuan utama implementasi Logistik.
 
 Menu Logistik:
 1. Peralatan.
@@ -193,6 +194,12 @@ Pola error konseptual:
   "meta": null
 }
 ```
+
+Standar yang sudah diputuskan (detail lengkap di `docs/modules/<module>/api-contract.md`):
+- naming payload snake_case (D-012);
+- request list: `page`, `page_size`, `search`, `sort_by`, `sort_order`, `filters` (D-013);
+- `meta` pagination: `page`, `page_size`, `total_items`, `total_pages`; error memiliki `code` dan `errors` per field (D-014);
+- tanggal ISO 8601, angka sebagai number (D-015).
 
 Kebutuhan:
 - service menyediakan operasi sesuai kebutuhan menu;
@@ -247,20 +254,22 @@ Frontend tahap pertama dapat diterima apabila:
 8. Form dan interaksi memiliki validasi serta state yang sesuai.
 9. Loading, empty, error, dan success state tersedia jika relevan.
 10. Tampilan responsif pada mobile, tablet, dan desktop.
-11. Business rules pada `module-logistik.md` tercermin dalam UI behavior.
+11. Business rules pada `module-logistik.md` tercermin dalam UI behavior, dan service mengikuti `api-contract.md`.
 12. Tidak ada backend atau integrasi database yang dibuat pada fase frontend.
 13. Tidak ada fitur module masa depan yang diimplementasikan.
 
 ## 13. Pengelolaan Dokumen Module
 
-Setiap module memiliki dokumen terpisah, misalnya:
-- `docs/modules/module-logistik.md`
-- `docs/modules/module-keanggotaan.md` (dibuat saat akan dikerjakan)
-- `docs/modules/module-pendidikan.md` (dibuat saat akan dikerjakan)
+Setiap module memiliki folder tersendiri berisi dokumen requirement dan kontrak data (D-016), misalnya:
+- `docs/modules/module-logistik/module-logistik.md` dan `docs/modules/module-logistik/api-contract.md`
+- `docs/modules/module-keanggotaan/` (dibuat saat akan dikerjakan)
+- `docs/modules/module-pendidikan/` (dibuat saat akan dikerjakan)
 
 Setiap dokumen harus memuat kebutuhan menu/submenu, use case, business rules, validasi frontend dan backend, data requirements, database constraints, API behavior, status transition, error handling, audit, dan acceptance criteria.
 
 Dokumen module tidak boleh dianggap selesai hanya dengan daftar halaman UI. Business rules dan constraint harus eksplisit.
+
+Aturan penulisan, penamaan, dan pemeliharaan seluruh dokumentasi ada di `docs/README.md` (D-018). Mockup UI berada di `ui/<module>/` di root repository dan prompt kerja AI di `docs/prompts/` (D-020).
 
 ## 14. Instruksi untuk AI Coding Agent
 
@@ -331,7 +340,7 @@ Jangan mengubah keputusan yang telah disepakati tanpa persetujuan baru.
 
 ## 16. Decision Log – Platform
 
-Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Logistik dicatat di `docs/modules/module-logistik.md` §16.
+Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Logistik dicatat di `docs/modules/module-logistik/module-logistik.md` §16.
 
 | ID | Tanggal | Keputusan | Konteks | Dampak | Status |
 |---|---|---|---|---|---|
@@ -341,5 +350,23 @@ Keputusan global yang berlaku untuk seluruh platform. Keputusan khusus Module Lo
 | D-004 | 2026-12-29 | **Hash routing**, contoh `#/logistik/peralatan/detail?id=EQP-001`. | Aplikasi akan di-host via Google Apps Script HtmlService (iframe). | Router SPA berbasis `location.hash`, query parameter di dalam hash. | Diputuskan |
 | D-005 | 2026-12-29 | Inter (`@fontsource/inter`) dan Lucide (`lucide`) dipasang via **npm dan di-bundle lokal**, bukan dari CDN. | Hosting di Apps Script; versi harus terkunci. | `package.json`. | Diputuskan |
 | D-006 | 2026-12-29 | Testing: **Vitest** (unit test service/validasi/mock) dan **Playwright** (navigasi dan screenshot responsive 360/768/1280 px). | Kebutuhan uji responsive dan regresi. | devDependencies; folder test. | Diputuskan |
-| D-007 | 2026-12-29 | Aset visual memakai **placeholder** (logo teks + ikon gunung SVG, foto diganti ikon/ilustrasi netral) sampai aset asli disediakan di `public/images/`. | Logo dan foto belum ada di repo. | Komponen gambar harus mudah diganti. | Diputuskan |
+| D-007 | 2026-12-29 | Aset visual memakai **placeholder** (logo teks + ikon gunung SVG, foto diganti ikon/ilustrasi netral) sampai aset asli disediakan di `src/public/images/` (path diperbarui oleh D-017). | Logo dan foto belum ada di repo. | Komponen gambar harus mudah diganti. | Diputuskan |
 | D-008 | 2026-12-29 | Navbar menampilkan **user simulasi** dari mock service (nama + role). Dropdown hanya info profil; **tidak ada login/logout palsu**. | Auth belum ada pada tahap frontend. | Mock service `currentUser`; bukan kontrol keamanan. | Diputuskan |
+| D-009 | 2026-12-29 | Tabel daftar **hybrid**: < 768 px jadi kartu per baris; ≥ 768 px tabel (tablet scroll horizontal di dalam container). | Mockup hanya desktop; tabel 7–9 kolom. | Komponen tabel punya mode kartu. | Diputuskan |
+| D-010 | 2026-12-29 | Sidebar **fixed di ≥ 1024 px**, **drawer overlay di < 1024 px** (tombol hamburger di navbar). | Mockup hanya desktop. | Layout dan navbar. | Diputuskan |
+| D-011 | 2026-12-29 | Panel filter di < 1024 px menjadi **tombol "Filter"** (dengan jumlah filter aktif) yang membuka **drawer/bottom sheet**. | Panel filter kiri ada di semua halaman daftar. | Komponen filter panel. | Diputuskan |
+| D-012 | 2026-12-29 | Payload API memakai **snake_case** sama dengan nama kolom database. Variabel JS internal tetap camelCase. | Dokumen module sudah memakai nama kolom snake_case. | Tidak ada mapping nama field di adapter maupun backend. | Diputuskan |
+| D-013 | 2026-12-29 | Request list standar: `page`, `page_size`, `search`, `sort_by`, `sort_order` (`asc`/`desc`), `filters` (object). Detail: `id`. | Pagination UI berbasis nomor halaman. | Semua service list. | Diputuskan |
+| D-014 | 2026-12-29 | Response: `success`, `code` (saat gagal), `message`, `data`, `meta` (`page`, `page_size`, `total_items`, `total_pages` untuk list), `errors` (array `{field, message}` untuk validasi). Kode error: `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`, `UNAUTHORIZED`, `FORBIDDEN`, `SERVER_ERROR`. | Form perlu menandai field yang salah dari respons backend. | API client, mock service, komponen form. | Diputuskan |
+| D-015 | 2026-12-29 | Tanggal di payload **ISO 8601** (`2026-12-29`, `2026-12-29T08:30:00+07:00`); harga/kuantitas berupa **number**. Format Indonesia (`29 Des 2026`, `Rp`) hanya di UI. | Konsistensi parsing, sorting, validasi. | Utility format tanggal/angka di UI. | Diputuskan |
+| D-016 | 2026-12-29 | Dokumentasi module **modular per folder**: `docs/modules/module-<nama>/module-<nama>.md` + `api-contract.md`. | Permintaan pengguna. | `module-logistik.md` dipindah ke `docs/modules/module-logistik/`. | Diputuskan |
+| D-017 | 2026-12-29 | **Seluruh source code di `src/`**, termasuk `index.html` dan `public/` (Vite `root: 'src'`). Root repo hanya berisi config tooling (`package.json`, `vite.config.js`, `playwright.config.js`) dan `README.md`. Test di `tests/unit` dan `tests/e2e`. | Permintaan pengguna: source code terpusat di `src`. | Struktur README §6; path aset menjadi `src/public/images/`. | Diputuskan |
+| D-018 | 2026-12-29 | **`docs/` berisi seluruh dokumentasi tertulis** beserta aturannya di `docs/README.md` (struktur, isi wajib, format Decision Log/Open Question, alur pembaruan). | Permintaan pengguna. | File baru `docs/README.md`. | Diputuskan |
+| D-019 | 2026-12-29 | Folder `ui/` (mockup) dan `prompts/` dipindah ke **`docs/ui/`** dan **`docs/prompts/`**. | Semua bahan referensi non-kode di satu tempat. | Path mockup: `docs/ui/module-logistik/<menu>/`. | Diganti oleh D-020 |
+| D-020 | 2026-12-29 | **Mockup UI berada di `ui/` di root repository** (`ui/<module>/<menu>/`). `prompts/` tetap di `docs/prompts/`. Folder `src/` dibiarkan kosong sampai implementasi dimulai. | Pengguna memindahkan `ui/` kembali ke root. | Path mockup: `ui/module-logistik/<menu>/`. | Diputuskan |
+
+### Open Question – Platform
+
+| ID | Hal | Status |
+|---|---|---|
+| OQ-001 | Transport ke Google Apps Script: `fetch` ke Web App URL atau `google.script.run`. Frontend memakai adapter interface yang transport-agnostic, jadi keputusan ini tidak memblokir frontend. | Diputuskan pada tahap backend |

@@ -131,54 +131,83 @@ Aturan navigasi:
 - Menu module masa depan (Keanggotaan, Pendidikan, Kegiatan, Administrasi) **ditampilkan disabled dengan badge "Segera"**, tidak dapat diklik, dan tidak memiliki route/halaman (keputusan D-002).
 - Menu top-level `Laporan` dan `Pengaturan` yang ada di mockup **tidak ditampilkan**. `Laporan` berada sebagai submenu ke-6 di bawah Logistik (keputusan D-002).
 
-## 6. Struktur Repository yang Disarankan
+## 6. Struktur Repository
+
+Aturan utama (keputusan D-017, D-018, D-020):
+- **Seluruh source code aplikasi berada di `src/`**, termasuk `index.html` dan `public/`. Folder `src/` saat ini masih kosong karena belum ada kode yang diimplementasikan.
+- **Seluruh dokumentasi tertulis berada di `docs/`**, termasuk PRD, dokumen module, kontrak API, dan prompt. Aturan penulisan dokumentasi ada di `docs/README.md`.
+- **Mockup UI berada di `ui/`** di root repository, dikelompokkan per module dan menu.
+- Selain itu, root repository hanya berisi file konfigurasi tooling dan `README.md`. `package.json` dan `vite.config.js` wajib di root karena dibaca langsung oleh npm dan Vite.
 
 ```text
 yapala-digital-platform/
-├── index.html
-├── package.json
-├── vite.config.js
-├── README.md
-├── docs/
-│   ├── PRD.md
-│   └── modules/
-│       └── module-logistik.md
-├── prompts/
-│   └── prompt-pertama-claude.md
-├── public/
-│   ├── images/
-│   └── favicon/
-└── src/
-    ├── styles/
-    │   └── main.css
-    ├── js/
-    │   ├── app.js
-    │   ├── router.js
-    │   ├── config/
-    │   │   └── app.config.js
-    │   ├── core/
-    │   │   ├── api-client.js
-    │   │   ├── event-bus.js
-    │   │   └── utils.js
-    │   ├── components/
-    │   ├── layouts/
-    │   ├── services/
-    │   │   └── logistik/
-    │   ├── mocks/
-    │   │   └── logistik/
-    │   └── modules/
-    │       ├── dashboard/
-    │       └── logistik/
-    │           ├── peralatan/
-    │           ├── peminjaman/
-    │           ├── stock-opname/
-    │           ├── perawatan/
-    │           ├── katalog/
-    │           └── laporan/
-    └── ...
+├── README.md                    # gambaran umum project (dokumen ini)
+├── package.json                 # dependency & npm scripts
+├── vite.config.js               # Vite: root = 'src', build output = dist/
+├── playwright.config.js         # konfigurasi Playwright (D-006)
+│
+├── docs/                        # SELURUH DOKUMENTASI (lihat docs/README.md)
+│   ├── README.md                # aturan dokumentasi
+│   ├── PRD.md                   # product requirements & decision log platform
+│   ├── modules/
+│   │   └── module-logistik/
+│   │       ├── module-logistik.md   # requirement, business rules, decision log module
+│   │       └── api-contract.md      # kontrak data FE ↔ BE
+│   └── prompts/                 # prompt kerja untuk AI coding agent
+│
+├── ui/                          # REFERENSI MOCKUP per module (D-020)
+│   └── module-logistik/
+│       ├── peralatan/
+│       ├── peminjaman/
+│       ├── stock-opname/
+│       ├── perawatan/
+│       ├── katalog/
+│       └── laporan/
+│
+├── src/                         # SELURUH SOURCE CODE APLIKASI
+│   ├── index.html               # entry point Vite
+│   ├── public/                  # aset statis, disalin apa adanya saat build
+│   │   ├── images/
+│   │   └── favicon/
+│   ├── styles/
+│   │   └── main.css             # import Tailwind, design tokens, animation
+│   └── js/
+│       ├── app.js               # bootstrap aplikasi
+│       ├── router.js            # hash router (D-004)
+│       ├── config/
+│       │   └── app.config.js    # pemilihan adapter (mock/api), konstanta
+│       ├── core/
+│       │   ├── api-client.js    # lapisan transport terpusat
+│       │   ├── event-bus.js
+│       │   └── utils.js         # format tanggal/angka Indonesia, helper
+│       ├── components/          # komponen UI reusable
+│       ├── layouts/             # app shell: sidebar, navbar, breadcrumb
+│       ├── services/            # kontrak operasi data per module
+│       │   └── logistik/
+│       ├── mocks/               # mock adapter & dataset per module
+│       │   └── logistik/
+│       └── modules/             # halaman per module/menu
+│           ├── dashboard/
+│           └── logistik/
+│               ├── peralatan/
+│               ├── peminjaman/
+│               ├── stock-opname/
+│               ├── perawatan/
+│               ├── katalog/
+│               └── laporan/
+│
+└── tests/                       # test otomatis (D-006)
+    ├── unit/                    # Vitest: service, validasi, mock, utils
+    └── e2e/                     # Playwright: navigasi & responsive
 ```
 
-Struktur dapat disesuaikan berdasarkan kebutuhan Vite dan implementasi aktual. Jangan memaksakan satu file untuk setiap komponen jika hal itu membuat proyek lebih rumit. Pertahankan pemisahan berdasarkan tanggung jawab dan module.
+Aturan struktur kode:
+- Setiap module memiliki folder sendiri yang sejajar di `services/`, `mocks/`, dan `modules/` (contoh: `services/logistik/`, `mocks/logistik/`, `modules/logistik/`). Module baru mengikuti pola yang sama.
+- Halaman (`modules/`) hanya memanggil `services/`. `mocks/` hanya dipanggil oleh service melalui adapter, tidak pernah oleh halaman atau komponen.
+- Komponen yang dipakai lebih dari satu module ditaruh di `components/`. Komponen khusus satu menu ditaruh di folder menu tersebut.
+- Hasil build (`dist/`) dan `node_modules/` tidak di-commit.
+- Jangan memaksakan satu file untuk setiap komponen jika hal itu membuat proyek lebih rumit. Pertahankan pemisahan berdasarkan tanggung jawab dan module.
+- Perubahan struktur folder di atas memerlukan persetujuan dan harus dicatat di Decision Log.
 
 ## 7. UI/UX Standards
 
@@ -187,7 +216,8 @@ Struktur dapat disesuaikan berdasarkan kebutuhan Vite dan implementasi aktual. J
   - **Forest Green** = warna brand/identitas: sidebar, latar brand, ilustrasi.
   - **Orange** = warna aksi: tombol primer, menu/submenu aktif, tab aktif, pagination aktif, progress step aktif.
   - Neutral white/slate untuk permukaan dan teks; hijau/orange/merah/biru semantik untuk badge status sesuai mockup.
-- Aset visual (logo YAPALA, foto peralatan, ilustrasi gunung) memakai **placeholder** sampai aset asli tersedia di `public/images/` (keputusan D-007).
+- Aset visual (logo YAPALA, foto peralatan, ilustrasi gunung) memakai **placeholder** sampai aset asli tersedia di `src/public/images/` (keputusan D-007).
+- Referensi mockup berada di `ui/<module>/<menu>/` (D-020).
 - Navbar menampilkan **user simulasi** dari mock service (nama + role). Dropdown hanya berisi info profil; tidak ada login/logout palsu. Role simulasi bukan kontrol keamanan (keputusan D-008).
 - Font: Inter.
 - Ikon: Lucide Icons, gunakan gaya dan ukuran konsisten.
@@ -213,6 +243,16 @@ Ketentuan:
 - Modal dan form harus menyesuaikan viewport.
 - Uji halaman pada ukuran mobile, tablet, dan desktop.
 
+Pola responsive yang sudah diputuskan (Decision Log `docs/PRD.md` §16):
+
+| Elemen | < 768 px (mobile) | 768–1023 px (tablet) | ≥ 1024 px (desktop) | Keputusan |
+|---|---|---|---|---|
+| Sidebar | Drawer overlay via tombol hamburger | Drawer overlay via tombol hamburger | Fixed penuh seperti mockup | D-010 |
+| Tabel daftar | Kartu per baris (info utama, status, aksi) | Tabel, scroll horizontal di dalam container | Tabel penuh | D-009 |
+| Panel filter | Tombol "Filter" (dengan jumlah filter aktif) membuka drawer/bottom sheet | Sama seperti mobile | Panel kiri seperti mockup | D-011 |
+
+Breakpoint mengikuti default Tailwind: `md` = 768 px, `lg` = 1024 px.
+
 ## 9. Data dan API Readiness
 
 Selama frontend development:
@@ -229,11 +269,28 @@ Ketika backend tersedia:
 - Gunakan route/query parameter untuk membawa identifier antarhalaman.
 - Tangani HTTP error, validasi server, dan session/authentication melalui satu lapisan terpusat.
 
+**Kontrak data** antara frontend dan backend ditulis per module di `docs/modules/<module>/api-contract.md` (untuk Logistik: `docs/modules/module-logistik/api-contract.md`). Standar umum yang berlaku:
+- payload memakai **snake_case** sama dengan nama kolom database (D-012);
+- list memakai `page`, `page_size`, `search`, `sort_by`, `sort_order`, `filters` (D-013);
+- response `{ success, code?, message, data, meta, errors? }` dengan pagination di `meta` dan error validasi per field di `errors` (D-014);
+- tanggal ISO 8601, harga/kuantitas berupa number; format Indonesia hanya di UI (D-015).
+
+Frontend dikerjakan lebih dulu dengan mock service yang mengikuti kontrak ini. Saat backend siap, cukup ganti adapter mock dengan adapter API, tanpa mengubah UI.
+
 ## 10. Dokumentasi Per Module
 
-Setiap module harus memiliki dokumen tersendiri di `docs/modules/`.
+Aturan lengkap penulisan dan pemeliharaan dokumentasi ada di **`docs/README.md`** (D-018). Ringkasannya:
 
-Dokumen module minimal berisi:
+Setiap module memiliki **folder tersendiri** di `docs/modules/` (D-016):
+
+```text
+docs/modules/
+└── module-<nama>/
+    ├── module-<nama>.md   # requirement, business rules, decision log module
+    └── api-contract.md    # kontrak data FE ↔ BE module tersebut
+```
+
+Dokumen requirement module minimal berisi:
 1. Tujuan dan ruang lingkup.
 2. Daftar parent menu, menu, dan submenu.
 3. Aktor dan hak akses.
@@ -254,7 +311,7 @@ Dokumen module lain dibuat hanya saat module tersebut akan mulai dikerjakan. Jan
 ## 11. Development Workflow
 
 Urutan saat ini:
-1. Review README, PRD, dan `module-logistik.md`.
+1. Review README, PRD, `docs/modules/module-logistik/module-logistik.md`, dan `docs/modules/module-logistik/api-contract.md`.
 2. Review seluruh referensi UI/mockup Logistik yang diberikan pengguna.
 3. Buat project Vite dan konfigurasi Tailwind CSS v4.
 4. Bangun design system dan shared components.
