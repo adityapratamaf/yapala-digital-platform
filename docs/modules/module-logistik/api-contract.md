@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.6 |
+| Versi | 0.7 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -474,7 +474,12 @@ Status   : Draft
 ### catalog.summary
 ```text
 Request  : search, filters (sama dengan list)
-Response : data = { catalog_count, category_count, variant_count, serialized_count, non_serialized_count }
+Response : data = { catalog_count, category_count, variant_count, active_variant_count, inactive_variant_count,
+                   serialized_count, non_serialized_count,
+                   value_total, value_active, value_inactive,     // number (Rp), D-060
+                   unpriced_variant_count }
+Rules    : value_* = Σ (unit_price ?? default_unit_price) × total stok/unit per varian; aktif/nonaktif per varian;
+           varian tanpa harga dihitung 0 dan dihitung di unpriced_variant_count. Estimasi – bukan harga perolehan (§2.4).
 Status   : Draft
 ```
 
@@ -557,3 +562,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.4 | 2026-12-30 | Operasi Inventaris §5.1 (list, summary, export, get, equipment.list, create, update, activate/deactivate, stock_in, stock_transaction.list, change_log.list) dan master data §5.7 (Draft, Fase 2). |
 | 0.5 | 2026-12-30 | Operasi simulasi `loan.list` (§5.3) sempat ditambahkan lalu **dicabut** (D-057 dibatalkan); §5.3 kembali belum didefinisikan dan mencatat aturan D-056 untuk Fase 4. |
 | 0.6 | 2026-12-30 | Operasi Katalog read-only §5.2 (`catalog.list`, `summary`, `export`, `get`, `master_summary`) dan filter `equipment_id` pada riwayat (D-059). |
+| 0.7 | 2026-12-30 | `catalog.summary` ditambah estimasi nilai inventaris (`value_total`, `value_active`, `value_inactive`, `unpriced_variant_count`) dan jumlah varian aktif/nonaktif (D-060). |

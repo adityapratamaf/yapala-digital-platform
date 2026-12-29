@@ -44,7 +44,7 @@ const DELTA_TONES = {
  * Kartu statistik. Nilai WAJIB berasal dari service, bukan angka hardcoded (PRD §7.1).
  * `delta` opsional; formula perhitungannya ditentukan per menu.
  */
-export function statCard({ label, value, icon: iconName = 'package', tone = 'primary', delta, deltaTone = 'neutral' } = {}) {
+export function statCard({ label, value, icon: iconName = 'package', tone = 'primary', delta, deltaTone = 'neutral', note } = {}) {
   return `<div class="${cx(CARD_CLASS, 'flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-5')}">
     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-12 sm:w-12 sm:rounded-xl ${STAT_TONES[tone] ?? STAT_TONES.primary}">${icon(iconName, { size: 'lg' })}</span>
     <div class="min-w-0 flex-1">
@@ -53,6 +53,7 @@ export function statCard({ label, value, icon: iconName = 'package', tone = 'pri
         <p class="text-2xl font-bold tracking-tight text-slate-900 sm:text-[1.75rem]">${escapeHtml(value)}</p>
         ${delta ? `<span class="rounded-md px-2 py-0.5 text-xs font-semibold ${DELTA_TONES[deltaTone] ?? DELTA_TONES.neutral}">${escapeHtml(delta)}</span>` : ''}
       </div>
+      ${note ? `<p class="mt-1 text-xs text-slate-500">${escapeHtml(note)}</p>` : ''}
     </div>
   </div>`;
 }

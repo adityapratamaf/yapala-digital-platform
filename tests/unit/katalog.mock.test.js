@@ -42,7 +42,30 @@ describe('Katalog read-only (D-059)', () => {
 
   it('summary: total katalog, kategori, varian, serialized/non-serialized', async () => {
     const res = await req('catalog.summary', {});
-    expect(res.data).toEqual({ catalog_count: 10, category_count: 6, variant_count: 15, serialized_count: 5, non_serialized_count: 5 });
+    expect(res.data).toMatchObject({ catalog_count: 10, category_count: 6, variant_count: 15, active_variant_count: 14, inactive_variant_count: 1, serialized_count: 5, non_serialized_count: 5 });
+  });
+
+  it('estimasi nilai = harga referensi × stok, dipisah aktif/nonaktif (D-060)', async () => {
+    const res = await req('catalog.summary', {});
+    // Nonaktif: CAR-0003 → 2 unit × harga default Rp 150.000
+    expect(res.data.value_inactive).toBe(300000);
+    expect(res.data.value_active).toBe(20065000);
+    expect(res.data.value_total).toBe(res.data.value_active + res.data.value_inactive);
+    expect(res.data.unpriced_variant_count).toBe(0);
+    // Mengikuti filter: hanya kategori Camping (TEN 4 × 1.250.000 + SLB 6 × 350.000)
+    const camping = await req('catalog.summary', { filters: { category_id: 'CAT-003' } });
+    expect(camping.data.value_total).toBe(7100000);
+  });
+
+  it('varian tanpa harga dihitung Rp 0 dan dilaporkan', async () => {
+    const before = (await req('catalog.summary', {})).data;
+    await req('equipment.create', {
+      equipment: { catalog_code: 'TES', name: 'Tanpa Harga', category_id: 'CAT-001', uom_id: 'UOM-001', tracking_type: 'NON_SERIALIZED', default_unit_price: null },
+      variants: [{ unit_price: null, initial_stock: [{ location_id: 'LOC-001', quantity: 5 }] }],
+    });
+    const after = (await req('catalog.summary', {})).data;
+    expect(after.unpriced_variant_count).toBe(1);
+    expect(after.value_total).toBe(before.value_total);
   });
 
   it('detail berisi varian; ID tidak ada → NOT_FOUND', async () => {

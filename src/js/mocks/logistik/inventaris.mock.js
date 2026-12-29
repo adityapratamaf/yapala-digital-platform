@@ -547,13 +547,35 @@ export function createInventarisStore() {
 
     'catalog.summary': ({ search, filters } = {}) => {
       const rows = filterCatalog({ search, filters });
-      const variantIds = new Set(rows.map((r) => r.id));
+      const equipmentIds = new Set(rows.map((r) => r.id));
+      const variants = db.variants.filter((v) => equipmentIds.has(v.equipment_id));
+      // D-060: estimasi nilai = harga referensi (harga varian ?? harga default) × total stok/unit.
+      // Bukan harga perolehan (§2.4). Varian tanpa harga dihitung Rp 0 dan dilaporkan jumlahnya.
+      const value = { total: 0, active: 0, inactive: 0, unpriced_variant_count: 0 };
+      variants.forEach((v) => {
+        const e = find(db.equipment, v.equipment_id);
+        const price = v.unit_price ?? e.default_unit_price ?? null;
+        if (price === null) {
+          value.unpriced_variant_count += 1;
+          return;
+        }
+        const amount = price * stockOf(v).summary.total;
+        value.total += amount;
+        if (v.is_active) value.active += amount;
+        else value.inactive += amount;
+      });
       return ok({
         catalog_count: rows.length,
         category_count: new Set(rows.map((r) => r.category?.id).filter(Boolean)).size,
-        variant_count: db.variants.filter((v) => variantIds.has(v.equipment_id)).length,
+        variant_count: variants.length,
+        active_variant_count: variants.filter((v) => v.is_active).length,
+        inactive_variant_count: variants.filter((v) => !v.is_active).length,
         serialized_count: rows.filter((r) => r.tracking_type === 'SERIALIZED').length,
         non_serialized_count: rows.filter((r) => r.tracking_type === 'NON_SERIALIZED').length,
+        value_total: value.total,
+        value_active: value.active,
+        value_inactive: value.inactive,
+        unpriced_variant_count: value.unpriced_variant_count,
       });
     },
 

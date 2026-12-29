@@ -8,7 +8,7 @@
 import { escapeHtml, on, qs, qsa } from '../../../core/dom.js';
 import { datedFilename, downloadText, toCsv } from '../../../core/csv.js';
 import { icon } from '../../../core/icons.js';
-import { debounce, formatNumber } from '../../../core/utils.js';
+import { debounce, formatCurrency, formatNumber } from '../../../core/utils.js';
 import { button } from '../../../components/button.js';
 import { CARD_CLASS, statCard } from '../../../components/card.js';
 import { filterGroup, filterPanel, filterToggleButton } from '../../../components/filter-panel.js';
@@ -134,13 +134,24 @@ function gridView(rows) {
 }
 
 function statsHtml(s) {
-  if (!s) return Array.from({ length: 4 }, () => `<div class="${CARD_CLASS} h-[88px] animate-pulse sm:h-[96px]"></div>`).join('');
-  return [
-    statCard({ label: 'Total Katalog', value: formatNumber(s.catalog_count), icon: 'package', tone: 'primary' }),
-    statCard({ label: 'Total Kategori', value: formatNumber(s.category_count), icon: 'layers', tone: 'success' }),
-    statCard({ label: 'Total Varian', value: formatNumber(s.variant_count), icon: 'tag', tone: 'info' }),
-    statCard({ label: 'Serialized / Non-Serialized', value: `${formatNumber(s.serialized_count)} / ${formatNumber(s.non_serialized_count)}`, icon: 'barcode', tone: 'brand' }),
-  ].join('');
+  const skeleton = (n) => Array.from({ length: n }, () => `<div class="${CARD_CLASS} h-[88px] animate-pulse sm:h-[96px]"></div>`).join('');
+  if (!s) {
+    return `<div class="grid grid-cols-2 gap-3 xl:grid-cols-4">${skeleton(4)}</div>
+      <div class="grid gap-3 sm:grid-cols-3">${skeleton(3)}</div>`;
+  }
+  // D-060: estimasi nilai berdasarkan harga referensi × total stok/unit (bukan harga perolehan).
+  const unpriced = s.unpriced_variant_count ? `${formatNumber(s.unpriced_variant_count)} varian belum memiliki harga` : 'Estimasi dari harga referensi × stok';
+  return `<div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      ${statCard({ label: 'Total Katalog', value: formatNumber(s.catalog_count), icon: 'package', tone: 'primary' })}
+      ${statCard({ label: 'Total Kategori', value: formatNumber(s.category_count), icon: 'layers', tone: 'success' })}
+      ${statCard({ label: 'Total Varian', value: formatNumber(s.variant_count), icon: 'tag', tone: 'info' })}
+      ${statCard({ label: 'Serialized / Non-Serialized', value: `${formatNumber(s.serialized_count)} / ${formatNumber(s.non_serialized_count)}`, icon: 'barcode', tone: 'brand' })}
+    </div>
+    <div class="grid gap-3 sm:grid-cols-3" data-value-stats>
+      ${statCard({ label: 'Total Nilai Inventaris', value: formatCurrency(s.value_total), icon: 'chart-column', tone: 'primary', note: unpriced })}
+      ${statCard({ label: 'Nilai Inventaris Aktif', value: formatCurrency(s.value_active), icon: 'circle-check', tone: 'success', delta: `${formatNumber(s.active_variant_count)} varian`, deltaTone: 'success' })}
+      ${statCard({ label: 'Nilai Inventaris Nonaktif', value: formatCurrency(s.value_inactive), icon: 'ban', tone: 'danger', delta: `${formatNumber(s.inactive_variant_count)} varian`, deltaTone: 'neutral' })}
+    </div>`;
 }
 
 function filterBody(q, categories) {
@@ -407,11 +418,11 @@ let controller = null;
 export default {
   render() {
     return `${pageHeader({
-      title: 'Katalog Inventaris',
+      title: 'Katalog',
       subtitle: 'Referensi data jenis inventaris, kategori, varian, dan spesifikasi yang digunakan di YAPALA.',
       icon: 'book-open',
     })}
-    <div class="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" data-stats aria-live="polite">${statsHtml(null)}</div>
+    <div class="mb-5 space-y-3" data-stats aria-live="polite">${statsHtml(null)}</div>
     <div class="mb-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div data-tab-slot class="min-w-0"></div>
       <div data-export-slot></div>
