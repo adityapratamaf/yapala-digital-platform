@@ -286,7 +286,7 @@ describe('Tahun Pengadaan & Sumber Pendanaan (D-063)', () => {
     const byYear = await req('equipment_variant.list', { page_size: 50, filters: { procurement_year: 2024 } });
     expect(byYear.data.map((r) => r.id).sort()).toEqual(['VAR-0006', 'VAR-0008', 'VAR-0009']);
     const v = (await req('equipment_variant.get', { id: 'VAR-0006' })).data;
-    await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', procurement_year: 2026, funding_source_id: 'FND-005', notes: 'Sumbangan alumni', units: [{ location_id: 'LOC-001' }] });
+    await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', procurement_year: 2026, funding_source_id: 'FND-005', notes: 'Sumbangan alumni', quantities: [{ location_id: 'LOC-001', quantity: 1 }] });
     const after = await req('equipment_variant.list', { page_size: 50, filters: { funding_source_id: 'FND-005', procurement_year: [2026] } });
     expect(after.data.map((r) => r.id).sort()).toEqual(['VAR-0006', 'VAR-0007']);
   });

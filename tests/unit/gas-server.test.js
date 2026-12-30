@@ -28,7 +28,7 @@ describe('backend GAS – pemetaan sheet (D-061)', () => {
 
   it('kolom dicocokkan lewat header (urutan kolom di sheet boleh berubah)', () => {
     const values = [['name', 'is_active', 'id'], ['Climbing', 'TRUE', 'CAT-001']];
-    expect(fromValues('categories', values)).toEqual([{ id: 'CAT-001', name: 'Climbing', is_active: true }]);
+    expect(fromValues('categories', values)).toEqual([{ id: 'CAT-001', code: null, name: 'Climbing', is_active: true }]); // kolom code tidak ada di sheet → null (D-062)
   });
 });
 
@@ -48,7 +48,7 @@ describe('backend GAS – eksekusi operasi', () => {
     const v = handle('equipment_variant.get', { id: 'VAR-0001' }, db, user).response.data;
     const { response, changedTables, db: next } = handle(
       'equipment_variant.stock_in',
-      { id: v.id, updated_at: v.updated_at, date: '2026-12-30', notes: 'Uji spike', quantities: [{ location_id: 'LOC-001', quantity: 2 }] },
+      { id: v.id, updated_at: v.updated_at, date: '2026-12-30', procurement_year: 2026, funding_source_id: 'FND-001', notes: 'Uji spike', quantities: [{ location_id: 'LOC-001', quantity: 2 }] },
       db,
       user,
     );

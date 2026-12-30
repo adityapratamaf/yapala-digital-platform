@@ -61,7 +61,8 @@ test.describe('Katalog read-only (D-059)', () => {
 
   test('tautan varian menuju Detail Inventaris', async ({ page }) => {
     await page.goto('/#/logistik/katalog/detail?id=EQP-002');
-    await page.locator('[data-tab-panel] a', { hasText: 'CLB-002-0001' }).first().click();
+    // Tabel (≥ 768 px) dan kartu (< 768 px) sama-sama ada di DOM → klik yang terlihat saja
+    await page.locator('[data-tab-panel] a:visible', { hasText: 'CLB-002-0001' }).first().click();
     await expect(page).toHaveURL(/#\/logistik\/inventaris\/detail\?id=VAR-0004/);
   });
 

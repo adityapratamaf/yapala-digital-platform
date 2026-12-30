@@ -76,7 +76,8 @@ test.describe('Daftar Inventaris (D-028, D-035, D-046)', () => {
   test('menu "…" per baris tampil penuh (tidak terpotong tabel)', async ({ page }) => {
     await openList(page);
     await rows(page).first().getByRole('button', { name: /Aksi lain untuk/ }).click();
-    const menu = page.getByRole('menu', { name: /Aksi CLB-001-0001/ }).first();
+    // D-062: urutan default kode varian A–Z → baris pertama CKG-001-0001 (Kompor)
+    const menu = page.getByRole('menu', { name: /Aksi CKG-001-0001/ }).first();
     await expect(menu).toBeVisible();
     await expect(menu).toBeInViewport({ ratio: 1 });
     await expect(menu.getByRole('menuitem')).toHaveText(['Lihat Detail', 'Edit', 'Tambah Stok', 'Duplikasi', 'Nonaktifkan']);
@@ -140,6 +141,8 @@ test.describe('Detail Inventaris (D-041)', () => {
     await dialog.getByRole('button', { name: 'Simpan' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Total Stok').locator('..')).toContainText('10 unit');
+    // Riwayat Stok berada di tab "Stok & Lokasi"
+    await page.getByRole('tab', { name: 'Stok & Lokasi' }).click();
     await expect(page.locator('[data-ledger]')).toContainText(`Pengadaan: ${new Date().getFullYear()} · Sumbangan`);
   });
 
