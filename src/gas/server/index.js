@@ -1,0 +1,148 @@
+/**
+ * Entry bundle backend GAS (D-061, spike backend). Di-bundle oleh vite.gas.config.js menjadi
+ * dist/gas/Server.js berbentuk IIFE → global `YDP` yang dipakai Code.js & Setup.js.
+ *
+ * Logika bisnis TIDAK ditulis ulang: memakai inventaris.mock.js (validasi, kode otomatis,
+ * optimistic locking, ledger stok, riwayat) yang sama dengan frontend, sehingga perilaku
+ * mock dan backend identik. Lapisan ini hanya memetakan tabel ↔ sheet.
+ */
+import { createInventarisStore, DB_TABLES } from '../../js/mocks/logistik/inventaris.mock.js';
+import { ERROR_CODES, fail, isEnvelope, ok } from '../../js/core/response.js';
+
+export { ok, fail };
+
+/** Operasi yang mengubah data → dijalankan di bawah LockService dan disimpan ke Sheets. */
+export const WRITE_OPERATIONS = [
+  'equipment.create',
+  'equipment_variant.update',
+  'equipment_variant.activate',
+  'equipment_variant.deactivate',
+  'equipment_variant.stock_in',
+];
+
+/* ---------- skema sheet (nama tabel/kolom bahasa Inggris, PRD §8) ---------- */
+
+const s = (key) => ({ key, type: 'string' });
+const n = (key) => ({ key, type: 'number' });
+const b = (key) => ({ key, type: 'boolean' });
+const j = (key) => ({ key, type: 'json' });
+const q = (bucket) => ({
+  key: `qty_${bucket.toLowerCase()}`,
+  type: 'number',
+  get: (row) => row.quantities?.[bucket] ?? 0,
+  set: (row, v) => {
+    row.quantities = row.quantities ?? {};
+    row.quantities[bucket] = v ?? 0;
+  },
+});
+
+export const SCHEMA = {
+  categories: { sheet: 'CATEGORIES', columns: [s('id'), s('name'), b('is_active')] },
+  brands: { sheet: 'BRANDS', columns: [s('id'), s('name'), b('is_active')] },
+  uoms: { sheet: 'UOMS', columns: [s('id'), s('name'), b('is_active')] },
+  locations: { sheet: 'LOCATIONS', columns: [s('id'), s('name'), s('description'), b('is_active')] },
+  equipment: {
+    sheet: 'EQUIPMENT',
+    columns: [s('id'), s('catalog_code'), s('name'), s('category_id'), s('uom_id'), s('tracking_type'), s('description'), n('default_unit_price'), s('created_at'), s('updated_at'), s('created_by'), s('updated_by')],
+  },
+  variants: {
+    sheet: 'EQUIPMENT_VARIANTS',
+    columns: [s('id'), s('equipment_id'), s('variant_code'), s('brand_id'), s('color'), s('length'), s('size'), s('model'), s('specification'), n('unit_price'), b('is_active'), j('photos'), s('created_at'), s('updated_at'), s('created_by'), s('updated_by')],
+  },
+  balances: {
+    sheet: 'STOCK_BALANCES',
+    columns: [s('variant_id'), s('location_id'), q('AVAILABLE'), q('IN_USE'), q('BORROWED'), q('MAINTENANCE'), q('QUARANTINE')],
+  },
+  units: {
+    sheet: 'EQUIPMENT_UNITS',
+    columns: [s('id'), s('variant_id'), s('inventory_code'), s('serial_number'), s('location_id'), s('acquisition_date'), n('acquisition_price'), s('availability'), s('created_at')],
+  },
+  stockTransactions: { sheet: 'STOCK_TRANSACTIONS', columns: [s('id'), s('variant_id'), s('type'), s('date'), s('notes'), j('lines'), s('created_at'), s('created_by')] },
+  changeLogs: { sheet: 'CHANGE_LOGS', columns: [s('id'), s('entity_id'), s('action'), s('summary'), s('changed_at'), s('changed_by')] },
+};
+
+/* ---------- serialisasi: semua sel disimpan sebagai teks (format '@') ---------- */
+
+function encode(col, value) {
+  if (value === null || value === undefined) return '';
+  if (col.type === 'boolean') return value ? 'TRUE' : 'FALSE';
+  if (col.type === 'json') return JSON.stringify(value);
+  return String(value);
+}
+
+function decode(col, raw) {
+  const str = raw === null || raw === undefined ? '' : String(raw);
+  if (col.type === 'boolean') return str.toUpperCase() === 'TRUE';
+  if (str === '') return col.type === 'json' ? [] : null;
+  if (col.type === 'number') {
+    const num = Number(str);
+    return Number.isFinite(num) ? num : null;
+  }
+  if (col.type === 'json') {
+    try {
+      return JSON.parse(str);
+    } catch {
+      return [];
+    }
+  }
+  return str;
+}
+
+export function headerFor(table) {
+  return SCHEMA[table].columns.map((c) => c.key);
+}
+
+/** Objek tabel → baris 2D (tanpa header). */
+export function toRows(table, list) {
+  const cols = SCHEMA[table].columns;
+  return list.map((row) => cols.map((c) => encode(c, c.get ? c.get(row) : row[c.key])));
+}
+
+/** Nilai sheet 2D (dengan header di baris pertama) → objek tabel. Kolom dicocokkan lewat header. */
+export function fromValues(table, values) {
+  if (!values || values.length < 2) return [];
+  const header = values[0].map((h) => String(h).trim());
+  const cols = SCHEMA[table].columns;
+  return values
+    .slice(1)
+    .filter((r) => r.some((cell) => String(cell).trim() !== ''))
+    .map((r) => {
+      const row = {};
+      cols.forEach((c) => {
+        const idx = header.indexOf(c.key);
+        const value = decode(c, idx >= 0 ? r[idx] : '');
+        if (c.set) c.set(row, value);
+        else row[c.key] = value;
+      });
+      return row;
+    });
+}
+
+/* ---------- eksekusi operasi ---------- */
+
+/**
+ * Jalankan satu operasi terhadap db yang dimuat dari Sheets.
+ * @returns {{ response: object, changedTables: string[], db: object }}
+ */
+export function handle(operation, payload, db, user) {
+  const before = Object.fromEntries(DB_TABLES.map((t) => [t, JSON.stringify(db[t] ?? [])]));
+  const store = createInventarisStore({ initialDb: db });
+  const handler = store.handlers[operation];
+  let response;
+  if (!handler) {
+    response = fail(ERROR_CODES.SERVER_ERROR, `Operasi "${operation}" belum tersedia di backend.`);
+  } else {
+    response = handler(JSON.parse(JSON.stringify(payload ?? {})), { user, operation });
+    if (!isEnvelope(response)) response = fail(ERROR_CODES.SERVER_ERROR);
+  }
+  const changedTables = DB_TABLES.filter((t) => JSON.stringify(store.db[t]) !== before[t]);
+  return { response, changedTables, db: store.db };
+}
+
+/** Data contoh (sama dengan mock) untuk mengisi Sheets pertama kali (D-061). */
+export function buildSeedDb() {
+  const { db } = createInventarisStore();
+  return Object.fromEntries(DB_TABLES.map((t) => [t, db[t]]));
+}
+
+export const TABLES = DB_TABLES;

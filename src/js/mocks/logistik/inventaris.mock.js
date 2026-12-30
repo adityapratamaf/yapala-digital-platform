@@ -1,8 +1,13 @@
 /**
- * Mock service Inventaris + master data (api-contract.md §5.1, §5.7).
+ * Logika layanan Inventaris + Katalog + master data (api-contract.md §5.1, §5.2, §5.7).
  * Mensimulasikan perilaku backend: validasi ulang, keunikan kode, optimistic locking
  * (updated_at, D-026), ledger stok (D-032), dan riwayat perubahan (D-041).
- * Data disimpan di memory; BUKAN persistence.
+ *
+ * Dipakai di dua tempat (D-061, spike backend):
+ * - Frontend (mock adapter): data di memory dari seed – BUKAN persistence.
+ * - Backend GAS: file ini ikut di-bundle ke Server.js; `initialDb` dimuat dari Google Sheets,
+ *   handler dijalankan, lalu tabel yang berubah ditulis kembali ke Sheets.
+ * Karena itu kode di sini harus bebas API browser/Node (tanpa window, structuredClone, dsb.).
  */
 import { ERROR_CODES, fail, ok, paginationMeta } from '../../core/response.js';
 import {
@@ -45,22 +50,41 @@ function toBoolArray(value) {
   return toArray(value).map((v) => v === true || v === 'true');
 }
 
+/** Deep clone berbasis JSON (tersedia di browser, Node, dan GAS V8). */
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+/** Nama tabel dalam db (juga dipakai backend GAS untuk memetakan ke sheet). */
+export const DB_TABLES = ['categories', 'brands', 'uoms', 'locations', 'equipment', 'variants', 'balances', 'units', 'stockTransactions', 'changeLogs'];
+
+/** Hitung nomor urut ID berikutnya dari data yang sudah ada (ID stabil, bukan nomor baris). */
+function seqFromDb(db) {
+  const maxOf = (list) => Math.max(0, ...list.map((x) => Number(String(x.id).split('-').pop()) || 0));
+  return { equipment: maxOf(db.equipment), variant: maxOf(db.variants), unit: maxOf(db.units), stx: maxOf(db.stockTransactions), chg: maxOf(db.changeLogs) };
+}
+
 /* ---------- store ---------- */
 
-export function createInventarisStore() {
-  const db = {
-    categories: structuredClone(seed.categories),
-    brands: structuredClone(seed.brands),
-    uoms: structuredClone(seed.uoms),
-    locations: structuredClone(seed.locations),
-    equipment: [],
-    variants: [],
-    balances: [], // { variant_id, location_id, quantities: {AVAILABLE,...} }
-    units: [], // { id, variant_id, inventory_code, serial_number, location_id, acquisition_date, acquisition_price, availability, created_at }
-    stockTransactions: [], // { id, variant_id, type, date, notes, lines: [...], created_at, created_by }
-    changeLogs: [], // { id, entity_id, action, summary, changed_at, changed_by }
-    seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0 },
-  };
+/**
+ * @param {{ initialDb?: object }} [options]
+ *   initialDb – data dari penyimpanan (mis. Google Sheets). Bila tidak diberikan, dibangun dari seed.
+ */
+export function createInventarisStore({ initialDb } = {}) {
+  const fromStorage = Boolean(initialDb);
+  const db = fromStorage
+    ? { ...Object.fromEntries(DB_TABLES.map((t) => [t, initialDb[t] ?? []])), seq: seqFromDb(initialDb) }
+    : {
+        categories: clone(seed.categories),
+        brands: clone(seed.brands),
+        uoms: clone(seed.uoms),
+        locations: clone(seed.locations),
+        equipment: [],
+        variants: [],
+        balances: [], // { variant_id, location_id, quantities: {AVAILABLE,...} }
+        units: [], // { id, variant_id, inventory_code, serial_number, location_id, acquisition_date, acquisition_price, availability, created_at }
+        stockTransactions: [], // { id, variant_id, type, date, notes, lines: [...], created_at, created_by }
+        changeLogs: [], // { id, entity_id, action, summary, changed_at, changed_by }
+        seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0 },
+      };
 
   const nextId = (key, prefix, len) => {
     db.seq[key] += 1;
@@ -126,13 +150,16 @@ export function createInventarisStore() {
     return lines;
   }
 
-  /* --- seed --- */
+  /* --- seed (hanya bila tidak memuat dari penyimpanan) --- */
+  if (!fromStorage) seedDb();
+
+  function seedDb() {
   seed.equipment.forEach((e) => {
-    db.equipment.push({ ...structuredClone(e), updated_at: e.created_at, created_by: seed.SEED_USER, updated_by: seed.SEED_USER });
+    db.equipment.push({ ...clone(e), updated_at: e.created_at, created_by: seed.SEED_USER, updated_by: seed.SEED_USER });
     db.seq.equipment = Math.max(db.seq.equipment, Number(e.id.split('-').pop()));
   });
   seed.variants.forEach((sv) => {
-    const { stock = [], units = [], ...rest } = structuredClone(sv);
+    const { stock = [], units = [], ...rest } = clone(sv);
     const variant = { ...rest, photos: [], updated_at: sv.created_at, created_by: seed.SEED_USER, updated_by: seed.SEED_USER };
     db.variants.push(variant);
     db.seq.variant = Math.max(db.seq.variant, Number(sv.id.split('-').pop()));
@@ -144,6 +171,7 @@ export function createInventarisStore() {
     const v = find(db.variants, c.entity_id);
     if (v && c.changed_at > v.updated_at) v.updated_at = c.changed_at;
   });
+  }
 
   /* --- read models --- */
 

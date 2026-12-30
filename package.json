@@ -11,13 +11,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:e2e:build": "playwright test --config=playwright.build.config.js"
+    "test:e2e:build": "playwright test --config=playwright.build.config.js",
+    "gas:build": "vite build && vite build --config vite.gas.config.js && node src/gas/build-gas.mjs",
+    "gas:push": "npm run gas:build && clasp push --force"
   },
   "dependencies": {
     "@fontsource/inter": "^6.0.1",
     "lucide": "^1.96.0"
   },
   "devDependencies": {
+    "@google/clasp": "^3.4.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "tailwindcss": "^4.3.5",

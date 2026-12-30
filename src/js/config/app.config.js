@@ -10,11 +10,12 @@ export const appConfig = Object.freeze({
   brandSubtitle: 'Digital Platform',
 
   /**
-   * Adapter data yang dipakai service.
-   * 'mock' = tahap frontend. Adapter API ke Google Apps Script ditambahkan pada tahap
-   * backend setelah OQ-001 (transport) diputuskan.
+   * Adapter data yang dipakai service (D-061):
+   * 'auto' = otomatis saat runtime → 'gas' bila berjalan di web app Apps Script
+   *          (google.script.run tersedia), selain itu 'mock' (npm run dev / preview).
+   * Bisa dipaksa 'mock' atau 'gas' untuk keperluan khusus.
    */
-  dataAdapter: 'mock',
+  dataAdapter: 'auto',
 
   mock: {
     latency: { min: 250, max: 650 },

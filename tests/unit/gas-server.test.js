@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { buildSeedDb, fromValues, handle, headerFor, SCHEMA, TABLES, toRows, WRITE_OPERATIONS } from '../../src/gas/server/index.js';
+import { createGasAdapter, isGasRuntime } from '../../src/js/core/gas-adapter.js';
+
+/** Simulasikan penyimpanan Sheets: tabel → nilai 2D teks (header + baris) → tabel. */
+function roundTrip(db) {
+  return Object.fromEntries(TABLES.map((t) => [t, fromValues(t, [headerFor(t), ...toRows(t, db[t])])]));
+}
+
+describe('backend GAS – pemetaan sheet (D-061)', () => {
+  it('setiap tabel punya sheet dengan nama bahasa Inggris huruf besar', () => {
+    TABLES.forEach((t) => expect(SCHEMA[t].sheet).toMatch(/^[A-Z_]+$/));
+  });
+
+  it('round-trip seluruh data contoh tanpa kehilangan nilai', () => {
+    const seed = buildSeedDb();
+    const back = roundTrip(seed);
+    TABLES.forEach((t) => expect(back[t]).toEqual(JSON.parse(JSON.stringify(seed[t]))));
+  });
+
+  it('semua sel disimpan sebagai teks; null jadi sel kosong', () => {
+    const rows = toRows('variants', buildSeedDb().variants);
+    rows.flat().forEach((cell) => expect(typeof cell).toBe('string'));
+    const header = headerFor('variants');
+    expect(rows[0][header.indexOf('brand_id')]).toBe(''); // WEB-0001 tanpa merk
+    expect(rows[0][header.indexOf('is_active')]).toBe('TRUE');
+  });
+
+  it('kolom dicocokkan lewat header (urutan kolom di sheet boleh berubah)', () => {
+    const values = [['name', 'is_active', 'id'], ['Climbing', 'TRUE', 'CAT-001']];
+    expect(fromValues('categories', values)).toEqual([{ id: 'CAT-001', name: 'Climbing', is_active: true }]);
+  });
+});
+
+describe('backend GAS – eksekusi operasi', () => {
+  const user = { name: 'owner@example.com' };
+
+  it('operasi baca tidak mengubah tabel', () => {
+    const db = roundTrip(buildSeedDb());
+    const { response, changedTables } = handle('equipment_variant.list', { page_size: 5 }, db, user);
+    expect(response.success).toBe(true);
+    expect(response.meta.total_items).toBe(15);
+    expect(changedTables).toEqual([]);
+  });
+
+  it('operasi tulis melaporkan tabel yang berubah dan memakai user dari sesi', () => {
+    const db = roundTrip(buildSeedDb());
+    const v = handle('equipment_variant.get', { id: 'VAR-0001' }, db, user).response.data;
+    const { response, changedTables, db: next } = handle(
+      'equipment_variant.stock_in',
+      { id: v.id, updated_at: v.updated_at, date: '2026-12-30', notes: 'Uji spike', quantities: [{ location_id: 'LOC-001', quantity: 2 }] },
+      db,
+      user,
+    );
+    expect(response.success).toBe(true);
+    expect(changedTables.sort()).toEqual(['balances', 'changeLogs', 'stockTransactions', 'variants']);
+    expect(next.stockTransactions.at(-1).created_by).toBe('owner@example.com');
+    // Disimpan lalu dimuat ulang (simulasi request berikutnya) → data tetap ada & ID lanjut
+    const reloaded = roundTrip(next);
+    const again = handle('equipment_variant.get', { id: 'VAR-0001' }, reloaded, user).response.data;
+    expect(again.stock.AVAILABLE).toBe(9);
+    expect(reloaded.stockTransactions.at(-1).id).toBe('STX-00016');
+  });
+
+  it('daftar operasi tulis sesuai cakupan spike', () => {
+    expect(WRITE_OPERATIONS).toEqual(['equipment.create', 'equipment_variant.update', 'equipment_variant.activate', 'equipment_variant.deactivate', 'equipment_variant.stock_in']);
+  });
+
+  it('operasi tidak dikenal → SERVER_ERROR tanpa mengubah data', () => {
+    const { response, changedTables } = handle('loan.create', {}, roundTrip(buildSeedDb()), user);
+    expect(response).toMatchObject({ success: false, code: 'SERVER_ERROR' });
+    expect(changedTables).toEqual([]);
+  });
+});
+
+describe('adapter GAS di frontend', () => {
+  it('mendeteksi runtime GAS', () => {
+    expect(isGasRuntime({})).toBe(false);
+    expect(isGasRuntime({ google: { script: { run: {} } } })).toBe(true);
+  });
+
+  it('mengirim payload sebagai JSON string dan mem-parse response', async () => {
+    let received;
+    const run = {
+      withSuccessHandler(fn) {
+        this.ok = fn;
+        return this;
+      },
+      withFailureHandler(fn) {
+        this.err = fn;
+        return this;
+      },
+      api(op, json) {
+        received = { op, json };
+        this.ok(JSON.stringify({ success: true, message: 'ok', data: { echo: JSON.parse(json) }, meta: null }));
+      },
+    };
+    const adapter = createGasAdapter({ google: { script: { run } } });
+    const res = await adapter.request('equipment_variant.get', { id: 'VAR-0001' });
+    expect(received).toEqual({ op: 'equipment_variant.get', json: '{"id":"VAR-0001"}' });
+    expect(res.data.echo).toEqual({ id: 'VAR-0001' });
+  });
+});

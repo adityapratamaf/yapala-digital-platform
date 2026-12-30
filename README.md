@@ -164,6 +164,8 @@ yapala-digital-platform/
 ├── vite.config.js               # Vite: root = 'src', build output = dist/ (single-file)
 ├── playwright.config.js         # Playwright terhadap dev server (D-006)
 ├── playwright.build.config.js   # Playwright terhadap hasil build (bentuk yang di-upload ke GAS)
+├── vite.gas.config.js           # bundle logika backend → dist/gas/Server.js (D-061)
+├── .clasp.json                  # (lokal, di-.gitignore) Script ID project Apps Script untuk clasp
 ├── .gitignore
 │
 ├── docs/                        # SELURUH DOKUMENTASI (lihat docs/README.md)
@@ -187,6 +189,12 @@ yapala-digital-platform/
 │
 ├── src/                         # SELURUH SOURCE CODE APLIKASI
 │   ├── index.html               # entry point Vite
+│   ├── gas/                     # BACKEND Google Apps Script (D-061) – tidak di-bundle ke frontend
+│   │   ├── Code.js              # doGet() + api() (pintu google.script.run)
+│   │   ├── Setup.js             # setupYdp(): buat Spreadsheet, sheet, data contoh
+│   │   ├── appsscript.json      # zona waktu, runtime V8, akses web app
+│   │   ├── server/index.js      # pemetaan tabel ↔ sheet; memakai logika bisnis mocks/logistik (satu sumber)
+│   │   └── build-gas.mjs        # menyusun dist/gas/ untuk clasp push (tidak dikirim ke GAS)
 │   ├── public/                  # (belum dibuat) lihat catatan OQ-003 di bawah
 │   ├── styles/
 │   │   └── main.css             # import Tailwind, design tokens, animation
@@ -448,6 +456,8 @@ Prasyarat: Node.js dan npm.
 | `npx playwright install chromium` | Unduh browser untuk test e2e (sekali saja) |
 | `npm run test:e2e` | Test e2e + screenshot responsive 360/768/1280 px terhadap dev server |
 | `npm run test:e2e:build` | Test e2e terhadap hasil build single-file |
+| `npm run gas:build` | Build frontend + bundle backend → `dist/gas/` (siap untuk Apps Script) |
+| `npm run gas:push` | `gas:build` lalu kirim ke project Apps Script dengan clasp (lihat `docs/deploy-gas.md`) |
 
 Halaman demo komponen: <http://127.0.0.1:5173/#/dev/components> (hanya `npm run dev`, D-027).
 

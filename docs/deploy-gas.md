@@ -1,77 +1,95 @@
-# Panduan Uji Deploy ke Google Apps Script
+# Panduan Deploy ke Google Apps Script
 # YAPALA Digital Platform
 
 | Informasi | Keterangan |
 |---|---|
-| Tujuan | Memastikan hasil build frontend dapat disajikan oleh Google Apps Script HtmlService (D-023) |
-| Cakupan | Uji kompatibilitas layout, navigasi, dan responsive. **Bukan** backend; tidak ada Google Sheets/Drive. |
-| Data | Aplikasi tetap memakai mock adapter (data simulasi di memory). |
-| Prasyarat | Akun Google milik pengguna; project sudah di-build (`npm run build`) |
+| Versi | 2 – spike backend (D-061) |
+| Cara kirim kode | `clasp` (CLI resmi Google) – `npm run gas:push` |
+| Transport FE ↔ BE | `google.script.run` → fungsi `api(operation, payloadJson)` (OQ-001 → D-061) |
+| Database | Google Sheets, dibuat otomatis oleh `setupYdp()` |
+| Akses | Hanya pemilik (`Execute as: Me`, `Who has access: Only myself`) – login/role belum dibuat |
+| Prasyarat | Node.js, akun Google pemilik, project sudah `npm install` |
+
+> Panduan versi 1 (uji deploy Fase 1 dengan copy-paste manual) digantikan panduan ini.
 
 ---
 
-## 1. Build file tunggal
+## 1. Persiapan sekali saja
+
+1. **Aktifkan Apps Script API** untuk akunmu: buka <https://script.google.com/home/usersettings> → *Google Apps Script API* → **On**.
+2. **Login clasp** dari folder project:
+   ```bash
+   npx clasp login
+   ```
+   Browser akan terbuka; login dengan akun Google pemilik dan izinkan. Kredensial disimpan di folder home komputer (bukan di repo).
+3. **Hubungkan ke project Apps Script.** Pilih salah satu:
+   - **Memakai project uji Fase 1 (URL web app tetap sama):** buka project di <https://script.google.com> → ⚙ *Project Settings* → salin **Script ID**, lalu buat file `.clasp.json` di root repo:
+     ```json
+     { "scriptId": "PASTE_SCRIPT_ID_DI_SINI", "rootDir": "dist/gas" }
+     ```
+   - **Project baru:**
+     ```bash
+     npm run gas:build
+     npx clasp create --type webapp --title "YDP Logistik" --rootDir dist/gas
+     ```
+   `.clasp.json` sudah masuk `.gitignore` (berisi Script ID milikmu).
+
+> ⚠️ `clasp push` **mengganti seluruh file** di project Apps Script dengan isi `dist/gas/`. File lama dari uji Fase 1 (`Code.gs`, `index.html`) akan tertimpa – ini memang diharapkan.
+
+## 2. Kirim kode
 
 ```bash
-npm install
-npm run build
+npm run gas:push
 ```
 
-Hasilnya satu file: `dist/index.html`, berisi seluruh JS, CSS, dan font Inter secara inline (D-021). Halaman demo komponen tidak ikut ter-build (D-027).
+Perintah ini: build frontend single-file → bundle backend (`Server.js`) → susun `dist/gas/` → `clasp push`.
 
-## 2. Buat project Apps Script
+Isi `dist/gas/`:
 
-1. Buka <https://script.google.com> lalu pilih **New project**.
-2. Beri nama project, misalnya `YDP Frontend Test`.
-3. Ganti isi file `Code.gs` dengan kode di §3.
-4. Tambah file HTML baru: **+ → HTML**, beri nama `index`. Apps Script akan menyimpannya sebagai `index.html`.
-5. Hapus seluruh isi default `index.html`, lalu **paste seluruh isi `dist/index.html`**.
-6. Klik **Save**.
-
-## 3. Code.gs minimal
-
-```javascript
-/**
- * Uji deploy frontend YDP (D-023). Hanya menyajikan halaman; tidak ada backend.
- * createHtmlOutputFromFile dipakai (bukan template) agar isi bundle tidak dievaluasi
- * sebagai scriptlet Apps Script.
- */
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('YAPALA Digital Platform')
-    // Wajib: HtmlService mengabaikan <meta name="viewport"> di file HTML (README §3.4).
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
-}
-```
-
-## 4. Deploy sebagai Web App
-
-1. Klik **Deploy → New deployment**.
-2. Pada **Select type**, pilih **Web app**.
-3. Isi **Execute as** dan **Who has access** sesuai kebutuhan uji. Untuk uji pribadi cukup **Only myself**.
-4. Klik **Deploy**, berikan izin bila diminta, lalu buka **Web app URL**.
-
-## 5. Checklist pemeriksaan
-
-Periksa di browser desktop **dan** di HP:
-
-| # | Pemeriksaan | Hasil yang diharapkan |
+| File | Asal | Fungsi |
 |---|---|---|
-| 1 | Halaman terbuka | Dashboard tampil dengan sidebar hijau dan font Inter |
-| 2 | Ikon | Semua ikon Lucide tampil (tidak kosong) |
-| 3 | Navigasi | Klik setiap submenu Logistik; judul halaman dan breadcrumb berubah |
-| 4 | Expand/collapse | Parent Logistik bisa dibuka-tutup |
-| 5 | Menu "Segera" | Keanggotaan, Pendidikan, Kegiatan, Administrasi tampil disabled |
-| 6 | User simulasi | Nama dan role tampil di kanan atas; dropdown terbuka |
-| 7 | Mobile (HP) | Tampilan tidak mengecil (viewport benar), sidebar menjadi drawer via tombol menu |
-| 8 | Tidak ada scroll horizontal | Halaman tidak bisa digeser ke samping |
-| 9 | Console browser | Tidak ada error merah (Developer Tools → Console) |
+| `index.html` | `dist/index.html` | Frontend (D-021) |
+| `Server.js` | bundle `src/gas/server/index.js` | Logika bisnis (sama dengan mock) + pemetaan sheet |
+| `Code.js` | `src/gas/Code.js` | `doGet()` dan `api()` |
+| `Setup.js` | `src/gas/Setup.js` | `setupYdp()` |
+| `appsscript.json` | `src/gas/appsscript.json` | Zona waktu, runtime V8, akses web app |
 
-Catatan perilaku yang **diharapkan** di GAS:
-- Address bar browser **tidak** mengikuti perubahan hash karena web app berjalan di iframe. Akibatnya refresh halaman kembali ke Dashboard. Ini akan ditangani lewat location adapter (D-022) pada tahap backend.
-- Data hanya simulasi dan kembali ke kondisi awal setelah reload.
+## 3. Siapkan database (sekali)
 
-## 6. Melaporkan hasil
+1. Buka project di editor Apps Script (`npx clasp open-script` atau lewat <https://script.google.com>).
+2. Pilih file **Setup.js** → fungsi **`setupYdp`** → **Run**.
+3. Izinkan akses (Google Sheets & Drive).
+4. Lihat *Execution log*: tercetak URL spreadsheet **"YDP Logistik – Data"**. Spreadsheet berisi sheet:
+   `CATEGORIES, BRANDS, UOMS, LOCATIONS, EQUIPMENT, EQUIPMENT_VARIANTS, EQUIPMENT_UNITS, STOCK_BALANCES, STOCK_TRANSACTIONS, CHANGE_LOGS` – terisi data contoh yang sama dengan mock.
 
-Laporkan nomor checklist yang gagal beserta screenshot dan pesan error di console, bila ada.
+`setupYdp()` aman dijalankan ulang: tidak menimpa data yang sudah ada.
+
+## 4. Deploy web app
+
+- **Project lama (URL tetap):** *Deploy → Manage deployments* → ✏ pada deployment yang ada → *Version: New version* → **Deploy**.
+- **Project baru:** *Deploy → New deployment* → *Web app* → Execute as **Me**, Who has access **Only myself** → **Deploy**.
+
+Setiap kali `npm run gas:push`, ulangi langkah ini (New version) agar URL web app memakai kode terbaru. Untuk uji cepat tanpa membuat versi, gunakan URL *Test deployment* (`/dev`).
+
+## 5. Checklist spike
+
+| # | Uji | Yang diharapkan |
+|---|---|---|
+| 1 | Buka web app | Navbar menampilkan **email Google-mu** (bukan "Pengguna simulasi") |
+| 2 | Inventaris | Daftar & kartu statistik tampil dari Google Sheets (15 varian) |
+| 3 | Katalog | Daftar, tab Kategori/Merek/Satuan, dan Detail tampil |
+| 4 | Tambah Inventaris | Setelah simpan, baris baru muncul di sheet `EQUIPMENT`, `EQUIPMENT_VARIANTS`, `STOCK_BALANCES`/`EQUIPMENT_UNITS`, `STOCK_TRANSACTIONS`, `CHANGE_LOGS` |
+| 5 | Edit Inventaris | Perubahan tersimpan di sheet; riwayat perubahan bertambah |
+| 6 | Nonaktifkan / Aktifkan | Kolom `is_active` berubah |
+| 7 | Tambah Stok | Saldo/unit bertambah, ledger `STOCK_TRANSACTIONS` bertambah |
+| 8 | Konflik edit | Buka Edit varian yang sama di 2 tab, simpan di tab pertama, lalu simpan di tab kedua → muncul pesan **data sudah berubah** |
+| 9 | Refresh | Data tetap ada setelah reload (bukan lagi memory) |
+| 10 | Kecepatan | Catat kira-kira waktu muat daftar & simpan (lihat *Executions* di editor) |
+
+Laporkan nomor yang gagal beserta screenshot / pesan di *Executions* (editor Apps Script → ▶ Executions).
+
+## 6. Catatan perilaku
+
+- Address bar browser tidak mengikuti hash karena web app berjalan di iframe; refresh kembali ke Dashboard (D-022, belum disambungkan).
+- `npm run dev` / `preview` tetap memakai **mock** (data di memory). Adapter dipilih otomatis (D-061).
+- Setiap request membaca seluruh sheet; operasi tulis dikunci `LockService` dan menulis ulang sheet yang berubah. Cukup untuk spike; perlu dioptimalkan untuk produksi (temuan spike).

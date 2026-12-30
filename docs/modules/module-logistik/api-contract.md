@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.7 |
+| Versi | 0.8 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -38,7 +38,9 @@ Adapter
 - UI hanya memanggil service, tidak pernah memanggil adapter atau mock data secara langsung.
 - Service mengembalikan response envelope (§3) apa adanya ke UI.
 - Pemilihan adapter dilakukan melalui konfigurasi aplikasi, bukan di kode UI.
-- **Transport ke Google Apps Script belum diputuskan** (`OQ-001`: `fetch` ke Web App URL atau `google.script.run`). Kontrak ini tidak bergantung pada transport.
+- **Transport (D-061, menjawab OQ-001): `google.script.run`.** Frontend memanggil fungsi server `api(operation, payloadJson)`; payload dan response dikirim sebagai **JSON string** agar tipe data tidak berubah. Nama operasi (`equipment_variant.list`, dst.) dipakai apa adanya sebagai parameter `operation`.
+- Adapter dipilih otomatis saat runtime: backend GAS bila halaman berjalan di web app Apps Script, mock bila di `npm run dev`/preview.
+- Backend GAS menjalankan logika bisnis yang sama dengan mock (di-bundle dari `inventaris.mock.js`), sehingga perilaku kontrak identik. Operasi tulis dijalankan di bawah `LockService`.
 
 ## 1.2 Konvensi (D-012, D-015)
 
@@ -563,3 +565,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.5 | 2026-12-30 | Operasi simulasi `loan.list` (§5.3) sempat ditambahkan lalu **dicabut** (D-057 dibatalkan); §5.3 kembali belum didefinisikan dan mencatat aturan D-056 untuk Fase 4. |
 | 0.6 | 2026-12-30 | Operasi Katalog read-only §5.2 (`catalog.list`, `summary`, `export`, `get`, `master_summary`) dan filter `equipment_id` pada riwayat (D-059). |
 | 0.7 | 2026-12-30 | `catalog.summary` ditambah estimasi nilai inventaris (`value_total`, `value_active`, `value_inactive`, `unpriced_variant_count`) dan jumlah varian aktif/nonaktif (D-060). |
+| 0.8 | 2026-12-30 | Transport ditetapkan `google.script.run` → `api(operation, payloadJson)` (D-061, OQ-001 dijawab); backend spike GAS mengimplementasikan operasi Inventaris, Katalog, master data, dan `current_user.get` (identitas dari sesi Google). |
