@@ -39,6 +39,18 @@ export function nowIso(date = new Date()) {
   return `${local}${sign}${hh}:${mm}`;
 }
 
+/**
+ * Penanda versi baru (optimistic locking, D-026) yang dijamin LEBIH BESAR dari versi sebelumnya.
+ * nowIso() hanya sampai detik; tanpa ini dua perubahan di detik yang sama menghasilkan versi sama
+ * sehingga konflik tidak terdeteksi.
+ */
+export function versionAfter(...previous) {
+  const now = nowIso();
+  const latest = previous.filter(Boolean).sort().at(-1);
+  if (!latest || now > latest) return now;
+  return nowIso(new Date(new Date(latest).getTime() + 1000));
+}
+
 function emptyBuckets() {
   return Object.fromEntries(AVAILABILITY.map((k) => [k, 0]));
 }
@@ -554,7 +566,8 @@ export function createInventarisStore({ initialDb } = {}) {
       }
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian formulir.', errors);
 
-      const at = nowIso();
+      // Perubahan equipment ikut mengubah versi semua varian equipment → versi baru melewati semuanya.
+      const at = versionAfter(e.updated_at, ...db.variants.filter((v) => v.equipment_id === e.id).map((v) => v.updated_at));
       const by = user?.name ?? 'Pengguna';
       const labels = {
         name: 'Nama', category_id: 'Kategori', uom_id: 'Satuan', description: 'Deskripsi', default_unit_price: 'Harga default',
@@ -607,7 +620,7 @@ export function createInventarisStore({ initialDb } = {}) {
       checkLocationRefs(errors, payload.units ?? [], 'units');
       checkFundingRef(errors, payload.funding_source_id, '');
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian formulir.', errors);
-      const at = nowIso();
+      const at = versionAfter(variant.updated_at);
       const by = user?.name ?? 'Pengguna';
       const lines = receiveStock(
         variant,
@@ -809,7 +822,7 @@ export function createInventarisStore({ initialDb } = {}) {
       const err = checkVersion(find(db.variants, item.id), item.updated_at);
       if (err) return err;
     }
-    const at = nowIso();
+    const at = versionAfter(...items.map((i) => find(db.variants, i.id).updated_at));
     const by = user?.name ?? 'Pengguna';
     const changed = [];
     items.forEach((item) => {
@@ -829,7 +842,7 @@ export function createInventarisStore({ initialDb } = {}) {
   }
 
   // Fase 4: Transaksi memakai db yang sama (stok berpindah kelompok, D-056).
-  const transaksi = createTransaksiHandlers({ db, nextId, find, nowIso, pickLocation, pickNamed });
+  const transaksi = createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed });
   Object.assign(handlers, transaksi.handlers);
   // Data contoh transaksi hanya untuk store dari seed (mock lokal & setupYdp/resetDataContohYdp).
   if (!fromStorage) transaksi.seed(sampleTransactions, { name: seed.SEED_USER });

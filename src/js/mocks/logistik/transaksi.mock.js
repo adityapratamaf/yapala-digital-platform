@@ -30,11 +30,11 @@ const trimOrNull = (v) => (typeof v === 'string' ? v.trim() || null : v ?? null)
 
 /**
  * @param deps helper dari store Inventaris:
- *   { db, nextId, find, nowIso, pickLocation, pickNamed }
+ *   { db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed }
  * @returns {{ handlers, seed }}
  * ctx.at (opsional, hanya dari sisi server/seed) menimpa waktu pencatatan.
  */
-export function createTransaksiHandlers({ db, nextId, find, nowIso, pickLocation, pickNamed }) {
+export function createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed }) {
   const today = () => nowIso().slice(0, 10);
   const equipmentOf = (variant) => find(db.equipment, variant.equipment_id);
   const linesOf = (t) => db.transactionLines.filter((l) => l.transaction_id === t.id);
@@ -429,7 +429,7 @@ export function createTransaksiHandlers({ db, nextId, find, nowIso, pickLocation
         }
       });
       if (!changed.length) return ok(detail(t), 'Tidak ada perubahan data.');
-      t.updated_at = nowIso();
+      t.updated_at = versionAfter(t.updated_at);
       t.updated_by = user?.name ?? 'Pengguna';
       history(t, 'UPDATE', `Perubahan: ${changed.join(', ')}`, t.updated_at, t.updated_by);
       return ok(detail(t), 'Perubahan berhasil disimpan.');
@@ -441,7 +441,7 @@ export function createTransaksiHandlers({ db, nextId, find, nowIso, pickLocation
       if (versionError) return versionError;
       const errors = validateCancelTransaction(payload);
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian formulir.', errors);
-      const at = atOverride ?? nowIso();
+      const at = atOverride ?? versionAfter(t.updated_at);
       const by = user?.name ?? 'Pengguna';
       releaseStock(t);
       Object.assign(t, { status: 'CANCELLED', cancel_reason: payload.reason.trim(), cancelled_at: at, cancelled_by: by, updated_at: at, updated_by: by });
@@ -461,7 +461,7 @@ export function createTransaksiHandlers({ db, nextId, find, nowIso, pickLocation
       const errors = validateReturnTransaction(payload, shape, { transactionDate: t.transaction_date, today: today() });
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian pengembalian.', errors);
 
-      const at = atOverride ?? nowIso();
+      const at = atOverride ?? versionAfter(t.updated_at);
       const by = user?.name ?? 'Pengguna';
       const bucket = BUCKET[t.type];
       const count = { GOOD: 0, DAMAGED: 0, LOST: 0 };
