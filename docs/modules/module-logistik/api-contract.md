@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 1.0 |
+| Versi | 1.1 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -525,7 +525,211 @@ Riwayat gabungan per equipment memakai operasi yang sudah ada dengan filter tamb
 `equipment_id`: `stock_transaction.list` dan `change_log.list` (§5.1). Setiap item menyertakan `variant_code`.
 
 ## 5.3 Transaksi (Peminjaman, Penggunaan, dan Pengembalian)
-Status: belum didefinisikan (Fase 4). Menu dulu bernama Peminjaman (D-036). Aturan D-056 (status ketersediaan mengikuti transaksi) wajib tercermin pada operasi Transaksi & Pengembalian.
+
+Status: **Draft – Fase 4**. Keputusan: `module-logistik.md` §4.0, D-056, D-064 s.d. D-075.
+Menu dulu bernama Peminjaman (D-036). Satu entitas `transaction` untuk dua jenis: `LOAN` (Peminjaman) dan `USAGE` (Penggunaan).
+
+### Nilai tetap
+
+```text
+type           : "LOAN" (Peminjaman) | "USAGE" (Penggunaan)                         – D-067
+status         : "ONGOING" (label "Dipinjam"/"Digunakan" sesuai type; tab/kartu "Berjalan")
+                 | "COMPLETED" ("Selesai") | "CANCELLED" ("Dibatalkan")              – D-071
+is_overdue     : boolean turunan = status ONGOING dan tanggal hari ini > due_date      – D-073
+borrower_type  : "MEMBER" (Anggota) | "GROUP" (Kelompok) | "ORGANIZATION" (Organisasi) – D-065
+condition      : "GOOD" (Baik) | "DAMAGED" (Rusak) | "LOST" (Hilang)                  – D-072
+destination    : "MAINTENANCE" (Perawatan) | "QUARANTINE" (Karantina) – hanya untuk DAMAGED
+number         : "LN-YYYY-NNN" (LOAN) | "US-YYYY-NNN" (USAGE); urut per type per tahun dari
+                 transaction_date; dibuat sistem, terkunci                              – D-070
+```
+
+### Efek ke stok (D-056)
+
+| Peristiwa | Non-Serialized (saldo per lokasi) | Serialized (unit) |
+|---|---|---|
+| `create` | `AVAILABLE` → `BORROWED` (LOAN) / `IN_USE` (USAGE) di lokasi asal | `availability` unit → `BORROWED` / `IN_USE` |
+| `cancel` | dikembalikan ke `AVAILABLE` di lokasi asal | unit → `AVAILABLE` |
+| `return` GOOD | → `AVAILABLE` di lokasi asal (D-074) | unit → `AVAILABLE` |
+| `return` DAMAGED | → `MAINTENANCE` / `QUARANTINE` sesuai `destination` | unit → `MAINTENANCE` / `QUARANTINE` |
+| `return` LOST | dikurangi dari stok (total berkurang) | unit → `LOST`: **tidak dihitung** di StockSummary, tetap tampil di daftar unit sebagai "Hilang" |
+
+- LOST dicatat ke ledger stok (`stock_transaction.list`) sebagai type `"LOSS"` (jumlah negatif) beserta nomor transaksi.
+- Perpindahan kelompok (create/cancel/return) tidak mengubah total stok; jejaknya ada di Riwayat Transaksi (`transaction.list` dengan filter `variant_id` / `equipment_id`).
+- Varian nonaktif tidak bisa dipilih pada transaksi baru; transaksi berjalan atas varian yang kemudian dinonaktifkan tetap dapat dikembalikan.
+
+### Bentuk data
+
+```text
+TransactionRow (baris daftar)
+{
+  id: string,                       // "TRX-00001" – identifier stabil
+  transaction_number: string,       // "LN-2026-001"
+  type, status, is_overdue,
+  borrower_name: string, borrower_type,
+  activity: string,                 // Kegiatan / Keperluan (D-066)
+  transaction_date: "YYYY-MM-DD", due_date: "YYYY-MM-DD",
+  item_count: number,               // jumlah jenis (varian unik)
+  unit_count: number,               // total unit/stok keluar
+  updated_at: string                // penanda versi (D-026)
+}
+
+TransactionLine
+{
+  id: string,                       // "TXL-00001"
+  variant: { id, variant_code, name, attributes, brand: {id,name}|null, uom: {id,name} },
+  tracking_type,
+  location: { id, name } | null,    // Non-Serialized: lokasi asal (D-069)
+  quantity: number,                 // Non-Serialized: jumlah; Serialized: banyaknya unit
+  units: [{ id, inventory_code, location: { id, name } }],   // Serialized saja (D-068)
+  return: null | {                  // terisi setelah pengembalian
+    outcomes: [{ condition, quantity, destination: string|null, notes: string|null }],  // Non-Serialized
+    units:    [{ unit_id, inventory_code, condition, destination, notes }]              // Serialized
+  }
+}
+
+TransactionDetail = TransactionRow + {
+  activity_location: string | null,
+  notes: string | null,                        // maks 250
+  pic_name: string | null, pic_phone: string | null,   // Penanggung Jawab (D-075)
+  lines: TransactionLine[],
+  summary: { item_count, unit_count, returned_count, outstanding_count, lost_count, damaged_count },
+  return_info: null | { return_date, notes, returned_at, returned_by },
+  cancel_info: null | { reason, cancelled_at, cancelled_by },
+  history: [{ action: "CREATE"|"UPDATE"|"CANCEL"|"RETURN", summary, at, by }],
+  created_at, created_by, updated_by
+}
+```
+
+### transaction.list
+```text
+Request  : page, page_size (10|25|50), search, sort_by, sort_order, filters
+Filter   : type ("LOAN"|"USAGE")[], status ("ONGOING"|"COMPLETED"|"CANCELLED")[],
+           is_overdue (boolean) → hanya yang terlambat,
+           borrower_type[], date_from / date_to ("YYYY-MM-DD", pada transaction_date),
+           variant_id | equipment_id → transaksi yang memuat varian / equipment tsb. (Riwayat Transaksi di Detail Inventaris/Katalog)
+Search   : nomor transaksi, nama peminjam, kegiatan, lokasi kegiatan
+Sort     : transaction_date (default desc), transaction_number, due_date, borrower_name
+Response : data = TransactionRow[], meta = pagination
+Error    : VALIDATION_ERROR (sort_by / filter tidak valid)
+Status   : Draft
+```
+
+### transaction.summary
+```text
+Tujuan   : 4 kartu statistik (D-075) – mengikuti search/filter, kecuali filter status & is_overdue.
+Request  : search, filters
+Response : data = { total, ongoing, completed, overdue, cancelled }
+Rules    : persentase dihitung frontend terhadap total; tanpa badge "+N bulan ini"
+Status   : Draft
+```
+
+### transaction.export
+```text
+Request  : search, sort_by, sort_order, filters, ids? (string[])
+Response : data = TransactionRow[] + { activity_location, pic_name, pic_phone, notes } (tanpa pagination)
+Rules    : CSV dibuat frontend (pemisah ";" + BOM UTF-8, sama dengan Inventaris)
+Status   : Draft
+```
+
+### transaction.get
+```text
+Request  : { id }
+Response : data = TransactionDetail
+Error    : NOT_FOUND
+Rules    : dipakai juga untuk Cetak Surat (template di frontend, D-075)
+Status   : Draft
+```
+
+### transaction.next_number
+```text
+Tujuan   : Pratinjau nomor di form (seperti kode katalog D-062).
+Request  : { type, transaction_date }
+Response : data = { transaction_number }     // perkiraan; nomor final ditetapkan saat create
+Status   : Draft
+```
+
+### transaction.available_items
+```text
+Tujuan   : Langkah 2 "Pilih Inventaris" – varian AKTIF yang punya stok/unit Tersedia.
+Request  : page, page_size, search, filters: { category_id, tracking_type[] }
+Search   : kode varian, kode katalog, nama, merk, atribut
+Response : data = [{
+             variant: { id, variant_code, name, attributes, brand, uom, category },
+             tracking_type,
+             available: number,                                        // total Tersedia
+             locations: [{ location: {id,name}, available: number }],  // Non-Serialized
+             units: [{ id, inventory_code, serial_number, location: {id,name} }]   // Serialized, hanya AVAILABLE
+           }], meta = pagination
+Status   : Draft
+```
+
+### transaction.create
+```text
+Request  :
+  {
+    type: "LOAN" | "USAGE",
+    borrower_name: string,            // wajib, tidak boleh hanya spasi, maks 100
+    borrower_type,                    // wajib
+    activity: string,                 // wajib, maks 100
+    activity_location: string|null,   // maks 100
+    transaction_date: "YYYY-MM-DD",   // wajib
+    due_date: "YYYY-MM-DD",           // wajib, ≥ transaction_date
+    notes: string|null,               // maks 250
+    pic_name: string|null, pic_phone: string|null,   // opsional; pic_phone hanya angka, spasi, +, -
+    items: [                          // minimal 1
+      { variant_id, location_id, quantity },   // Non-Serialized; pasangan variant_id+location_id unik
+      { variant_id, unit_ids: string[] }       // Serialized; minimal 1 unit, unit milik varian & AVAILABLE
+    ]
+  }
+Response : data = TransactionDetail
+Error    : VALIDATION_ERROR – path mis. "borrower_name", "due_date", "items",
+           "items[0].quantity" ("Stok tersedia di lokasi ini tinggal 3."),
+           "items[1].unit_ids" ("Unit CLB-002-0001-02 sudah tidak tersedia.")
+Rules    : ketersediaan dicek ulang saat simpan (backend, dalam lock); semua item berhasil atau tidak sama sekali;
+           varian nonaktif ditolak; status awal ONGOING; efek stok sesuai tabel di atas
+Status   : Draft
+```
+
+### transaction.update
+```text
+Tujuan   : Ubah data info (D-071) – TIDAK mengubah item, jenis, peminjam, atau tanggal transaksi.
+Request  : { id, updated_at, activity, activity_location, due_date, notes, pic_name, pic_phone }
+Response : data = TransactionDetail
+Error    : NOT_FOUND, CONFLICT (updated_at berbeda / status bukan ONGOING), VALIDATION_ERROR
+Status   : Draft
+```
+
+### transaction.cancel
+```text
+Request  : { id, updated_at, reason: string (wajib, maks 250) }
+Response : data = TransactionDetail (status CANCELLED)
+Error    : NOT_FOUND, CONFLICT (updated_at berbeda / status bukan ONGOING), VALIDATION_ERROR
+Rules    : seluruh stok/unit kembali AVAILABLE di lokasi asal; tercatat di history
+Status   : Draft
+```
+
+### transaction.return
+```text
+Tujuan   : Pengembalian seluruh item dalam satu sesi – tanpa parsial (D-064, D-072).
+Request  :
+  {
+    id, updated_at,
+    return_date: "YYYY-MM-DD",        // wajib, ≥ transaction_date, ≤ hari ini
+    notes: string|null,               // maks 250
+    lines: [                          // WAJIB memuat semua line transaksi, masing-masing sekali
+      { line_id, outcomes: [{ condition, quantity, destination?, notes? }] },   // Non-Serialized: Σ quantity = quantity line
+      { line_id, units: [{ unit_id, condition, destination?, notes? }] }        // Serialized: semua unit line, masing-masing sekali
+    ]
+  }
+Response : data = TransactionDetail (status COMPLETED)
+Error    : NOT_FOUND, CONFLICT (updated_at berbeda / status bukan ONGOING), VALIDATION_ERROR – path mis.
+           "lines[0].outcomes" (jumlah tidak sama), "lines[1].units[0].destination", "lines[0].outcomes[1].notes"
+Rules    : DAMAGED wajib destination; DAMAGED & LOST wajib notes; condition yang sama boleh muncul sekali per line;
+           GOOD kembali ke lokasi asal (D-074); LOST masuk ledger "LOSS"; tanpa pengesahan (D-072)
+Status   : Draft
+```
+
+Rencana penyimpanan GAS (backend mengikuti pola spike D-061): sheet `TRANSACTIONS`, `TRANSACTION_LINES` (unit & hasil pengembalian disimpan sebagai JSON per baris), dan `TRANSACTION_HISTORY`; operasi tulis (`create`, `update`, `cancel`, `return`) masuk `WRITE_OPERATIONS` dan dijalankan di bawah `LockService`.
 
 ## 5.4 Perawatan
 Status: belum didefinisikan (Fase 5).
@@ -589,3 +793,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.8 | 2026-12-30 | Transport ditetapkan `google.script.run` → `api(operation, payloadJson)` (D-061, OQ-001 dijawab); backend spike GAS mengimplementasikan operasi Inventaris, Katalog, master data, dan `current_user.get` (identitas dari sesi Google). |
 | 0.9 | 2026-12-31 | D-062: kategori memiliki `code`; `equipment.create` tidak lagi menerima `catalog_code` (dibuat sistem `<KODE KATEGORI>-<3 digit>`); `equipment_variant.update` menolak perubahan `category_id`; `catalog.master_summary` (kategori) menyertakan `code`. |
 | 1.0 | 2026-12-31 | D-063: Tahun Pengadaan & Sumber Pendanaan per penerimaan stok – field `procurement_year`/`funding_source_id` pada `equipment.create` (per varian) dan `stock_in`; `VariantRow.procurement_years`/`funding_sources`; unit & ledger menyertakan data pengadaan; filter `procurement_year`, `funding_source_id`; operasi baru `funding_source.list`, `procurement_year.list`; `catalog.master_summary` type `funding`. |
+| 1.1 | 2026-12-31 | §5.3 Transaksi (Draft, Fase 4): `transaction.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `cancel`, `return`; unit `availability` `LOST`; ledger type `LOSS` (D-064 s.d. D-075). |
