@@ -1,3 +1,4 @@
+import { infoTip, tooltipAttrs } from '../../src/js/components/tooltip.js';
 import { describe, expect, it } from 'vitest';
 import { escapeHtml } from '../../src/js/core/dom.js';
 import { icon, iconNames } from '../../src/js/core/icons.js';
@@ -140,5 +141,18 @@ describe('table & pagination', () => {
       'Menampilkan 11 – 20 dari 328 inventaris',
     );
     expect(resultSummary({ meta: { page: 1, page_size: 10, total_items: 0, total_pages: 1 }, itemLabel: 'inventaris' })).toContain('Tidak ada inventaris');
+  });
+});
+
+describe('tooltip (D-079)', () => {
+  it('infoTip: tombol ikon dengan data-tooltip, aria-label, dan penanda info murni', () => {
+    const html = infoTip({ text: 'Termasuk yang "terlambat" <b>', label: 'Berjalan' });
+    expect(html).toContain('type="button"');
+    expect(html).toContain('data-tooltip-only');
+    expect(html).toContain('data-tooltip="Termasuk yang &quot;terlambat&quot; &lt;b&gt;"');
+    expect(html).toContain('aria-label="Berjalan: Termasuk yang &quot;terlambat&quot; &lt;b&gt;"');
+  });
+  it('tooltipAttrs menghasilkan atribut ter-escape', () => {
+    expect(tooltipAttrs('A & B')).toBe(' data-tooltip="A &amp; B"');
   });
 });

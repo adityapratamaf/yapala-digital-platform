@@ -26,13 +26,13 @@ export const HISTORY_LABEL = { CREATE: 'Transaksi dibuat', UPDATE: 'Data diubah'
 /** Label status berjalan mengikuti jenis (D-076): "Dipinjam" / "Digunakan". */
 export function statusLabel(t) {
   if (t.status === 'COMPLETED') return 'Selesai';
-  if (t.status === 'CANCELLED') return 'Dibatalkan';
+  if (t.status === 'CANCELLED') return 'Batal'; // D-078
   return t.type === 'USAGE' ? 'Digunakan' : 'Dipinjam';
 }
 
 export function statusBadge(t, size) {
   if (t.status === 'COMPLETED') return badge({ label: 'Selesai', tone: 'success', icon: 'circle-check', size });
-  if (t.status === 'CANCELLED') return badge({ label: 'Dibatalkan', tone: 'neutral', icon: 'circle-slash', size });
+  if (t.status === 'CANCELLED') return badge({ label: 'Batal', tone: 'neutral', icon: 'circle-slash', size });
   if (t.is_overdue) return badge({ label: 'Terlambat', tone: 'danger', icon: 'calendar-clock', size });
   return badge({ label: statusLabel(t), tone: t.type === 'USAGE' ? 'info' : 'warning', icon: 'clock', size });
 }

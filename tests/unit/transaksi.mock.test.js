@@ -121,6 +121,13 @@ describe('transaction.list / summary', () => {
     expect(summary.cancelled - before.cancelled).toBe(1);
     expect(summary.overdue - before.overdue).toBe(1);
 
+    // D-077: OVERDUE di filter status; beberapa nilai digabung OR.
+    const overdueOrCancelled = await req('transaction.list', { page_size: 50, filters: { status: ['OVERDUE', 'CANCELLED'] } });
+    expect(overdueOrCancelled.data.every((r) => r.is_overdue || r.status === 'CANCELLED')).toBe(true);
+    expect(overdueOrCancelled.data.map((r) => r.borrower_name)).toEqual(expect.arrayContaining(['Tim Uji', 'Penguji Batal']));
+    const ongoing = await req('transaction.list', { page_size: 50, filters: { status: ['ONGOING'] } });
+    expect(ongoing.data.map((r) => r.borrower_name)).toContain('Tim Uji'); // Berjalan mencakup yang terlambat
+
     const byVariant = await req('transaction.list', { filters: { variant_id: 'VAR-0004' } });
     expect(byVariant.data.map((r) => [r.transaction_number, r.variant_unit_count])).toEqual([[loan.transaction_number, 2]]);
     const search = await req('transaction.list', { search: 'tim uji' });

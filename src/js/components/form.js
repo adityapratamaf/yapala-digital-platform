@@ -168,7 +168,8 @@ export function dateInput({ id, name, value = '', min, max, error, required, dis
   })}>`;
 }
 
-export function checkbox({ id, name, value, label, checked = false, disabled, attributes = {} } = {}) {
+/** suffix: HTML tambahan setelah teks label, mis. infoTip() (D-079). */
+export function checkbox({ id, name, value, label, checked = false, disabled, suffix = '', attributes = {} } = {}) {
   return `<label class="inline-flex min-h-8 cursor-pointer items-center gap-2.5 text-sm text-slate-700 has-disabled:cursor-not-allowed has-disabled:opacity-60">
     <input${attrs({
       id,
@@ -180,7 +181,7 @@ export function checkbox({ id, name, value, label, checked = false, disabled, at
       class: 'h-4.5 w-4.5 shrink-0 cursor-pointer rounded border-slate-300 accent-primary-500',
       ...attributes,
     })}>
-    <span>${escapeHtml(label)}</span>
+    <span>${escapeHtml(label)}</span>${suffix}
   </label>`;
 }
 

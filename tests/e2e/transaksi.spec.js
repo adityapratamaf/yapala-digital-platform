@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoHorizontalOverflow } from './helpers.js';
+import { expectNoHorizontalOverflow, isDesktop } from './helpers.js';
 
 /* Data mock di-reset setiap kali halaman dimuat ulang (state in-memory). Seed berisi 6 transaksi contoh (transaksi.data.js). */
 
@@ -41,11 +41,26 @@ test.describe('Transaksi (Fase 4, D-064 s.d. D-076)', () => {
     await expectNoHorizontalOverflow(page);
     await page.screenshot({ path: testInfo.outputPath('transaksi-list.png'), fullPage: true });
     await page.getByRole('button', { name: 'Terlambat' }).click();
-    await expect(page).toHaveURL(/tab=overdue/);
+    await expect(page).toHaveURL(/status=OVERDUE/);
+    // D-077: tab dan checkbox filter Status sinkron.
+    await expect(page.locator('input[name="tf-status"][value="OVERDUE"]')).toBeChecked();
     // Jatuh tempo 27 Des 2026 dan belum kembali → selalu terlambat (contoh lain bisa ikut terlambat seiring waktu).
     await expect(page.locator('[data-list-body] tr[data-row-id]:visible, [data-list-body] li[data-row-id]:visible').filter({ hasText: 'LN-2026-003' })).toHaveCount(1);
     await page.goto('/#/logistik/transaksi?search=ciremai');
     await expect(summary(page)).toHaveText('Menampilkan 1 – 1 dari 1 transaksi');
+  });
+
+  test('ikon info "Berjalan" di filter Status: tooltip saat hover, tidak mencentang (D-079)', async ({ page }, testInfo) => {
+    test.skip(!isDesktop(testInfo), 'Panel filter statis hanya di desktop');
+    await page.goto('/#/logistik/transaksi');
+    const info = page.locator('[data-filter-body] button[data-tooltip]');
+    await expect(info).toHaveCount(1);
+    await info.hover();
+    await expect(page.locator('#ydp-tooltip')).toBeVisible();
+    await expect(page.locator('#ydp-tooltip')).toContainText('terlambat');
+    await info.click();
+    await expect(page.locator('input[name="tf-status"][value="ONGOING"]')).not.toBeChecked();
+    await expect(page.getByText('Berjalan termasuk yang terlambat.')).toHaveCount(0);
   });
 
   test('validasi langkah 1 dan 2', async ({ page }) => {
@@ -109,7 +124,7 @@ test.describe('Transaksi (Fase 4, D-064 s.d. D-076)', () => {
     await expect(dialog.locator('[data-error-for="reason"]')).toBeVisible();
     await dialog.locator('#tx-reason').fill('Kegiatan batal');
     await dialog.getByRole('button', { name: 'Ya, Batalkan' }).click();
-    await expect(page.locator('[data-status]')).toContainText('Dibatalkan');
+    await expect(page.locator('[data-status]')).toContainText('Batal'); // D-078
 
     // Navigasi hash (tanpa reload) → data mock in-memory tetap ada.
     await page.goto('/#/logistik/transaksi?status=CANCELLED');

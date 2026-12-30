@@ -32,6 +32,7 @@ import { DEFAULT_PAGE_SIZES, pagination, resultSummary } from '../../components/
 import { emptyState, errorState, loadingState, notFoundState, skeletonRows } from '../../components/states.js';
 import { dataTable, nextSort, syncIndeterminate } from '../../components/table.js';
 import { toast } from '../../components/toast.js';
+import { infoTip, tooltipAttrs } from '../../components/tooltip.js';
 import { demoItemsService } from '../../services/dev/demo-items.service.js';
 
 const GROUP_OPTIONS = ['Grup A', 'Grup B', 'Grup C'];
@@ -138,6 +139,40 @@ function badgesSection() {
       ${badge({ label: 'Kecil', tone: 'info', size: 'sm' })}
     </div>
     <p class="mt-3 text-xs text-slate-500">Pemetaan status bisnis → warna badge ditentukan per menu setelah status final disepakati.</p>`,
+  });
+}
+
+/** Tooltip / ikon info (D-079). */
+function tooltipSection() {
+  return card({
+    body: `<div class="grid gap-6 md:grid-cols-2">
+      <div>
+        <p class="mb-2 text-sm font-semibold text-slate-800">Ikon info di samping teks – <code class="text-xs">infoTip()</code></p>
+        <p class="flex items-center gap-1 text-sm text-slate-700">Total Stok ${infoTip({ text: 'Jumlah seluruh stok/unit pada semua kelompok ketersediaan.', label: 'Total Stok' })}</p>
+        <p class="mt-2 flex items-center gap-1 text-sm text-slate-700">Ukuran sm ${infoTip({ text: 'Contoh ikon info ukuran sm.', size: 'sm' })}</p>
+      </div>
+      <div>
+        <p class="mb-2 text-sm font-semibold text-slate-800">Di dalam checkbox – <code class="text-xs">checkbox({ suffix })</code></p>
+        <div class="flex flex-col">
+          ${checkbox({ name: 'demo-tip', value: 'a', label: 'Berjalan', suffix: infoTip({ text: 'Termasuk transaksi yang terlambat.', label: 'Berjalan' }) })}
+          ${checkbox({ name: 'demo-tip', value: 'b', label: 'Selesai' })}
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Klik ikon tidak mencentang checkbox.</p>
+      </div>
+      <div>
+        <p class="mb-2 text-sm font-semibold text-slate-800">Pada elemen apa pun – <code class="text-xs">tooltipAttrs()</code></p>
+        <div class="flex flex-wrap gap-2">
+          ${button({ icon: 'save', variant: 'secondary', ariaLabel: 'Simpan', attributes: { 'data-tooltip': 'Simpan perubahan' } })}
+          ${button({ icon: 'trash-2', variant: 'ghost', ariaLabel: 'Hapus', attributes: { 'data-tooltip': 'Hapus baris (contoh)' } })}
+          <span class="rounded-md bg-slate-100 px-2 py-1 text-sm text-slate-700" tabindex="0" ${tooltipAttrs('Teks bebas juga bisa diberi tooltip.')}>Teks</span>
+        </div>
+      </div>
+      <div>
+        <p class="mb-2 text-sm font-semibold text-slate-800">Di container ber-overflow (tidak terpotong)</p>
+        <div class="h-16 overflow-auto rounded-lg border border-slate-200 p-3 text-sm text-slate-700">Panel sempit ${infoTip({ text: 'Tooltip memakai position: fixed sehingga tetap tampil penuh walau container memotong isinya.' })}</div>
+      </div>
+    </div>
+    <p class="mt-4 text-xs text-slate-500">Desktop: hover atau fokus keyboard (Tab). Layar sentuh: ketuk untuk membuka, ketuk di luar atau Esc untuk menutup.</p>`,
   });
 }
 
@@ -621,7 +656,7 @@ export default {
   render(ctx) {
     const listQuery = readListQuery(ctx.query);
     const toc = [
-      ['warna', 'Warna & Format'], ['tombol', 'Tombol'], ['badge', 'Badge'], ['form', 'Form'], ['kartu', 'Kartu & Header'],
+      ['warna', 'Warna & Format'], ['tombol', 'Tombol'], ['badge', 'Badge'], ['tooltip', 'Tooltip'], ['form', 'Form'], ['kartu', 'Kartu & Header'],
       ['navigasi', 'Tabs & Stepper'], ['daftar', 'Daftar Data'], ['overlay', 'Overlay & Toast'], ['state', 'State'], ['ikon', 'Ikon'],
     ];
     return `${pageHeader({ title: 'Demo Komponen', subtitle: 'Hanya tersedia di mode development (npm run dev). Tidak ikut build produksi.', icon: 'layers' })}
@@ -632,6 +667,7 @@ export default {
         ${section('warna', 'Warna & Format', colorsSection(), 'Design tokens (D-001) dan format tampilan Indonesia (D-015).')}
         ${section('tombol', 'Tombol', buttonsSection())}
         ${section('badge', 'Badge', badgesSection())}
+        ${section('tooltip', 'Tooltip & Ikon Info', tooltipSection(), 'Keterangan singkat saat hover/fokus/ketuk (D-079). Reusable: infoTip(), tooltipAttrs(), checkbox({ suffix }).')}
         ${section('form', 'Form', formSection(), 'Label, tanda wajib, hint, counter, error per field dari response mock.')}
         ${section('kartu', 'Kartu & Header', cardsSection())}
         ${section('navigasi', 'Tabs, Segmented & Stepper', `<div class="space-y-4">${card({ title: 'Tabs', body: '<div data-tabs-slot></div>' })}${card({ title: 'Segmented', body: '<div data-segment-slot></div>' })}<div data-stepper-slot></div></div>`)}

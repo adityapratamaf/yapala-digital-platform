@@ -48,11 +48,11 @@ function headerActions(d) {
     ${menu}`;
 }
 
-/** Timeline status: Dibuat → Selesai | Dibatalkan (tanpa "Sebagian Kembali", D-064). */
+/** Timeline status: Dibuat → Selesai | Batal (tanpa "Sebagian Kembali", D-064; label D-078). */
 function statusTimeline(d) {
   const end =
     d.status === 'CANCELLED'
-      ? { label: 'Dibatalkan', at: d.cancel_info?.cancelled_at, done: true, tone: 'bg-slate-500' }
+      ? { label: 'Batal', at: d.cancel_info?.cancelled_at, done: true, tone: 'bg-slate-500' }
       : { label: 'Selesai', at: d.return_info?.returned_at, done: d.status === 'COMPLETED', tone: 'bg-emerald-600' };
   const step = (label, at, done, tone) => `<li class="flex flex-1 flex-col items-center text-center">
     <span class="flex h-9 w-9 items-center justify-center rounded-full ${done ? `${tone} text-white` : 'border-2 border-slate-300 bg-white text-slate-300'}">${icon(done ? 'check' : 'clock', { size: 'sm' })}</span>
@@ -68,7 +68,7 @@ function statusTimeline(d) {
 }
 
 function lineStatus(d, l) {
-  if (d.status === 'CANCELLED') return '<span class="text-sm text-slate-500">Dibatalkan</span>';
+  if (d.status === 'CANCELLED') return '<span class="text-sm text-slate-500">Batal</span>';
   if (!l.return) return statusBadge({ ...d, is_overdue: false }, 'sm');
   if (l.return.units) {
     return `<div class="flex flex-col items-start gap-1">${l.return.units.map((u) => `<span class="flex items-center gap-1.5 text-xs text-slate-600">${escapeHtml(u.inventory_code)} ${conditionBadge(u.condition, u.destination)}</span>`).join('')}</div>`;

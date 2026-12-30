@@ -175,8 +175,9 @@ export function createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter
     if (filters.date_from) rows = rows.filter((r) => r.transaction_date >= filters.date_from);
     if (filters.date_to) rows = rows.filter((r) => r.transaction_date <= filters.date_to);
     if (includeStatus) {
+      // D-077: OVERDUE = berjalan & lewat jatuh tempo; ONGOING mencakup yang terlambat. Nilai digabung OR.
       const status = toArray(filters.status);
-      if (status.length) rows = rows.filter((r) => status.includes(r.status));
+      if (status.length) rows = rows.filter((r) => status.some((s) => (s === 'OVERDUE' ? r.is_overdue : r.status === s)));
       if (filters.is_overdue === true || filters.is_overdue === 'true') rows = rows.filter((r) => r.is_overdue);
     }
     return rows;

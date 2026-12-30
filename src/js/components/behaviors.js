@@ -3,10 +3,12 @@
  * - dropdown buka/tutup, klik di luar, Esc
  * - counter karakter textarea/input ("88 / 250")
  * - panel filter mobile/tablet (D-011)
+ * - tooltip / ikon info (D-079)
  */
 import { lockScroll, on, qsa, unlockScroll } from '../core/dom.js';
 import { updateCounter } from './form.js';
 import { closePanel, initCustomSelects } from './custom-select.js';
+import { initTooltips } from './tooltip.js';
 
 const LG_QUERY = '(min-width: 1024px)';
 
@@ -77,6 +79,8 @@ export function closeAllFilterPanels() {
 export function initUiBehaviors(root = document) {
   // Dropdown select custom (D-052)
   initCustomSelects(root);
+  // Tooltip / ikon info (D-079)
+  initTooltips(root);
   on(root, 'click', '[data-dropdown-trigger]', () => closePanel());
 
   // Dropdown

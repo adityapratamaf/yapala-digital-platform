@@ -11,6 +11,7 @@ import { CARD_CLASS, statCard } from '../../../components/card.js';
 import { dropdown } from '../../../components/dropdown.js';
 import { filterGroup, filterPanel, filterToggleButton } from '../../../components/filter-panel.js';
 import { checkbox, dateInput, searchInput } from '../../../components/form.js';
+import { infoTip } from '../../../components/tooltip.js';
 import { segmented } from '../../../components/navigation.js';
 import { pageHeader } from '../../../components/page-header.js';
 import { pagination, resultSummary } from '../../../components/pagination.js';
@@ -18,10 +19,18 @@ import { emptyState, errorState, skeletonRows } from '../../../components/states
 import { dataTable, nextSort, syncIndeterminate } from '../../../components/table.js';
 import { toast } from '../../../components/toast.js';
 import { transaksiService } from '../../../services/logistik/transaksi.service.js';
-import { activeFilterCount, baseFilters, readListQuery, toServiceParams } from './transaksi-query.js';
+import { activeFilterCount, baseFilters, readListQuery, STATUSES, toServiceParams } from './transaksi-query.js';
 import { BASE, BORROWER_TYPE_LABEL, detailHref, returnHref, statusBadge, statusLabel, TYPE_LABEL, typeBadge } from './transaksi-ui.js';
 
 const FILTER_ID = 'transaksi-filter';
+
+/** D-077: tab & filter Status memakai daftar yang sama. */
+const STATUS_ITEMS = {
+  ONGOING: { label: 'Berjalan', icon: 'clock', info: 'Termasuk transaksi yang terlambat (belum dikembalikan dan sudah lewat jatuh tempo).' },
+  OVERDUE: { label: 'Terlambat', icon: 'calendar-clock' },
+  COMPLETED: { label: 'Selesai', icon: 'circle-check' },
+  CANCELLED: { label: 'Batal', icon: 'circle-slash' }, // D-078
+};
 
 const EXPORT_COLUMNS = [
   { label: 'No. Transaksi', value: (r) => r.transaction_number },
@@ -105,22 +114,22 @@ function statsHtml(s) {
   ].join('');
 }
 
+/** Tab aktif: "Semua" bila tanpa status; satu status → tab itu; lebih dari satu → tidak ada tab aktif. */
 function segmentHtml(q) {
+  const active = q.status.length === 0 ? 'all' : q.status.length === 1 ? q.status[0] : '';
   return segmented({
-    active: q.tab,
+    active,
     label: 'Filter status transaksi',
     action: 'segment',
-    items: [
-      { key: 'all', label: 'Semua' },
-      { key: 'ongoing', label: 'Berjalan', icon: 'clock' },
-      { key: 'completed', label: 'Selesai', icon: 'circle-check' },
-      { key: 'overdue', label: 'Terlambat', icon: 'calendar-clock' },
-    ],
+    items: [{ key: 'all', label: 'Semua' }, ...STATUSES.map((key) => ({ key, label: STATUS_ITEMS[key].label, icon: STATUS_ITEMS[key].icon }))],
   });
 }
 
+/** entries: [value, label, info?] – info tampil sebagai ikon "i" (D-079). */
 function checkGroup(name, filterKey, entries, values) {
-  return `<div class="flex flex-col">${entries.map(([value, label]) => checkbox({ name, value, label, checked: values.includes(value), attributes: { 'data-filter': filterKey } })).join('')}</div>`;
+  return `<div class="flex flex-col">${entries
+    .map(([value, label, info]) => checkbox({ name, value, label, checked: values.includes(value), suffix: info ? infoTip({ text: info, label }) : '', attributes: { 'data-filter': filterKey } }))
+    .join('')}</div>`;
 }
 
 function filterBody(q) {
@@ -133,7 +142,7 @@ function filterBody(q) {
       </div>`,
     })}
     ${filterGroup({ label: 'Jenis', body: checkGroup('tf-type', 'type', Object.entries(TYPE_LABEL), q.type) })}
-    ${filterGroup({ label: 'Status', body: checkGroup('tf-status', 'status', [['ONGOING', 'Berjalan'], ['COMPLETED', 'Selesai'], ['CANCELLED', 'Dibatalkan']], q.status) })}
+    ${filterGroup({ label: 'Status', body: checkGroup('tf-status', 'status', STATUSES.map((k) => [k, STATUS_ITEMS[k].label, STATUS_ITEMS[k].info]), q.status) })}
     ${filterGroup({ label: 'Tipe Peminjam', body: checkGroup('tf-borrower', 'borrower', Object.entries(BORROWER_TYPE_LABEL), q.borrower) })}`;
 }
 
@@ -175,7 +184,7 @@ function createController(root, initialCtx) {
     el('[data-list-summary]').innerHTML = resultSummary({ meta: res.meta, itemLabel: 'transaksi' });
     el('[data-list-footer]').innerHTML = res.data.length ? pagination({ meta: res.meta }) : '';
     if (res.data.length === 0) {
-      const filtered = q.search || q.tab !== 'all' || activeFilterCount(q) > 0;
+      const filtered = q.search || activeFilterCount(q) > 0;
       body.innerHTML = emptyState({
         icon: filtered ? 'search-x' : 'arrow-left-right',
         title: filtered ? 'Transaksi tidak ditemukan' : 'Belum ada transaksi',
@@ -235,7 +244,7 @@ function createController(root, initialCtx) {
   async function handleAction(action, target) {
     switch (action) {
       case 'segment':
-        update({ tab: target.dataset.key === 'all' ? undefined : target.dataset.key });
+        update({ status: target.dataset.key === 'all' ? undefined : [target.dataset.key] });
         break;
       case 'sort': {
         const next = nextSort({ by: q.sort_by, order: q.sort_order }, target.dataset.sortKey);
@@ -249,7 +258,7 @@ function createController(root, initialCtx) {
         break;
       }
       case 'reset-filter':
-        ctx.router.updateQuery({ search: undefined, tab: undefined, type: undefined, status: undefined, borrower: undefined, from: undefined, to: undefined, page: undefined });
+        ctx.router.updateQuery({ search: undefined, type: undefined, status: undefined, borrower: undefined, from: undefined, to: undefined, page: undefined });
         break;
       case 'retry':
         load();

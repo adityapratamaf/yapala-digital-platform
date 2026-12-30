@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 1.1 |
+| Versi | 1.2 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -604,8 +604,10 @@ TransactionDetail = TransactionRow + {
 ### transaction.list
 ```text
 Request  : page, page_size (10|25|50), search, sort_by, sort_order, filters
-Filter   : type ("LOAN"|"USAGE")[], status ("ONGOING"|"COMPLETED"|"CANCELLED")[],
-           is_overdue (boolean) → hanya yang terlambat,
+Filter   : type ("LOAN"|"USAGE")[],
+           status ("ONGOING"|"OVERDUE"|"COMPLETED"|"CANCELLED")[] – OR antar nilai (D-077);
+             "OVERDUE" = ONGOING dan lewat jatuh tempo; "ONGOING" mencakup yang terlambat,
+           is_overdue (boolean) → hanya yang terlambat (setara status ["OVERDUE"]),
            borrower_type[], date_from / date_to ("YYYY-MM-DD", pada transaction_date),
            variant_id | equipment_id → transaksi yang memuat varian / equipment tsb. (Riwayat Transaksi di Detail Inventaris/Katalog)
 Search   : nomor transaksi, nama peminjam, kegiatan, lokasi kegiatan
@@ -795,3 +797,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.9 | 2026-12-31 | D-062: kategori memiliki `code`; `equipment.create` tidak lagi menerima `catalog_code` (dibuat sistem `<KODE KATEGORI>-<3 digit>`); `equipment_variant.update` menolak perubahan `category_id`; `catalog.master_summary` (kategori) menyertakan `code`. |
 | 1.0 | 2026-12-31 | D-063: Tahun Pengadaan & Sumber Pendanaan per penerimaan stok – field `procurement_year`/`funding_source_id` pada `equipment.create` (per varian) dan `stock_in`; `VariantRow.procurement_years`/`funding_sources`; unit & ledger menyertakan data pengadaan; filter `procurement_year`, `funding_source_id`; operasi baru `funding_source.list`, `procurement_year.list`; `catalog.master_summary` type `funding`. |
 | 1.1 | 2026-12-31 | §5.3 Transaksi (Draft, Fase 4): `transaction.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `cancel`, `return`; unit `availability` `LOST`; ledger type `LOSS` (D-064 s.d. D-075). |
+| 1.2 | 2026-12-31 | D-077: filter `status` pada `transaction.list` menerima `"OVERDUE"` (Terlambat); nilai digabung OR. |
