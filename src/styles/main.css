@@ -94,3 +94,128 @@
     overflow: hidden;
   }
 }
+
+/* ---------- Cetak Surat Transaksi (D-075) ----------
+ * Surat dirender ke #ydp-print-root; saat mencetak, elemen lain disembunyikan.
+ * Di layar, #ydp-print-root tidak terlihat. */
+#ydp-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 16mm;
+  }
+  html.ydp-printing body > *:not(#ydp-print-root) {
+    display: none !important;
+  }
+  html.ydp-printing #ydp-print-root {
+    display: block;
+  }
+  html.ydp-printing body {
+    background: #fff;
+  }
+}
+
+.ydp-letter {
+  color: #0f172a;
+  font-size: 11pt;
+  line-height: 1.5;
+}
+.ydp-letter-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #0f172a;
+}
+.ydp-letter-logo {
+  display: flex;
+  height: 40px;
+  width: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--color-primary-500);
+  color: #fff;
+  font-size: 18pt;
+}
+.ydp-letter-org {
+  font-size: 16pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.ydp-letter-sub {
+  font-size: 9pt;
+  color: #475569;
+}
+.ydp-letter h1 {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 13pt;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.ydp-letter-number {
+  margin-bottom: 14px;
+  text-align: center;
+  font-size: 10pt;
+}
+.ydp-letter p {
+  margin: 8px 0;
+}
+.ydp-letter table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0 12px;
+}
+.ydp-letter-info th {
+  width: 34%;
+  padding: 3px 8px 3px 0;
+  text-align: left;
+  font-weight: 500;
+  vertical-align: top;
+}
+.ydp-letter-info td {
+  padding: 3px 0;
+}
+.ydp-letter-items th,
+.ydp-letter-items td {
+  border: 1px solid #94a3b8;
+  padding: 4px 6px;
+  font-size: 9.5pt;
+  text-align: left;
+  vertical-align: top;
+}
+.ydp-letter-items thead th,
+.ydp-letter-items tfoot td {
+  background: #f1f5f9;
+  font-weight: 600;
+}
+.ydp-letter .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.ydp-letter-note {
+  font-size: 9pt;
+  color: #475569;
+}
+.ydp-letter-sign {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 28px;
+  text-align: center;
+}
+.ydp-sign-space {
+  height: 64px;
+}
+.ydp-sign-name {
+  font-weight: 600;
+}
+.ydp-letter-foot {
+  margin-top: 28px;
+  font-size: 8pt;
+  color: #64748b;
+}

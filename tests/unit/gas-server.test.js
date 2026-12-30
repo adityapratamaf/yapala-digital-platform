@@ -63,7 +63,10 @@ describe('backend GAS – eksekusi operasi', () => {
   });
 
   it('daftar operasi tulis sesuai cakupan spike', () => {
-    expect(WRITE_OPERATIONS).toEqual(['equipment.create', 'equipment_variant.update', 'equipment_variant.activate', 'equipment_variant.deactivate', 'equipment_variant.stock_in']);
+    expect(WRITE_OPERATIONS).toEqual([
+      'equipment.create', 'equipment_variant.update', 'equipment_variant.activate', 'equipment_variant.deactivate', 'equipment_variant.stock_in',
+      'transaction.create', 'transaction.update', 'transaction.cancel', 'transaction.return',
+    ]);
   });
 
   it('operasi tidak dikenal → SERVER_ERROR tanpa mengubah data', () => {
@@ -99,5 +102,39 @@ describe('adapter GAS di frontend', () => {
     const res = await adapter.request('equipment_variant.get', { id: 'VAR-0001' });
     expect(received).toEqual({ op: 'equipment_variant.get', json: '{"id":"VAR-0001"}' });
     expect(res.data.echo).toEqual({ id: 'VAR-0001' });
+  });
+});
+
+describe('backend GAS – Transaksi (Fase 4)', () => {
+  const user = { name: 'owner@example.com' };
+
+  it('transaksi & hasil pengembalian tetap utuh setelah ditulis ke sheet dan dimuat ulang', () => {
+    const today = new Date();
+    const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    let db = roundTrip(buildSeedDb());
+    const v4 = handle('equipment_variant.get', { id: 'VAR-0004' }, db, user).response.data;
+    const created = handle(
+      'transaction.create',
+      { type: 'LOAN', borrower_name: 'Rizki', borrower_type: 'MEMBER', activity: 'Latihan', transaction_date: iso, due_date: iso, items: [{ variant_id: 'VAR-0001', location_id: 'LOC-001', quantity: 2 }, { variant_id: 'VAR-0004', unit_ids: [v4.units[0].id] }] },
+      db,
+      user,
+    );
+    expect(created.response.success).toBe(true);
+    expect(created.changedTables.sort()).toEqual(['balances', 'transactionHistory', 'transactionLines', 'transactions', 'units']);
+    db = roundTrip(created.db);
+    const t = handle('transaction.get', { id: created.response.data.id }, db, user).response.data;
+    expect(t.lines.map((l) => l.return)).toEqual([null, null]);
+    const returned = handle(
+      'transaction.return',
+      { id: t.id, updated_at: t.updated_at, return_date: iso, lines: [{ line_id: t.lines[0].id, outcomes: [{ condition: 'GOOD', quantity: 2 }] }, { line_id: t.lines[1].id, units: [{ unit_id: v4.units[0].id, condition: 'LOST', notes: 'Hilang' }] }] },
+      db,
+      user,
+    );
+    expect(returned.response.success).toBe(true);
+    db = roundTrip(returned.db);
+    const after = handle('transaction.get', { id: t.id }, db, user).response.data;
+    expect(after.status).toBe('COMPLETED');
+    expect(after.lines[1].return.units[0]).toMatchObject({ condition: 'LOST' });
+    expect(handle('equipment_variant.get', { id: 'VAR-0004' }, db, user).response.data.units[0].availability).toBe('LOST');
   });
 });

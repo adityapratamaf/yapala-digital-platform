@@ -130,7 +130,7 @@ export function stockLedger(items, d, { showVariant = false } = {}) {
         const locs = [...new Set(t.lines.map((l) => l.location?.name))].join(', ');
         return `<li class="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between">
           <div class="min-w-0">
-            <p class="font-medium text-slate-900">${showVariant && t.variant_code ? `<span class="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">${escapeHtml(t.variant_code)}</span>` : ''}${escapeHtml(STOCK_TX_LABEL[t.type] ?? t.type)} <span class="font-semibold text-emerald-700">+${formatNumber(qty)} ${escapeHtml(uom)}</span></p>
+            <p class="font-medium text-slate-900">${showVariant && t.variant_code ? `<span class="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">${escapeHtml(t.variant_code)}</span>` : ''}${escapeHtml(STOCK_TX_LABEL[t.type] ?? t.type)} <span class="font-semibold ${qty < 0 ? 'text-red-600' : 'text-emerald-700'}">${qty < 0 ? '−' : '+'}${formatNumber(Math.abs(qty))} ${escapeHtml(uom)}</span></p>
             <p class="text-sm text-slate-600">${escapeHtml(t.notes)} · ${escapeHtml(locs)}</p>
             ${procurementText(t) ? `<p class="mt-0.5 text-xs text-slate-500">Pengadaan: ${escapeHtml(procurementText(t))}</p>` : ''}
             ${t.lines.some((l) => l.inventory_code) ? `<p class="mt-0.5 text-xs text-slate-500">Unit: ${escapeHtml(t.lines.map((l) => l.inventory_code).join(', '))}</p>` : ''}

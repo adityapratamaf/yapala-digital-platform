@@ -54,7 +54,8 @@ test.describe('Katalog read-only (D-059)', () => {
     await page.getByRole('tab', { name: 'Riwayat Perubahan' }).click();
     await expect(page.locator('[data-logs]')).toContainText('Penambahan data');
     await page.getByRole('tab', { name: 'Riwayat Transaksi' }).click();
-    await expect(page.getByText('Belum ada riwayat transaksi')).toBeVisible();
+    // Riwayat gabungan seluruh varian Webbing (data contoh).
+    await expect(page.locator('[data-trx-row]')).toHaveCount(2);
     await expectNoHorizontalOverflow(page);
     await page.screenshot({ path: testInfo.outputPath('katalog-detail.png'), fullPage: true });
   });

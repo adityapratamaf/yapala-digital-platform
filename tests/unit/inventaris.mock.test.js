@@ -50,8 +50,9 @@ describe('equipment_variant.list (D-028, D-035)', () => {
   });
 
   it('filter ketersediaan: hanya varian yang punya stok di kelompok tsb', async () => {
-    const res = await req('equipment_variant.list', { filters: { availability: ['BORROWED'] } });
-    expect(res.data).toHaveLength(0);
+    // Data contoh transaksi (transaksi.data.js): varian yang sedang dipinjam.
+    const res = await req('equipment_variant.list', { page_size: 50, filters: { availability: ['BORROWED'] } });
+    expect(res.data.map((r) => r.variant_code)).toEqual(['CLB-001-0003', 'CLB-002-0002', 'CMP-001-0001', 'CMP-002-0001', 'HKG-001-0001', 'LGT-001-0001']);
   });
 
   it('search mencakup merk dan kategori', async () => {

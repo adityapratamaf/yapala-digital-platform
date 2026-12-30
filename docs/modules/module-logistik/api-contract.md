@@ -570,6 +570,7 @@ TransactionRow (baris daftar)
   transaction_date: "YYYY-MM-DD", due_date: "YYYY-MM-DD",
   item_count: number,               // jumlah jenis (varian unik)
   unit_count: number,               // total unit/stok keluar
+  variant_unit_count?: number,      // hanya bila filter variant_id / equipment_id: jumlah milik varian tsb.
   updated_at: string                // penanda versi (D-026)
 }
 

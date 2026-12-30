@@ -103,7 +103,9 @@ test.describe('Detail Inventaris (D-041)', () => {
     await expect(page.locator('[data-location-id]')).toHaveCount(2);
     await expect(page.locator('[data-ledger]')).toContainText('Stok Awal');
     await page.getByRole('tab', { name: 'Riwayat Transaksi' }).click();
-    await expect(page.getByText('Belum ada riwayat transaksi')).toBeVisible();
+    // Data contoh: CLB-001-0003 dipinjam (LN-2026-004) dan dipakai (US-2026-002).
+    await expect(page.locator('[data-trx-row]')).toHaveCount(2);
+    await expect(page.locator('[data-trx-row]').first()).toContainText('US-2026-002');
     await page.getByRole('tab', { name: 'Riwayat Perubahan' }).click();
     await expect(page.locator('[data-logs]')).toContainText('Penambahan data');
     await expectNoHorizontalOverflow(page);

@@ -16,6 +16,8 @@ import {
   validateUpdatePayload,
 } from '../../services/logistik/inventaris.validation.js';
 import * as seed from './inventaris.data.js';
+import { createTransaksiHandlers } from './transaksi.mock.js';
+import { sampleTransactions } from './transaksi.data.js';
 
 export const AVAILABILITY = ['AVAILABLE', 'IN_USE', 'BORROWED', 'MAINTENANCE', 'QUARANTINE'];
 const SORTABLE = ['variant_code', 'name', 'category', 'stock_available', 'stock_total'];
@@ -54,12 +56,24 @@ function toBoolArray(value) {
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 /** Nama tabel dalam db (juga dipakai backend GAS untuk memetakan ke sheet). */
-export const DB_TABLES = ['categories', 'brands', 'uoms', 'locations', 'fundingSources', 'equipment', 'variants', 'balances', 'units', 'stockTransactions', 'changeLogs'];
+export const DB_TABLES = [
+  'categories', 'brands', 'uoms', 'locations', 'fundingSources', 'equipment', 'variants', 'balances', 'units', 'stockTransactions', 'changeLogs',
+  'transactions', 'transactionLines', 'transactionHistory', // Fase 4 – Transaksi
+];
 
 /** Hitung nomor urut ID berikutnya dari data yang sudah ada (ID stabil, bukan nomor baris). */
 function seqFromDb(db) {
   const maxOf = (list) => Math.max(0, ...list.map((x) => Number(String(x.id).split('-').pop()) || 0));
-  return { equipment: maxOf(db.equipment), variant: maxOf(db.variants), unit: maxOf(db.units), stx: maxOf(db.stockTransactions), chg: maxOf(db.changeLogs) };
+  return {
+    equipment: maxOf(db.equipment ?? []),
+    variant: maxOf(db.variants ?? []),
+    unit: maxOf(db.units ?? []),
+    stx: maxOf(db.stockTransactions ?? []),
+    chg: maxOf(db.changeLogs ?? []),
+    trx: maxOf(db.transactions ?? []),
+    txl: maxOf(db.transactionLines ?? []),
+    txh: maxOf(db.transactionHistory ?? []),
+  };
 }
 
 /* ---------- store ---------- */
@@ -84,7 +98,10 @@ export function createInventarisStore({ initialDb } = {}) {
         units: [], // { id, variant_id, inventory_code, serial_number, location_id, acquisition_date, acquisition_price, procurement_year, funding_source_id, availability, created_at }
         stockTransactions: [], // { id, variant_id, type, date, procurement_year, funding_source_id, notes, lines: [...], created_at, created_by }
         changeLogs: [], // { id, entity_id, action, summary, changed_at, changed_by }
-        seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0 },
+        transactions: [], // Fase 4 – lihat transaksi.mock.js
+        transactionLines: [],
+        transactionHistory: [],
+        seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0, trx: 0, txl: 0, txh: 0 },
       };
 
   const nextId = (key, prefix, len) => {
@@ -201,7 +218,8 @@ export function createInventarisStore({ initialDb } = {}) {
       total[bucket] += qty;
     };
     if (equipment.tracking_type === 'SERIALIZED') {
-      db.units.filter((u) => u.variant_id === variant.id).forEach((u) => bump(u.location_id, u.availability, 1));
+      // Unit hilang (LOST) tidak dihitung di stok, tetap tampil di daftar unit (D-076).
+      db.units.filter((u) => u.variant_id === variant.id && u.availability !== 'LOST').forEach((u) => bump(u.location_id, u.availability, 1));
     } else {
       db.balances.filter((b) => b.variant_id === variant.id).forEach((b) => AVAILABILITY.forEach((k) => bump(b.location_id, k, b.quantities[k])));
     }
@@ -809,6 +827,12 @@ export function createInventarisStore({ initialDb } = {}) {
       changed.length ? `${changed.length} inventaris berhasil ${verb}.` : `Inventaris sudah ${verb}.`,
     );
   }
+
+  // Fase 4: Transaksi memakai db yang sama (stok berpindah kelompok, D-056).
+  const transaksi = createTransaksiHandlers({ db, nextId, find, nowIso, pickLocation, pickNamed });
+  Object.assign(handlers, transaksi.handlers);
+  // Data contoh transaksi hanya untuk store dari seed (mock lokal & setupYdp/resetDataContohYdp).
+  if (!fromStorage) transaksi.seed(sampleTransactions, { name: seed.SEED_USER });
 
   return { handlers, db };
 }

@@ -299,7 +299,7 @@ Constraint:
 ## 4.1 Tujuan
 Mencatat pengeluaran inventaris untuk dipinjam atau dipakai internal, serta pengembalian transaksi.
 
-### 4.0 Keputusan Fase 4 (2026-12-31, D-064 s.d. D-075) – ringkasan
+### 4.0 Keputusan Fase 4 (2026-12-31, D-064 s.d. D-076) – ringkasan
 
 Bagian 4.2–4.4 di bawah adalah baseline konseptual. Bila berbeda, **keputusan berikut yang berlaku**:
 
@@ -314,6 +314,7 @@ Bagian 4.2–4.4 di bawah adalah baseline konseptual. Bila berbeda, **keputusan 
 - **Daftar**: tab/segmented Semua / Berjalan / Selesai / Terlambat (+ filter status Dibatalkan, jenis, rentang tanggal), pencarian nomor/peminjam/kegiatan, 4 kartu statistik (Total, Berjalan, Selesai, Terlambat + persentase) **tanpa badge "+N bulan ini"** (D-075), Export CSV.
 - **Detail**: info, daftar item (kode unit/lokasi, status pengembalian per item), ringkasan, Penanggung Jawab, Riwayat (dibuat / diubah / dibatalkan / dikembalikan), aksi **Kembalikan**, **Edit**, **Batalkan**, **Cetak Surat** (template A4 sederhana, print browser, D-075). **Lampiran ditunda** (OQ-002).
 - **Inventaris terhubung**: tab Riwayat Transaksi di Detail Inventaris & Detail Katalog terisi; ringkasan stok mengikuti D-056.
+- **Status implementasi (2026-12-31)**: halaman Daftar, Tambah (wizard), Detail, Pengembalian, dialog Edit/Batal, dan Cetak Surat dibuat; logika di `mocks/logistik/transaksi.mock.js` (dipakai mock & backend GAS); sheet `TRANSACTIONS`, `TRANSACTION_LINES`, `TRANSACTION_HISTORY`. Data contoh berisi **6 transaksi** (`mocks/logistik/transaksi.data.js`, dibuat lewat logika yang sama): 2 selesai (1 dengan barang rusak → Perawatan), 1 dibatalkan, 1 terlambat, 2 berjalan (termasuk Penggunaan); tanpa barang hilang sehingga total stok contoh tetap. Tampilan grid (toggle list/grid di mockup) belum dibuat. Mockup Pengembalian belum ada – halaman dibuat mengikuti design system.
 
 ## 4.2 Daftar Peminjaman
 Menampilkan:
@@ -848,3 +849,4 @@ Status per menu: untuk **Inventaris** (Daftar & Detail), Export, Duplikasi, aksi
 | D-073 | **Tanggal tanpa jam**, jatuh tempo ≥ tanggal transaksi, **tanpa batas durasi & tanpa denda**. Terlambat = berjalan dan hari ini > jatuh tempo. Waktu pencatatan disimpan otomatis. | §4.0. |
 | D-074 | Barang yang kembali (Baik) **kembali ke lokasi asal**. Mutasi lokasi tetap OQ-LOG-003. | §4.0. |
 | D-075 | **Fitur tambahan Fase 4**: Penanggung Jawab (opsional), Export CSV daftar, **Cetak Surat** (template A4 sederhana: kop YAPALA, nomor, peminjam, kegiatan, tabel barang, tanggal, tanda tangan Peminjam & Petugas Logistik; via print browser; dapat disesuaikan bila ada contoh resmi). **Lampiran ditunda** (OQ-002). Kartu statistik: Total, Berjalan, Selesai, Terlambat + persentase, **tanpa badge "+N bulan ini"**. | §4.0; daftar & Detail Transaksi. |
+| D-076 | **Detail kontrak Transaksi disetujui** (api-contract §5.3 v1.1): (1) Nama Peminjam, Kegiatan, Lokasi Kegiatan maks 100 karakter, catatan & alasan batal maks 250; (2) Edit & Batal hanya saat status Berjalan; yang dapat diedit: kegiatan, lokasi kegiatan, jatuh tempo, catatan, penanggung jawab; (3) tanggal pengembalian wajib, ≥ tanggal transaksi, ≤ hari ini; (4) unit Serialized hilang tetap tampil di daftar unit sebagai "Hilang" tetapi tidak dihitung di stok; stok Non-Serialized hilang dikurangi; keduanya tercatat di Riwayat Stok (type `LOSS`); (5) kartu statistik mengikuti search/filter kecuali filter status & terlambat; (6) no. kontak Penanggung Jawab hanya angka, spasi, `+`, `-`. Label tab/kartu "Berjalan", satu varian Non-Serialized boleh dari beberapa lokasi, dan Kegiatan wajib juga disetujui. | §4.0; api-contract §5.3. |

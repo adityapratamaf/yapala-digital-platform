@@ -18,6 +18,11 @@ export const WRITE_OPERATIONS = [
   'equipment_variant.activate',
   'equipment_variant.deactivate',
   'equipment_variant.stock_in',
+  // Fase 4 – Transaksi
+  'transaction.create',
+  'transaction.update',
+  'transaction.cancel',
+  'transaction.return',
 ];
 
 /* ---------- skema sheet (nama tabel/kolom bahasa Inggris, PRD §8) ---------- */
@@ -26,6 +31,8 @@ const s = (key) => ({ key, type: 'string' });
 const n = (key) => ({ key, type: 'number' });
 const b = (key) => ({ key, type: 'boolean' });
 const j = (key) => ({ key, type: 'json' });
+/** JSON yang boleh kosong → null (bukan []), mis. hasil pengembalian. */
+const jn = (key) => ({ key, type: 'json', nullable: true });
 const q = (bucket) => ({
   key: `qty_${bucket.toLowerCase()}`,
   type: 'number',
@@ -59,6 +66,21 @@ export const SCHEMA = {
     columns: [s('id'), s('variant_id'), s('inventory_code'), s('serial_number'), s('location_id'), s('acquisition_date'), n('acquisition_price'), n('procurement_year'), s('funding_source_id'), s('availability'), s('created_at')],
   },
   stockTransactions: { sheet: 'STOCK_TRANSACTIONS', columns: [s('id'), s('variant_id'), s('type'), s('date'), n('procurement_year'), s('funding_source_id'), s('notes'), j('lines'), s('created_at'), s('created_by')] },
+  // Fase 4 – Transaksi (api-contract §5.3)
+  transactions: {
+    sheet: 'TRANSACTIONS',
+    columns: [
+      s('id'), s('transaction_number'), s('type'), s('status'), s('borrower_name'), s('borrower_type'), s('activity'), s('activity_location'),
+      s('transaction_date'), s('due_date'), s('notes'), s('pic_name'), s('pic_phone'),
+      s('return_date'), s('return_notes'), s('returned_at'), s('returned_by'), s('cancel_reason'), s('cancelled_at'), s('cancelled_by'),
+      s('created_at'), s('created_by'), s('updated_at'), s('updated_by'),
+    ],
+  },
+  transactionLines: {
+    sheet: 'TRANSACTION_LINES',
+    columns: [s('id'), s('transaction_id'), s('variant_id'), s('location_id'), n('quantity'), j('unit_ids'), jn('return')],
+  },
+  transactionHistory: { sheet: 'TRANSACTION_HISTORY', columns: [s('id'), s('transaction_id'), s('action'), s('summary'), s('at'), s('by')] },
   changeLogs: { sheet: 'CHANGE_LOGS', columns: [s('id'), s('entity_id'), s('action'), s('summary'), s('changed_at'), s('changed_by')] },
 };
 
@@ -74,7 +96,7 @@ function encode(col, value) {
 function decode(col, raw) {
   const str = raw === null || raw === undefined ? '' : String(raw);
   if (col.type === 'boolean') return str.toUpperCase() === 'TRUE';
-  if (str === '') return col.type === 'json' ? [] : null;
+  if (str === '') return col.type === 'json' && !col.nullable ? [] : null;
   if (col.type === 'number') {
     const num = Number(str);
     return Number.isFinite(num) ? num : null;

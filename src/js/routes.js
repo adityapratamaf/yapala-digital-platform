@@ -8,7 +8,10 @@ import inventarisListPage from './modules/logistik/inventaris/inventaris-list.pa
 import inventarisCreatePage from './modules/logistik/inventaris/inventaris-create.page.js';
 import inventarisDetailPage from './modules/logistik/inventaris/inventaris-detail.page.js';
 import inventarisEditPage from './modules/logistik/inventaris/inventaris-edit.page.js';
-import transaksiPage from './modules/logistik/transaksi/transaksi.page.js';
+import transaksiListPage from './modules/logistik/transaksi/transaksi-list.page.js';
+import transaksiCreatePage from './modules/logistik/transaksi/transaksi-create.page.js';
+import transaksiDetailPage from './modules/logistik/transaksi/transaksi-detail.page.js';
+import transaksiReturnPage from './modules/logistik/transaksi/transaksi-return.page.js';
 import stockOpnamePage from './modules/logistik/stock-opname/stock-opname.page.js';
 import perawatanPage from './modules/logistik/perawatan/perawatan.page.js';
 import katalogListPage from './modules/logistik/katalog/katalog-list.page.js';
@@ -33,7 +36,10 @@ export const routes = [
   subRoute('/logistik/inventaris/tambah', 'Inventaris', '/logistik/inventaris', 'Tambah Inventaris', 'logistik.inventaris', inventarisCreatePage),
   subRoute('/logistik/inventaris/detail', 'Inventaris', '/logistik/inventaris', 'Detail Inventaris', 'logistik.inventaris', inventarisDetailPage),
   subRoute('/logistik/inventaris/edit', 'Inventaris', '/logistik/inventaris', 'Edit Inventaris', 'logistik.inventaris', inventarisEditPage),
-  logistikRoute('/logistik/transaksi', 'Transaksi', 'logistik.transaksi', transaksiPage),
+  logistikRoute('/logistik/transaksi', 'Transaksi', 'logistik.transaksi', transaksiListPage),
+  subRoute('/logistik/transaksi/tambah', 'Transaksi', '/logistik/transaksi', 'Tambah Transaksi', 'logistik.transaksi', transaksiCreatePage),
+  subRoute('/logistik/transaksi/detail', 'Transaksi', '/logistik/transaksi', 'Detail Transaksi', 'logistik.transaksi', transaksiDetailPage),
+  subRoute('/logistik/transaksi/kembali', 'Transaksi', '/logistik/transaksi', 'Pengembalian', 'logistik.transaksi', transaksiReturnPage),
   logistikRoute('/logistik/stock-opname', 'Stock Opname', 'logistik.stock-opname', stockOpnamePage),
   logistikRoute('/logistik/perawatan', 'Perawatan', 'logistik.perawatan', perawatanPage),
   logistikRoute('/logistik/katalog', 'Katalog', 'logistik.katalog', katalogListPage),
