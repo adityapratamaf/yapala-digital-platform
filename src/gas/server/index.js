@@ -37,7 +37,7 @@ const q = (bucket) => ({
 });
 
 export const SCHEMA = {
-  categories: { sheet: 'CATEGORIES', columns: [s('id'), s('name'), b('is_active')] },
+  categories: { sheet: 'CATEGORIES', columns: [s('id'), s('code'), s('name'), b('is_active')] }, // code: D-062
   brands: { sheet: 'BRANDS', columns: [s('id'), s('name'), b('is_active')] },
   uoms: { sheet: 'UOMS', columns: [s('id'), s('name'), b('is_active')] },
   locations: { sheet: 'LOCATIONS', columns: [s('id'), s('name'), s('description'), b('is_active')] },

@@ -93,6 +93,15 @@ export function createInventarisStore({ initialDb } = {}) {
 
   const find = (list, id) => list.find((x) => x.id === id) ?? null;
 
+  /** D-062: kode katalog = <kode kategori>-<3 digit>, urut per kategori. */
+  function nextCatalogCode(category) {
+    const prefix = `${category.code}-`;
+    const nums = db.equipment
+      .filter((e) => typeof e.catalog_code === 'string' && e.catalog_code.startsWith(prefix))
+      .map((e) => Number(e.catalog_code.slice(prefix.length)) || 0);
+    return `${prefix}${pad(Math.max(0, ...nums) + 1, 3)}`;
+  }
+
   function nextVariantCode(equipment) {
     const nums = db.variants
       .filter((v) => v.equipment_id === equipment.id)
@@ -403,15 +412,17 @@ export function createInventarisStore({ initialDb } = {}) {
     },
 
     'equipment.create': (payload = {}, { user } = {}) => {
+      // D-062: kode katalog tidak diterima dari client (dibuat sistem dari kode kategori).
+      if (payload.equipment) delete payload.equipment.catalog_code;
       const existing = payload.equipment_id ? find(db.equipment, payload.equipment_id) : null;
       if (payload.equipment_id && !existing) return fail(ERROR_CODES.VALIDATION_ERROR, 'Data tidak valid.', [{ field: 'equipment_id', message: 'Inventaris tidak ditemukan.' }]);
       const trackingType = existing?.tracking_type ?? payload.equipment?.tracking_type;
       const errors = validateCreatePayload(payload, { trackingType });
       if (!existing && payload.equipment) {
         checkMasterRefs(errors, payload.equipment);
-        if (payload.equipment.catalog_code && db.equipment.some((e) => e.catalog_code === payload.equipment.catalog_code)) {
-          errors.push({ field: 'equipment.catalog_code', message: 'Kode katalog sudah dipakai. Pilih "Tambah varian ke inventaris yang ada" atau gunakan kode lain.' });
-        }
+        // D-062: kode katalog dibuat sistem dari kode kategori – tidak diterima dari client.
+        const cat = find(db.categories, payload.equipment.category_id);
+        if (cat && !cat.code) errors.push({ field: 'equipment.category_id', message: 'Kategori belum memiliki kode; kode katalog tidak dapat dibuat.' });
       }
       (payload.variants ?? []).forEach((v, i) => {
         if (v.brand_id && !find(db.brands, v.brand_id)?.is_active) errors.push({ field: `variants[${i}].brand_id`, message: 'Merk tidak valid atau nonaktif.' });
@@ -427,7 +438,7 @@ export function createInventarisStore({ initialDb } = {}) {
         const e = payload.equipment;
         equipment = {
           id: nextId('equipment', 'EQP', 3),
-          catalog_code: e.catalog_code,
+          catalog_code: nextCatalogCode(find(db.categories, e.category_id)),
           name: e.name.trim(),
           category_id: e.category_id,
           uom_id: e.uom_id,
@@ -475,9 +486,13 @@ export function createInventarisStore({ initialDb } = {}) {
       const errors = validateUpdatePayload(payload);
       checkMasterRefs(errors, payload.equipment ?? {});
       if (payload.variant?.brand_id && !find(db.brands, payload.variant.brand_id)?.is_active) errors.push({ field: 'variant.brand_id', message: 'Merk tidak valid atau nonaktif.' });
+      const e = find(db.equipment, variant.equipment_id);
+      // D-062: kategori terkunci setelah dibuat karena kode katalog diturunkan dari kode kategori.
+      if (payload.equipment && 'category_id' in payload.equipment && payload.equipment.category_id !== e.category_id) {
+        errors.push({ field: 'equipment.category_id', message: 'Kategori tidak dapat diubah setelah inventaris dibuat.' });
+      }
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian formulir.', errors);
 
-      const e = find(db.equipment, variant.equipment_id);
       const at = nowIso();
       const by = user?.name ?? 'Pengguna';
       const labels = {
@@ -487,7 +502,7 @@ export function createInventarisStore({ initialDb } = {}) {
       const norm = (v) => (typeof v === 'string' ? v.trim() || null : v ?? null);
       const changed = [];
       let equipmentChanged = false;
-      ['name', 'category_id', 'uom_id', 'description', 'default_unit_price'].forEach((k) => {
+      ['name', 'uom_id', 'description', 'default_unit_price'].forEach((k) => {
         if (k in (payload.equipment ?? {}) && norm(payload.equipment[k]) !== norm(e[k])) {
           e[k] = norm(payload.equipment[k]);
           changed.push(labels[k]);
@@ -637,7 +652,7 @@ export function createInventarisStore({ initialDb } = {}) {
             type === 'brand'
               ? db.variants.filter((v) => v.brand_id === m.id)
               : db.variants.filter((v) => find(db.equipment, v.equipment_id)?.[type === 'category' ? 'category_id' : 'uom_id'] === m.id);
-          return { id: m.id, name: m.name, is_active: m.is_active, catalog_count: new Set(variants.map((v) => v.equipment_id)).size, variant_count: variants.length };
+          return { id: m.id, code: m.code ?? null, name: m.name, is_active: m.is_active, catalog_count: new Set(variants.map((v) => v.equipment_id)).size, variant_count: variants.length };
         })
         .sort((a, b) => a.name.localeCompare(b.name, 'id'));
       return ok(items, 'Data berhasil diambil.', paginationMeta({ page: 1, pageSize: Math.max(1, items.length), totalItems: items.length }));

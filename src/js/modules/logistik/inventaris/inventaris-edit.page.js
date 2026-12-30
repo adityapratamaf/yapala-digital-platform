@@ -40,13 +40,13 @@ function formHtml(d, m) {
   const a = d.attributes;
   const e = d.equipment;
   const shared = e.variant_count > 1
-    ? `<div class="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">${icon('triangle-alert', { size: 'sm', className: 'mt-0.5' })}<span>Perubahan pada <b>Kategori, Nama, Deskripsi, Satuan, dan Harga Default</b> berlaku untuk seluruh <b>${e.variant_count} varian</b> ${escapeHtml(e.catalog_code)}.</span></div>`
+    ? `<div class="mb-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">${icon('triangle-alert', { size: 'sm', className: 'mt-0.5' })}<span>Perubahan pada <b>Nama, Deskripsi, Satuan, dan Harga Default</b> berlaku untuk seluruh <b>${e.variant_count} varian</b> ${escapeHtml(e.catalog_code)}.</span></div>`
     : '';
   return `${card({
     title: 'Informasi Utama',
     icon: 'info',
     body: `${shared}<div class="grid gap-4 md:grid-cols-2">
-      ${field({ id: 'pe-category', name: 'equipment.category_id', label: 'Kategori', required: true, control: select({ id: 'pe-category', options: opts(m.categories), value: e.category?.id, attributes: { 'data-input': '' } }) })}
+      ${field({ id: 'pe-category', name: 'equipment.category_id', label: 'Kategori', hint: 'Terkunci setelah dibuat (kode katalog diturunkan dari kategori).', control: select({ id: 'pe-category', options: m.categories.map((c) => ({ value: c.id, label: c.code ? `${c.name} (${c.code})` : c.name })), value: e.category?.id, disabled: true, attributes: { 'data-input': '' } }) })}
       ${field({ id: 'pe-name', name: 'equipment.name', label: 'Nama Inventaris', required: true, control: textInput({ id: 'pe-name', value: e.name, attributes: { 'data-input': '' } }) })}
       ${field({ id: 'pe-catalog', name: 'catalog_code', label: 'Kode Katalog', hint: 'Terkunci setelah dibuat.', control: textInput({ id: 'pe-catalog', value: e.catalog_code, readOnly: true, trailing: icon('lock', { size: 'sm' }) }) })}
       ${field({ id: 'pe-variant-code', name: 'variant_code', label: 'Kode Varian', hint: 'Dibuat otomatis oleh sistem.', control: textInput({ id: 'pe-variant-code', value: d.variant_code, readOnly: true, trailing: icon('lock', { size: 'sm' }) }) })}

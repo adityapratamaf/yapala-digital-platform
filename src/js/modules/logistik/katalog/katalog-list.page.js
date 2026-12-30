@@ -208,6 +208,8 @@ function masterTable(items, q) {
     minWidth: 520,
     caption: TABS.find((t) => t.key === q.tab).label,
     columns: [
+      // D-062: kode kategori menjadi awalan kode katalog (CLB-001, CLB-002, …)
+      ...(q.tab === 'kategori' ? [{ key: 'code', label: 'Kode', render: (r) => `<span class="font-semibold text-slate-700">${escapeHtml(r.code ?? '-')}</span>` }] : []),
       { key: 'name', label: 'Nama', render: (r) => `<span class="font-medium text-slate-900">${escapeHtml(r.name)}</span>` },
       { key: 'catalog_count', label: 'Jumlah Katalog', align: 'right', render: (r) => formatNumber(r.catalog_count) },
       { key: 'variant_count', label: 'Jumlah Varian', align: 'right', render: (r) => formatNumber(r.variant_count) },
@@ -215,7 +217,7 @@ function masterTable(items, q) {
       { key: 'link', label: 'Aksi', align: 'right', render: (r) => (link(r) && r.catalog_count ? `<a href="${link(r)}" class="text-sm font-medium text-primary-600 hover:underline">Lihat katalog</a>` : '-') },
     ],
     mobileCard: (r) => `<div class="flex items-center justify-between gap-3">
-      <div><p class="font-medium text-slate-900">${escapeHtml(r.name)}</p><p class="text-sm text-slate-600">${formatNumber(r.catalog_count)} katalog · ${formatNumber(r.variant_count)} varian</p></div>
+      <div><p class="font-medium text-slate-900">${escapeHtml(r.name)}${q.tab === 'kategori' && r.code ? ` <span class="text-slate-500">· ${escapeHtml(r.code)}</span>` : ''}</p><p class="text-sm text-slate-600">${formatNumber(r.catalog_count)} katalog · ${formatNumber(r.variant_count)} varian</p></div>
       ${link(r) && r.catalog_count ? `<a href="${link(r)}" class="text-sm font-medium text-primary-600">Lihat</a>` : activeBadge(r.is_active, 'sm')}
     </div>`,
   });

@@ -64,6 +64,12 @@ Isi `dist/gas/`:
 
 `setupYdp()` aman dijalankan ulang: tidak menimpa data yang sudah ada.
 
+### Reset data contoh (bila format data contoh berubah)
+
+Bila struktur atau format data contoh berubah (mis. **D-062**: format kode katalog `CLB-001`), jalankan fungsi **`resetDataContohYdp`** (file *Setup.js*) **setelah** `npm run gas:push`.
+
+> ⚠️ Fungsi ini **menghapus seluruh data** di semua sheet YDP lalu mengisi ulang data contoh. Hanya untuk tahap spike/pengembangan – jangan dijalankan bila spreadsheet sudah berisi data asli.
+
 ## 4. Deploy web app
 
 - **Project lama (URL tetap):** *Deploy → Manage deployments* → ✏ pada deployment yang ada → *Version: New version* → **Deploy**.

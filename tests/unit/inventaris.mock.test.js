@@ -29,24 +29,24 @@ describe('equipment_variant.list (D-028, D-035)', () => {
   it('satu baris = satu varian, dengan ringkasan stok', async () => {
     const res = await req('equipment_variant.list', { page: 1, page_size: 50 });
     expect(res.meta.total_items).toBe(15);
-    const web = res.data.find((r) => r.variant_code === 'WEB-0001');
-    expect(web).toMatchObject({ id: 'VAR-0001', catalog_code: 'WEB', name: 'Webbing', tracking_type: 'NON_SERIALIZED', is_active: true });
+    const web = res.data.find((r) => r.variant_code === 'CLB-001-0001');
+    expect(web).toMatchObject({ id: 'VAR-0001', catalog_code: 'CLB-001', name: 'Webbing', tracking_type: 'NON_SERIALIZED', is_active: true });
     expect(web.stock).toMatchObject({ AVAILABLE: 7, BORROWED: 0, total: 7 });
   });
 
   it('stok di beberapa lokasi dijumlahkan (D-033)', async () => {
-    const res = await req('equipment_variant.list', { search: 'WEB-0003' });
+    const res = await req('equipment_variant.list', { search: 'CLB-001-0003' });
     expect(res.data[0].stock.total).toBe(6);
   });
 
   it('filter digabung: kategori + tracking + status aktif', async () => {
     const res = await req('equipment_variant.list', { page_size: 50, filters: { category_id: 'CAT-001', tracking_type: ['SERIALIZED'], is_active: ['true'] } });
-    expect(res.data.map((r) => r.variant_code)).toEqual(['CAR-0001', 'CAR-0002']);
+    expect(res.data.map((r) => r.variant_code)).toEqual(['CLB-002-0001', 'CLB-002-0002']);
   });
 
   it('filter nonaktif', async () => {
     const res = await req('equipment_variant.list', { filters: { is_active: [false] } });
-    expect(res.data.map((r) => r.variant_code)).toEqual(['CAR-0003']);
+    expect(res.data.map((r) => r.variant_code)).toEqual(['CLB-002-0003']);
   });
 
   it('filter ketersediaan: hanya varian yang punya stok di kelompok tsb', async () => {
@@ -56,14 +56,14 @@ describe('equipment_variant.list (D-028, D-035)', () => {
 
   it('search mencakup merk dan kategori', async () => {
     const res = await req('equipment_variant.list', { search: 'eiger', page_size: 50 });
-    expect(res.data.map((r) => r.variant_code)).toEqual(['HEL-0001']);
+    expect(res.data.map((r) => r.variant_code)).toEqual(['SFT-001-0001']);
     const camping = await req('equipment_variant.list', { search: 'camping', page_size: 50 });
-    expect(camping.data.map((r) => r.variant_code).sort()).toEqual(['SLB-0001', 'TEN-0001']);
+    expect(camping.data.map((r) => r.variant_code).sort()).toEqual(['CMP-001-0001', 'CMP-002-0001']);
   });
 
   it('sort stok total desc dan sort tidak valid', async () => {
     const res = await req('equipment_variant.list', { sort_by: 'stock_total', sort_order: 'desc', page_size: 3 });
-    expect(res.data[0].variant_code).toBe('ROP-0001');
+    expect(res.data[0].variant_code).toBe('CLB-004-0001');
     expect((await req('equipment_variant.list', { sort_by: 'harga' })).code).toBe('VALIDATION_ERROR');
   });
 });
@@ -71,7 +71,7 @@ describe('equipment_variant.list (D-028, D-035)', () => {
 describe('summary (D-046)', () => {
   it('menghitung per unit untuk varian aktif saja', async () => {
     const res = await req('equipment_variant.summary', {});
-    // CAR-0003 (nonaktif, 2 unit) tidak ikut dihitung.
+    // CLB-002-0003 (nonaktif, 2 unit) tidak ikut dihitung.
     expect(res.data.variant_count).toBe(14);
     expect(res.data.total).toBe(res.data.AVAILABLE + res.data.IN_USE + res.data.BORROWED + res.data.MAINTENANCE + res.data.QUARANTINE);
     expect(res.data.total).toBe(156);
@@ -81,7 +81,7 @@ describe('summary (D-046)', () => {
 describe('equipment_variant.get', () => {
   it('detail Serialized berisi unit dengan kode otomatis', async () => {
     const res = await req('equipment_variant.get', { id: 'VAR-0004' });
-    expect(res.data.units.map((u) => u.inventory_code)).toEqual(['CAR-0001-01', 'CAR-0001-02', 'CAR-0001-03', 'CAR-0001-04']);
+    expect(res.data.units.map((u) => u.inventory_code)).toEqual(['CLB-002-0001-01', 'CLB-002-0001-02', 'CLB-002-0001-03', 'CLB-002-0001-04']);
     expect(res.data.effective_unit_price).toBe(165000);
     expect(res.data.equipment.variant_count).toBe(3);
   });
@@ -98,9 +98,9 @@ describe('equipment_variant.get', () => {
   });
 });
 
-describe('equipment.create (D-029, D-030)', () => {
+describe('equipment.create (D-029, D-062)', () => {
   const newEquipment = {
-    equipment: { catalog_code: 'PUL', name: 'Pulley', category_id: 'CAT-001', uom_id: 'UOM-001', tracking_type: 'SERIALIZED', description: '', default_unit_price: 300000 },
+    equipment: { name: 'Pulley', category_id: 'CAT-001', uom_id: 'UOM-001', tracking_type: 'SERIALIZED', description: '', default_unit_price: 300000 },
     variants: [
       { brand_id: 'BRD-001', color: 'Oranye', unit_price: null, units: [{ location_id: 'LOC-001', serial_number: 'SN-1', acquisition_date: '2026-12-01', acquisition_price: 280000 }, { location_id: 'LOC-002' }] },
       { brand_id: null, model: 'Ganda', units: [] },
@@ -110,27 +110,40 @@ describe('equipment.create (D-029, D-030)', () => {
   it('membuat equipment + varian + unit dengan kode otomatis dan stok awal', async () => {
     const res = await req('equipment.create', newEquipment);
     expect(res.success).toBe(true);
-    expect(res.data.variants.map((v) => v.variant_code)).toEqual(['PUL-0001', 'PUL-0002']);
+    // Climbing (CLB) sudah punya CLB-001 s.d. CLB-004 → katalog baru CLB-005
+    expect(res.data.variants.map((v) => v.variant_code)).toEqual(['CLB-005-0001', 'CLB-005-0002']);
     expect(res.data.variants[0].stock.AVAILABLE).toBe(2);
     expect(res.data.variants[1].stock.total).toBe(0);
     const detail = await req('equipment_variant.get', { id: res.data.variants[0].id });
-    expect(detail.data.units.map((u) => u.inventory_code)).toEqual(['PUL-0001-01', 'PUL-0001-02']);
+    expect(detail.data.units.map((u) => u.inventory_code)).toEqual(['CLB-005-0001-01', 'CLB-005-0001-02']);
     expect(detail.data.created_by).toBe('Penguji');
     const ledger = await req('stock_transaction.list', { filters: { variant_id: res.data.variants[0].id } });
     expect(ledger.data[0]).toMatchObject({ type: 'INITIAL_STOCK' });
   });
 
-  it('kode katalog harus unik dan huruf kapital', async () => {
-    const dup = await req('equipment.create', { ...newEquipment, equipment: { ...newEquipment.equipment, catalog_code: 'WEB' } });
-    expect(dup.code).toBe('VALIDATION_ERROR');
-    expect(dup.errors.map((e) => e.field)).toContain('equipment.catalog_code');
-    const lower = await req('equipment.create', { ...newEquipment, equipment: { ...newEquipment.equipment, catalog_code: 'pu l' } });
-    expect(lower.errors.map((e) => e.field)).toContain('equipment.catalog_code');
+  it('kode katalog dibuat dari kode kategori; kiriman client diabaikan (D-062)', async () => {
+    const res = await req('equipment.create', { ...newEquipment, equipment: { ...newEquipment.equipment, category_id: 'CAT-002', catalog_code: 'pu l' } });
+    expect(res.success).toBe(true);
+    expect(res.data.variants[0].catalog_code).toBe('SFT-002');
+    const camping = await req('equipment.create', { equipment: { name: 'Matras', category_id: 'CAT-003', uom_id: 'UOM-001', tracking_type: 'NON_SERIALIZED' }, variants: [{}] });
+    expect(camping.data.variants[0].variant_code).toBe('CMP-003-0001');
+  });
+
+  it('kategori tidak dapat diubah lewat update (D-062)', async () => {
+    const v = (await req('equipment_variant.get', { id: 'VAR-0001' })).data;
+    const res = await req('equipment_variant.update', {
+      id: v.id,
+      updated_at: v.updated_at,
+      equipment: { name: v.name, category_id: 'CAT-002', uom_id: v.uom.id },
+      variant: {},
+    });
+    expect(res.code).toBe('VALIDATION_ERROR');
+    expect(res.errors.map((e) => e.field)).toContain('equipment.category_id');
   });
 
   it('menambah varian ke equipment yang ada melanjutkan nomor varian', async () => {
     const res = await req('equipment.create', { equipment_id: 'EQP-001', variants: [{ color: 'Merah', length: '3 m', initial_stock: [{ location_id: 'LOC-002', quantity: 5 }] }] });
-    expect(res.data.variants[0].variant_code).toBe('WEB-0004');
+    expect(res.data.variants[0].variant_code).toBe('CLB-001-0004');
     expect(res.data.variants[0].stock.AVAILABLE).toBe(5);
   });
 
@@ -216,7 +229,7 @@ describe('stock_in (D-032, D-047)', () => {
   it('Serialized: unit baru mendapat kode lanjutan', async () => {
     const v = (await req('equipment_variant.get', { id: 'VAR-0004' })).data;
     const res = await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', notes: 'Hibah', units: [{ location_id: 'LOC-001', serial_number: null }] });
-    expect(res.data.units.at(-1).inventory_code).toBe('CAR-0001-05');
+    expect(res.data.units.at(-1).inventory_code).toBe('CLB-002-0001-05');
   });
 
   it('keterangan wajib, varian nonaktif ditolak', async () => {

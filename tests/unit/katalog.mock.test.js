@@ -22,10 +22,10 @@ describe('Katalog read-only (D-059)', () => {
   it('satu baris = satu equipment, status aktif bila ≥ 1 varian aktif', async () => {
     const res = await req('catalog.list', { page_size: 50 });
     expect(res.meta.total_items).toBe(10);
-    const car = res.data.find((r) => r.catalog_code === 'CAR');
+    const car = res.data.find((r) => r.catalog_code === 'CLB-002');
     expect(car).toMatchObject({ name: 'Carabiner', variant_count: 3, active_variant_count: 2, is_active: true, tracking_type: 'SERIALIZED' });
     expect(car.brands.map((b) => b.name).sort()).toEqual(['Black Diamond', 'Petzl']);
-    expect(res.data.find((r) => r.catalog_code === 'WEB').stock.total).toBe(16);
+    expect(res.data.find((r) => r.catalog_code === 'CLB-001').stock.total).toBe(16);
   });
 
   it('default urut nama A–Z; filter & search', async () => {
@@ -33,9 +33,9 @@ describe('Katalog read-only (D-059)', () => {
     const names = res.data.map((r) => r.name);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'id')));
     const climbing = await req('catalog.list', { page_size: 50, filters: { category_id: 'CAT-001', tracking_type: ['NON_SERIALIZED'] } });
-    expect(climbing.data.map((r) => r.catalog_code).sort()).toEqual(['FIG', 'ROP', 'WEB']);
+    expect(climbing.data.map((r) => r.catalog_code).sort()).toEqual(['CLB-001', 'CLB-003', 'CLB-004']);
     const petzl = await req('catalog.list', { search: 'petzl', page_size: 50 });
-    expect(petzl.data.map((r) => r.catalog_code).sort()).toEqual(['CAR', 'FIG']);
+    expect(petzl.data.map((r) => r.catalog_code).sort()).toEqual(['CLB-002', 'CLB-003']);
     expect((await req('catalog.list', { filters: { is_active: [false] } })).data).toHaveLength(0);
     expect((await req('catalog.list', { sort_by: 'harga' })).code).toBe('VALIDATION_ERROR');
   });
@@ -47,7 +47,7 @@ describe('Katalog read-only (D-059)', () => {
 
   it('estimasi nilai = harga referensi × stok, dipisah aktif/nonaktif (D-060)', async () => {
     const res = await req('catalog.summary', {});
-    // Nonaktif: CAR-0003 → 2 unit × harga default Rp 150.000
+    // Nonaktif: CLB-002-0003 → 2 unit × harga default Rp 150.000
     expect(res.data.value_inactive).toBe(300000);
     expect(res.data.value_active).toBe(20065000);
     expect(res.data.value_total).toBe(res.data.value_active + res.data.value_inactive);
@@ -60,7 +60,7 @@ describe('Katalog read-only (D-059)', () => {
   it('varian tanpa harga dihitung Rp 0 dan dilaporkan', async () => {
     const before = (await req('catalog.summary', {})).data;
     await req('equipment.create', {
-      equipment: { catalog_code: 'TES', name: 'Tanpa Harga', category_id: 'CAT-001', uom_id: 'UOM-001', tracking_type: 'NON_SERIALIZED', default_unit_price: null },
+      equipment: { name: 'Tanpa Harga', category_id: 'CAT-001', uom_id: 'UOM-001', tracking_type: 'NON_SERIALIZED', default_unit_price: null },
       variants: [{ unit_price: null, initial_stock: [{ location_id: 'LOC-001', quantity: 5 }] }],
     });
     const after = (await req('catalog.summary', {})).data;
@@ -70,7 +70,7 @@ describe('Katalog read-only (D-059)', () => {
 
   it('detail berisi varian; ID tidak ada → NOT_FOUND', async () => {
     const res = await req('catalog.get', { id: 'EQP-001' });
-    expect(res.data.variants.map((v) => v.variant_code)).toEqual(['WEB-0001', 'WEB-0002', 'WEB-0003']);
+    expect(res.data.variants.map((v) => v.variant_code)).toEqual(['CLB-001-0001', 'CLB-001-0002', 'CLB-001-0003']);
     expect((await req('catalog.get', { id: 'EQP-999' })).code).toBe('NOT_FOUND');
   });
 
@@ -84,8 +84,8 @@ describe('Katalog read-only (D-059)', () => {
 
   it('riwayat stok & perubahan digabung dari semua varian equipment', async () => {
     const ledger = await req('stock_transaction.list', { filters: { equipment_id: 'EQP-001' } });
-    expect(ledger.data.map((t) => t.variant_code).sort()).toEqual(['WEB-0001', 'WEB-0002', 'WEB-0003']);
+    expect(ledger.data.map((t) => t.variant_code).sort()).toEqual(['CLB-001-0001', 'CLB-001-0002', 'CLB-001-0003']);
     const logs = await req('change_log.list', { filters: { equipment_id: 'EQP-001' } });
-    expect(new Set(logs.data.map((c) => c.variant_code))).toEqual(new Set(['WEB-0001', 'WEB-0002', 'WEB-0003']));
+    expect(new Set(logs.data.map((c) => c.variant_code))).toEqual(new Set(['CLB-001-0001', 'CLB-001-0002', 'CLB-001-0003']));
   });
 });

@@ -36,11 +36,11 @@ test.describe('Katalog read-only (D-059)', () => {
 
   test('detail: varian, riwayat stok & perubahan gabungan, tanpa aksi ubah', async ({ page }, testInfo) => {
     await page.goto('/#/logistik/katalog/detail?id=EQP-001');
-    await expect(page.locator('[data-catalog-code]')).toHaveText('WEB');
-    await expect(page.locator('[data-tab-panel] [data-row-id]:visible').filter({ hasText: 'WEB-0' })).toHaveCount(3);
+    await expect(page.locator('[data-catalog-code]')).toHaveText('CLB-001');
+    await expect(page.locator('[data-tab-panel] [data-row-id]:visible').filter({ hasText: 'CLB-001-0' })).toHaveCount(3);
     await expect(page.getByRole('button', { name: /Edit|Hapus|Nonaktifkan|Tambah/ })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Riwayat Stok' }).click();
-    await expect(page.locator('[data-ledger]')).toContainText('WEB-0003');
+    await expect(page.locator('[data-ledger]')).toContainText('CLB-001-0003');
     await page.getByRole('tab', { name: 'Riwayat Perubahan' }).click();
     await expect(page.locator('[data-logs]')).toContainText('Penambahan data');
     await page.getByRole('tab', { name: 'Riwayat Transaksi' }).click();
@@ -51,7 +51,7 @@ test.describe('Katalog read-only (D-059)', () => {
 
   test('tautan varian menuju Detail Inventaris', async ({ page }) => {
     await page.goto('/#/logistik/katalog/detail?id=EQP-002');
-    await page.locator('[data-tab-panel] a', { hasText: 'CAR-0001' }).first().click();
+    await page.locator('[data-tab-panel] a', { hasText: 'CLB-002-0001' }).first().click();
     await expect(page).toHaveURL(/#\/logistik\/inventaris\/detail\?id=VAR-0004/);
   });
 

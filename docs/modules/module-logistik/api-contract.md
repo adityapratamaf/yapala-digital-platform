@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.8 |
+| Versi | 0.9 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -371,9 +371,9 @@ Request  :
   {
     equipment_id?: string,                 // diisi bila menambah varian ke equipment yang ada
     equipment?: {                          // diisi bila equipment baru
-      catalog_code: string,                // wajib, huruf kapital A–Z, unik (D-030)
+      // catalog_code TIDAK dikirim – dibuat sistem: <kode kategori>-<3 digit> (D-062); bila dikirim, diabaikan
       name: string,                        // wajib, tidak boleh hanya spasi
-      category_id: string, uom_id: string, // wajib, valid & aktif
+      category_id: string, uom_id: string, // wajib, valid & aktif; kategori wajib memiliki code
       tracking_type: "SERIALIZED" | "NON_SERIALIZED",
       description: string | null,          // maks 250 karakter
       default_unit_price: number | null    // ≥ 0
@@ -404,7 +404,8 @@ Request  :
   }
 Response : data = VariantDetail
 Error    : NOT_FOUND, CONFLICT (updated_at berbeda, D-026), VALIDATION_ERROR
-Rules    : catalog_code, variant_code, tracking_type, dan stok TIDAK dapat diubah lewat operasi ini
+Rules    : category_id ditolak bila berbeda dari nilai saat ini (VALIDATION_ERROR, D-062).
+           catalog_code, variant_code, tracking_type, dan stok TIDAK dapat diubah lewat operasi ini
            (D-030, D-032, D-038). Bila field equipment berubah, updated_at seluruh varian equipment ikut berubah.
 Status   : Draft
 ```
@@ -530,7 +531,7 @@ Status: belum didefinisikan (Fase 7).
 ```text
 Tujuan   : Pilihan dropdown master data (dipakai Inventaris, Fase 2).
 Request  : – (tanpa parameter)
-Response : data = [{ id, name, is_active, description? (location) }]  – hanya data aktif
+Response : data = [{ id, name, is_active, code? (category, D-062), description? (location) }]  – hanya data aktif
            meta = pagination (satu halaman berisi semua data)
 Rules    : pengelolaan master data (tambah/ubah) belum termasuk scope; frontend meng-cache selama sesi
 Status   : Draft
@@ -566,3 +567,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.6 | 2026-12-30 | Operasi Katalog read-only §5.2 (`catalog.list`, `summary`, `export`, `get`, `master_summary`) dan filter `equipment_id` pada riwayat (D-059). |
 | 0.7 | 2026-12-30 | `catalog.summary` ditambah estimasi nilai inventaris (`value_total`, `value_active`, `value_inactive`, `unpriced_variant_count`) dan jumlah varian aktif/nonaktif (D-060). |
 | 0.8 | 2026-12-30 | Transport ditetapkan `google.script.run` → `api(operation, payloadJson)` (D-061, OQ-001 dijawab); backend spike GAS mengimplementasikan operasi Inventaris, Katalog, master data, dan `current_user.get` (identitas dari sesi Google). |
+| 0.9 | 2026-12-31 | D-062: kategori memiliki `code`; `equipment.create` tidak lagi menerima `catalog_code` (dibuat sistem `<KODE KATEGORI>-<3 digit>`); `equipment_variant.update` menolak perubahan `category_id`; `catalog.master_summary` (kategori) menyertakan `code`. |

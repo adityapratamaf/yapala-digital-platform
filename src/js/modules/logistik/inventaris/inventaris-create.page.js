@@ -56,7 +56,7 @@ function initialState() {
     step: 0,
     mode: 'new',
     equipment_id: '',
-    equipment: { catalog_code: '', name: '', category_id: '', uom_id: '', tracking_type: '', description: '', default_unit_price: '' },
+    equipment: { name: '', category_id: '', uom_id: '', tracking_type: '', description: '', default_unit_price: '' },
     variants: [emptyVariant()],
     duplicateFrom: null,
   };
@@ -80,6 +80,19 @@ function setPath(obj, path, value) {
 }
 
 const opts = (list) => list.map((x) => ({ value: x.id, label: x.name }));
+const categoryOpts = (list) => list.map((c) => ({ value: c.id, label: c.code ? `${c.name} (${c.code})` : c.name }));
+
+/**
+ * D-062: perkiraan kode katalog = <kode kategori>-<3 digit berikutnya>.
+ * Hanya pratinjau; kode final dibuat sistem (backend) saat disimpan.
+ */
+function previewCatalogCode(m, categoryId) {
+  const cat = m.categories.find((c) => c.id === categoryId);
+  if (!cat?.code) return '';
+  const prefix = `${cat.code}-`;
+  const nums = m.equipment.filter((e) => e.catalog_code?.startsWith(prefix)).map((e) => Number(e.catalog_code.slice(prefix.length)) || 0);
+  return `${prefix}${String(Math.max(0, ...nums) + 1).padStart(3, '0')}`;
+}
 
 /* ---------- render langkah ---------- */
 
@@ -90,7 +103,7 @@ function guideHtml() {
   </details>`;
   return `<div class="space-y-2">
     ${item('Tipe Tracking', '<b>Serialized</b>: setiap barang dicatat per unit dengan kode inventaris unik (mis. carabiner, helm). <b>Non-Serialized</b>: barang dicatat berdasarkan jumlah stok per varian dan lokasi (mis. webbing). Tipe tracking tidak dapat diubah setelah disimpan.')}
-    ${item('Kode Katalog', 'Kode umum inventaris dalam huruf kapital tanpa spasi (contoh: WEB, CAR, FIG). Kode varian (WEB-0001) dan kode unit (CAR-0001-01) dibuat otomatis oleh sistem. Kode katalog tidak dapat diubah setelah disimpan.')}
+    ${item('Kode Katalog', 'Dibuat otomatis dari kode kategori: <b>&lt;KODE KATEGORI&gt;-&lt;nomor urut&gt;</b>, mis. Climbing (CLB) → CLB-005. Kode varian (CLB-005-0001) dan kode unit (CLB-005-0001-01) juga dibuat sistem. Kategori dan kode katalog tidak dapat diubah setelah disimpan.')}
     ${item('Varian Inventaris', 'Satu inventaris dapat memiliki beberapa varian, misalnya berbeda warna, panjang, ukuran, model, atau merk. Merk diisi per varian dan boleh kosong.')}
     ${item('Satuan & Harga', 'Satuan dipilih dari master satuan. Harga default berlaku untuk semua varian; harga varian (opsional) menggantikan harga default. Harga perolehan dicatat per unit Serialized.')}
   </div>
@@ -132,9 +145,9 @@ function stepOne(s, m) {
       title: 'Informasi Utama',
       icon: 'info',
       body: `<div class="grid gap-4 md:grid-cols-2">
-        ${field({ id: 'pc-category', name: 'equipment.category_id', label: 'Kategori', required: true, control: select({ id: 'pc-category', placeholder: 'Pilih kategori', options: opts(m.categories), value: e.category_id, attributes: { 'data-bind': 'equipment.category_id' } }) })}
+        ${field({ id: 'pc-category', name: 'equipment.category_id', label: 'Kategori', required: true, control: select({ id: 'pc-category', placeholder: 'Pilih kategori', options: categoryOpts(m.categories), value: e.category_id, attributes: { 'data-bind': 'equipment.category_id' } }) })}
         ${field({ id: 'pc-name', name: 'equipment.name', label: 'Nama Inventaris', required: true, control: textInput({ id: 'pc-name', value: e.name, placeholder: 'Contoh: Webbing', attributes: { 'data-bind': 'equipment.name' } }) })}
-        ${field({ id: 'pc-code', name: 'equipment.catalog_code', label: 'Kode Katalog', required: true, hint: 'Kode umum inventaris (contoh: WEB, CAR, FIG). Huruf kapital.', control: textInput({ id: 'pc-code', value: e.catalog_code, placeholder: 'WEB', autocomplete: 'off', attributes: { 'data-bind': 'equipment.catalog_code', 'data-uppercase': '' } }) })}
+        ${field({ id: 'pc-code', name: 'equipment.catalog_code', label: 'Kode Katalog', hint: 'Terisi otomatis dari kategori. Nomor final ditetapkan sistem saat disimpan.', control: textInput({ id: 'pc-code', value: previewCatalogCode(m, e.category_id), placeholder: 'Pilih kategori terlebih dahulu', readOnly: true, trailing: icon('lock', { size: 'sm' }), attributes: { 'aria-readonly': 'true' } }) })}
         ${field({ id: 'pc-desc', name: 'equipment.description', label: 'Deskripsi', maxLength: DESCRIPTION_MAX, value: e.description, control: textarea({ id: 'pc-desc', value: e.description, rows: 3, maxLength: DESCRIPTION_MAX, placeholder: 'Kegunaan atau keterangan umum inventaris', attributes: { 'data-bind': 'equipment.description' } }) })}
       </div>`,
     })}
@@ -301,7 +314,7 @@ function stepThree(s, m, eq) {
     <div><dt class="text-slate-500">Mode</dt><dd class="font-medium text-slate-900">${s.mode === 'existing' ? 'Tambah varian ke inventaris yang ada' : 'Inventaris baru'}</dd></div>
     <div><dt class="text-slate-500">Kategori</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.category_name ?? name(m.categories, eq.category_id))}</dd></div>
     <div><dt class="text-slate-500">Nama Inventaris</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.name)}</dd></div>
-    <div><dt class="text-slate-500">Kode Katalog</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.catalog_code)}</dd></div>
+    <div><dt class="text-slate-500">Kode Katalog</dt><dd class="font-medium text-slate-900">${escapeHtml(eq.catalog_code)}${eq.catalog_code_preview ? ' <span class="text-xs font-normal text-slate-500">(perkiraan)</span>' : ''}</dd></div>
     <div><dt class="text-slate-500">Tipe Tracking</dt><dd class="mt-0.5">${trackingBadge(eq.tracking_type, 'sm')}</dd></div>
     <div><dt class="text-slate-500">Satuan</dt><dd class="font-medium text-slate-900">${escapeHtml(name(m.uoms, eq.uom_id))}</dd></div>
     <div><dt class="text-slate-500">Harga Default</dt><dd class="font-medium text-slate-900">${parseMoney(eq.default_unit_price) === null ? '-' : formatCurrency(parseMoney(eq.default_unit_price))}</dd></div>
@@ -350,7 +363,7 @@ function createController(root, ctx) {
         ? { catalog_code: e.catalog_code, name: e.name, category_id: e.category?.id, category_name: e.category?.name, uom_id: e.uom?.id, tracking_type: e.tracking_type, description: e.description, default_unit_price: e.default_unit_price ?? '' }
         : { catalog_code: '', name: '', tracking_type: '', uom_id: '' };
     }
-    return s.equipment;
+    return { ...s.equipment, catalog_code: previewCatalogCode(m, s.equipment.category_id), catalog_code_preview: true };
   }
 
   function shell() {
@@ -393,7 +406,7 @@ function createController(root, ctx) {
     const eq = currentEquipment();
     if (step === 0) {
       if (s.mode === 'existing') return s.equipment_id ? [] : [{ field: 'equipment_id', message: 'Pilih kode katalog inventaris.' }];
-      return validateEquipment({ ...s.equipment, catalog_code: s.equipment.catalog_code.trim(), default_unit_price: parseMoney(s.equipment.default_unit_price) });
+      return validateEquipment({ ...s.equipment, default_unit_price: parseMoney(s.equipment.default_unit_price) });
     }
     if (step === 1) {
       const payload = buildPayload();
@@ -442,7 +455,6 @@ function createController(root, ctx) {
     if (s.mode === 'existing') return { equipment_id: s.equipment_id, variants };
     return {
       equipment: {
-        catalog_code: s.equipment.catalog_code.trim(),
         name: s.equipment.name.trim(),
         category_id: s.equipment.category_id,
         uom_id: s.equipment.uom_id,
@@ -490,6 +502,11 @@ function createController(root, ctx) {
     on(root, 'change', '[data-bind]', (_e, input) => {
       setPath(s, input.dataset.bind, input.value);
       if (input.dataset.bind === 'equipment_id') renderStep();
+      // D-062: perbarui pratinjau kode katalog saat kategori dipilih.
+      if (input.dataset.bind === 'equipment.category_id') {
+        const code = el('#pc-code');
+        if (code) code.value = previewCatalogCode(m, input.value);
+      }
     }),
     on(root, 'change', 'input[name="create_mode"]', (_e, input) => {
       s.mode = input.value;

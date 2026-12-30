@@ -46,3 +46,26 @@ function setupYdp() {
   console.log('Sheet baru: ' + (created.length ? created.join(', ') : '-'));
   return ss.getUrl();
 }
+
+/**
+ * ⚠️ MENGHAPUS SELURUH DATA di semua sheet YDP lalu mengisi ulang data contoh.
+ * Dipakai saat struktur/format data contoh berubah (mis. D-062: format kode katalog baru).
+ * Hanya untuk tahap spike/pengembangan – JANGAN dijalankan bila sudah berisi data asli.
+ */
+function resetDataContohYdp() {
+  var ss = getSpreadsheet_();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var seed = YDP.buildSeedDb();
+    YDP.TABLES.forEach(function (table) {
+      var name = YDP.SCHEMA[table].sheet;
+      var sheet = ss.getSheetByName(name) || ss.insertSheet(name);
+      writeTable_(sheet, table, seed[table]);
+    });
+    SpreadsheetApp.flush();
+    console.log('Data contoh diisi ulang: ' + ss.getUrl());
+  } finally {
+    lock.releaseLock();
+  }
+}

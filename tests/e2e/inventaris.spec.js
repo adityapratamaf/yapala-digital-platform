@@ -24,8 +24,8 @@ test.describe('Daftar Inventaris (D-028, D-035, D-046)', () => {
 
   test('search, segmented tracking, filter nonaktif, dan pagination tercermin di URL', async ({ page }, testInfo) => {
     await openList(page);
-    await page.locator('#inventaris-search').fill('WEB');
-    await expect(page).toHaveURL(/search=WEB/);
+    await page.locator('#inventaris-search').fill('CLB-001');
+    await expect(page).toHaveURL(/search=CLB-001/);
     await expect(summary(page)).toHaveText('Menampilkan 1 – 3 dari 3 inventaris');
 
     await page.goto('/#/logistik/inventaris');
@@ -35,7 +35,7 @@ test.describe('Daftar Inventaris (D-028, D-035, D-046)', () => {
 
     await page.goto('/#/logistik/inventaris?active=false');
     await expect(summary(page)).toHaveText('Menampilkan 1 – 1 dari 1 inventaris');
-    await expect(rows(page).first()).toContainText('CAR-0003');
+    await expect(rows(page).first()).toContainText('CLB-002-0003');
     if (!isDesktop(testInfo)) await expect(page.locator('[data-filter-open="inventaris-filter"] [data-filter-count]')).toHaveText('1');
 
     await page.goto('/#/logistik/inventaris');
@@ -52,17 +52,17 @@ test.describe('Daftar Inventaris (D-028, D-035, D-046)', () => {
   });
 
   test('export CSV sesuai filter (D-043)', async ({ page }) => {
-    await openList(page, '?search=WEB');
+    await openList(page, '?search=CLB-001');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export', exact: true }).click()]);
     expect(download.suggestedFilename()).toMatch(/^inventaris-\d{4}-\d{2}-\d{2}\.csv$/);
     const content = await (await download.createReadStream()).toArray();
     const text = Buffer.concat(content).toString('utf8');
     expect(text).toContain('Kode Varian;Kode Katalog;Nama');
-    expect(text.match(/WEB-000\d/g)).toHaveLength(3);
+    expect(text.match(/CLB-001-000\d/g)).toHaveLength(3);
   });
 
   test('aksi massal nonaktifkan dengan konfirmasi (D-044)', async ({ page }) => {
-    await openList(page, '?search=WEB');
+    await openList(page, '?search=CLB-001');
     const checks = page.locator('[data-list-body] [data-action="select-row"]:visible');
     await checks.nth(0).check();
     await checks.nth(1).check();
@@ -76,17 +76,17 @@ test.describe('Daftar Inventaris (D-028, D-035, D-046)', () => {
   test('menu "…" per baris tampil penuh (tidak terpotong tabel)', async ({ page }) => {
     await openList(page);
     await rows(page).first().getByRole('button', { name: /Aksi lain untuk/ }).click();
-    const menu = page.getByRole('menu', { name: /Aksi CAR-0001/ }).first();
+    const menu = page.getByRole('menu', { name: /Aksi CLB-001-0001/ }).first();
     await expect(menu).toBeVisible();
     await expect(menu).toBeInViewport({ ratio: 1 });
-    await expect(menu.getByRole('menuitem')).toHaveText(['Lihat Detail', 'Edit', 'Tambah Unit', 'Duplikasi', 'Nonaktifkan']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['Lihat Detail', 'Edit', 'Tambah Stok', 'Duplikasi', 'Nonaktifkan']);
   });
 });
 
 test.describe('Detail Inventaris (D-041)', () => {
   test('menampilkan data varian, stok per lokasi, dan riwayat', async ({ page }, testInfo) => {
     await page.goto('/#/logistik/inventaris/detail?id=VAR-0003');
-    await expect(page.locator('[data-variant-code]')).toHaveText('WEB-0003');
+    await expect(page.locator('[data-variant-code]')).toHaveText('CLB-001-0003');
     await expect(page.getByRole('heading', { name: 'Webbing', level: 2 })).toBeVisible();
     await page.getByRole('tab', { name: 'Stok & Lokasi' }).click();
     await expect(page).toHaveURL(/tab=stok/);
@@ -103,7 +103,7 @@ test.describe('Detail Inventaris (D-041)', () => {
   test('Serialized menampilkan unit dengan kode otomatis', async ({ page }) => {
     await page.goto('/#/logistik/inventaris/detail?id=VAR-0004&tab=stok');
     await expect(page.locator('[data-unit-code]')).toHaveCount(4);
-    await expect(page.locator('[data-unit-code="CAR-0001-01"]')).toBeVisible();
+    await expect(page.locator('[data-unit-code="CLB-002-0001-01"]')).toBeVisible();
   });
 
   test('ID tidak ditemukan / kosong menampilkan not-found state', async ({ page }) => {
@@ -115,7 +115,7 @@ test.describe('Detail Inventaris (D-041)', () => {
 
   test('Tambah Stok: keterangan wajib, lalu stok bertambah (D-032, D-047)', async ({ page }) => {
     await page.goto('/#/logistik/inventaris/detail?id=VAR-0001');
-    await expect(page.locator('[data-variant-code]')).toHaveText('WEB-0001');
+    await expect(page.locator('[data-variant-code]')).toHaveText('CLB-001-0001');
     await page.getByRole('button', { name: 'Aksi lain' }).click();
     await page.getByRole('menuitem', { name: 'Tambah Stok' }).click();
     const dialog = page.getByRole('dialog');
@@ -131,7 +131,7 @@ test.describe('Detail Inventaris (D-041)', () => {
 
   test('Nonaktifkan lalu Aktifkan kembali (D-037)', async ({ page }) => {
     await page.goto('/#/logistik/inventaris/detail?id=VAR-0002');
-    await expect(page.locator('[data-variant-code]')).toHaveText('WEB-0002');
+    await expect(page.locator('[data-variant-code]')).toHaveText('CLB-001-0002');
     await page.getByRole('button', { name: 'Aksi lain' }).click();
     await page.getByRole('menuitem', { name: 'Nonaktifkan' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Ya, Nonaktifkan' }).click();
@@ -154,8 +154,9 @@ test.describe('Tambah Inventaris (D-029, D-030)', () => {
 
     await page.locator('#pc-category').selectOption('CAT-003');
     await page.locator('#pc-name').fill('Matras');
-    await page.locator('#pc-code').fill('mat');
-    await expect(page.locator('#pc-code')).toHaveValue('MAT');
+    // D-062: kode katalog terisi otomatis dari kategori (Camping = CMP; sudah ada CMP-001, CMP-002)
+    await expect(page.locator('#pc-code')).toHaveValue('CMP-003');
+    await expect(page.locator('#pc-code')).toHaveAttribute('readonly', '');
     await page.locator('input[name="tracking_type"][value="NON_SERIALIZED"]').check();
     await page.locator('#pc-uom').selectOption('UOM-001');
     await page.locator('#pc-price').fill('120000');
@@ -176,22 +177,19 @@ test.describe('Tambah Inventaris (D-029, D-030)', () => {
     await page.screenshot({ path: testInfo.outputPath('inventaris-create-confirm.png'), fullPage: true });
     await page.getByRole('button', { name: 'Simpan Inventaris' }).click();
     await expect(page).toHaveURL(/#\/logistik\/inventaris\/detail\?id=VAR-/);
-    await expect(page.locator('[data-variant-code]')).toHaveText('MAT-0001');
+    await expect(page.locator('[data-variant-code]')).toHaveText('CMP-003-0001');
     await expect(page.getByText('Total Stok').locator('..')).toContainText('8 unit');
   });
 
-  test('kode katalog duplikat ditolak mock service dan kembali ke langkah 1', async ({ page }) => {
+  test('kode katalog otomatis mengikuti kategori dan tidak bisa diketik (D-062)', async ({ page }) => {
     await page.goto('/#/logistik/inventaris/tambah');
+    await expect(page.locator('#pc-code')).toHaveValue('');
     await page.locator('#pc-category').selectOption('CAT-001');
-    await page.locator('#pc-name').fill('Webbing Lain');
-    await page.locator('#pc-code').fill('WEB');
-    await page.locator('input[name="tracking_type"][value="NON_SERIALIZED"]').check();
-    await page.locator('#pc-uom').selectOption('UOM-001');
-    await page.getByRole('button', { name: 'Lanjutkan' }).click();
-    await page.getByRole('button', { name: 'Lanjutkan' }).click();
-    await page.getByRole('button', { name: 'Simpan Inventaris' }).click();
-    await expect(page.locator('[data-error-for="equipment.catalog_code"]')).toContainText('Kode katalog sudah dipakai');
-    await expect(page.locator('#pc-code')).toBeVisible();
+    await expect(page.locator('#pc-code')).toHaveValue('CLB-005');
+    await page.locator('#pc-category').selectOption('CAT-002');
+    await expect(page.locator('#pc-code')).toHaveValue('SFT-002');
+    await expect(page.locator('#pc-code')).toHaveAttribute('readonly', '');
+    await expect(page.locator('#pc-category-btn')).toContainText('Safety (SFT)');
   });
 
   test('tambah varian Serialized ke equipment yang ada (kode lanjutan)', async ({ page }) => {
@@ -207,14 +205,14 @@ test.describe('Tambah Inventaris (D-029, D-030)', () => {
     await expect(page.getByText('3 unit · kode unit dibuat otomatis saat disimpan')).toBeVisible();
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
     await page.getByRole('button', { name: 'Simpan Inventaris' }).click();
-    await expect(page.locator('[data-variant-code]')).toHaveText('HEL-0002');
+    await expect(page.locator('[data-variant-code]')).toHaveText('SFT-001-0002');
     await page.getByRole('tab', { name: 'Stok & Lokasi' }).click();
-    await expect(page.locator('[data-unit-code] td:first-child')).toHaveText(['HEL-0002-01', 'HEL-0002-02', 'HEL-0002-03']);
+    await expect(page.locator('[data-unit-code] td:first-child')).toHaveText(['SFT-001-0002-01', 'SFT-001-0002-02', 'SFT-001-0002-03']);
   });
 
   test('duplikasi mengisi equipment dan atribut tanpa stok (D-044)', async ({ page }) => {
     await page.goto('/#/logistik/inventaris/tambah?duplicate_from=VAR-0004');
-    await expect(page.getByText('Duplikasi dari CAR-0001')).toBeVisible();
+    await expect(page.getByText('Duplikasi dari CLB-002-0001')).toBeVisible();
     await expect(page.locator('input[name="create_mode"][value="existing"]')).toBeChecked();
     await expect(page.locator('#pc-equipment')).toHaveValue('EQP-002');
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
@@ -251,6 +249,12 @@ test.describe('Edit Inventaris (D-038, D-040)', () => {
     await expect(page).toHaveURL(/detail\?id=VAR-0002/);
     await page.getByRole('tab', { name: 'Riwayat Perubahan' }).click();
     await expect(page.locator('[data-logs]')).toContainText('Perubahan: Warna');
+  });
+
+  test('kategori terkunci di halaman Edit (D-062)', async ({ page }) => {
+    await page.goto('/#/logistik/inventaris/edit?id=VAR-0001');
+    await expect(page.locator('#pe-category-btn')).toBeDisabled();
+    await expect(page.locator('#pe-category-btn')).toContainText('Climbing (CLB)');
   });
 
   test('tab Stok & Lokasi read-only', async ({ page }) => {

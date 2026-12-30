@@ -22,7 +22,7 @@ describe('backend GAS – pemetaan sheet (D-061)', () => {
     const rows = toRows('variants', buildSeedDb().variants);
     rows.flat().forEach((cell) => expect(typeof cell).toBe('string'));
     const header = headerFor('variants');
-    expect(rows[0][header.indexOf('brand_id')]).toBe(''); // WEB-0001 tanpa merk
+    expect(rows[0][header.indexOf('brand_id')]).toBe(''); // CLB-001-0001 tanpa merk
     expect(rows[0][header.indexOf('is_active')]).toBe('TRUE');
   });
 
