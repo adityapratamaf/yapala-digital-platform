@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 0.9 |
+| Versi | 1.0 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -298,6 +298,8 @@ VariantRow (baris daftar, satu per varian – D-028)
   attributes: { color, length, size, model, specification },   // string | null
   is_active: boolean,
   stock: StockSummary,
+  procurement_years: number[],   // D-063: tahun pengadaan dari seluruh penerimaan stok, terbaru dulu
+  funding_sources: [{ id, name }],// D-063: sumber pendanaan dari seluruh penerimaan stok
   updated_at: string             // ISO 8601, penanda versi (D-026)
 }
 
@@ -310,7 +312,9 @@ VariantDetail = VariantRow + {
   photos: [],                            // OQ-002
   equipment: { id, catalog_code, name, description, category, uom, tracking_type, default_unit_price, variant_count },
   locations: [{ location: { id, name, description }, stock: StockSummary }],          // D-033
-  units: [{ id, inventory_code, serial_number, location, acquisition_date, acquisition_price, availability }], // Serialized saja
+  units: [{ id, inventory_code, serial_number, location, acquisition_date, acquisition_price,
+            procurement_year: number|null, funding_source: {id,name}|null,   // D-063
+            availability }], // Serialized saja
   created_at, created_by, updated_by
 }
 ```
@@ -324,6 +328,8 @@ Filter   : category_id (string|string[]), brand_id (string|string[]),
            tracking_type ("SERIALIZED"|"NON_SERIALIZED")[], is_active (boolean[]),
            availability (AVAILABLE|IN_USE|BORROWED|MAINTENANCE|QUARANTINE)[]
            → varian yang memiliki stok/unit > 0 pada kelompok tersebut (D-035)
+           procurement_year (number|number[]), funding_source_id (string|string[])
+           → varian yang pernah menerima stok dari tahun / sumber pendanaan tsb. (D-063)
 Search   : kode varian, kode katalog, nama, kategori, merk, atribut varian
 Sort     : variant_code (default), name, category, stock_available, stock_total
 Error    : VALIDATION_ERROR (sort_by tidak valid), SERVER_ERROR
@@ -383,7 +389,9 @@ Request  :
       color, length, size, model, specification: string | null,
       unit_price: number | null,           // ≥ 0
       initial_stock?: [{ location_id, quantity }],     // Non-Serialized; quantity bilangan bulat > 0; lokasi unik per varian
-      units?: [{ location_id, serial_number: string|null, acquisition_date: "YYYY-MM-DD"|null, acquisition_price: number|null }] // Serialized
+      units?: [{ location_id, serial_number: string|null, acquisition_date: "YYYY-MM-DD"|null, acquisition_price: number|null }], // Serialized
+      procurement_year?: number,          // D-063: wajib bila initial_stock/units berisi; 4 digit ≤ tahun berjalan
+      funding_source_id?: string          // D-063: wajib bila initial_stock/units berisi; sumber aktif
     }]
   }
 Response : data = { equipment_id, variants: VariantRow[] }
@@ -425,6 +433,7 @@ Status   : Draft
 ```text
 Tujuan   : Tambah Stok/Unit (D-032, D-047).
 Request  : { id, updated_at, date: "YYYY-MM-DD", notes: string (wajib, maks 250),
+             procurement_year: number (wajib, 4 digit ≤ tahun berjalan), funding_source_id: string (wajib) // D-063
              quantities?: [{ location_id, quantity }],      // Non-Serialized, minimal 1
              units?: [{ location_id, serial_number, acquisition_date, acquisition_price }] }  // Serialized, minimal 1
 Response : data = VariantDetail
@@ -437,6 +446,7 @@ Status   : Draft
 ```text
 Request  : { filters: { variant_id } | { equipment_id } }
 Response : data = [{ id, variant_id, variant_code, type: "INITIAL_STOCK"|"STOCK_IN", date, notes,
+                     procurement_year: number|null, funding_source_id, funding_source: {id,name}|null,   // D-063
                      lines: [{ location, quantity, unit_id?, inventory_code? }], created_at, created_by }]
 Rules    : ledger stok (§3.5); tipe transaksi lain ditambahkan oleh menu Transaksi/Perawatan/Stock Opname
 Status   : Draft
@@ -503,9 +513,10 @@ Status   : Draft
 
 ### catalog.master_summary
 ```text
-Tujuan   : Tab Kategori / Merek / Satuan (daftar baca).
-Request  : { type: "category" | "brand" | "uom" }
-Response : data = [{ id, name, is_active, catalog_count, variant_count }]
+Tujuan   : Tab Kategori / Merek / Satuan / Sumber Pendanaan (daftar baca).
+Request  : { type: "category" | "brand" | "uom" | "funding" }
+Response : data = [{ id, code, name, is_active, catalog_count, variant_count }]
+Rules    : funding (D-063) → varian/katalog yang pernah menerima stok dari sumber tsb.
 Error    : VALIDATION_ERROR (type tidak dikenal)
 Status   : Draft
 ```
@@ -527,13 +538,22 @@ Status: belum didefinisikan (Fase 7).
 
 ## 5.7 Shared / Master Data
 
-### category.list / brand.list / uom.list / location.list
+### category.list / brand.list / uom.list / location.list / funding_source.list
 ```text
 Tujuan   : Pilihan dropdown master data (dipakai Inventaris, Fase 2).
 Request  : – (tanpa parameter)
 Response : data = [{ id, name, is_active, code? (category, D-062), description? (location) }]  – hanya data aktif
            meta = pagination (satu halaman berisi semua data)
-Rules    : pengelolaan master data (tambah/ubah) belum termasuk scope; frontend meng-cache selama sesi
+Rules    : pengelolaan master data (tambah/ubah) belum termasuk scope; frontend meng-cache selama sesi.
+           funding_source.list (D-063): Anggota, Sekolah, Alumni, Iuran Bersama, Sumbangan.
+Status   : Draft
+```
+
+### procurement_year.list
+```text
+Tujuan   : Pilihan filter Tahun Pengadaan di daftar Inventaris (D-063).
+Request  : – (tanpa parameter)
+Response : data = number[]   // tahun unik dari seluruh penerimaan stok, terbaru dulu
 Status   : Draft
 ```
 
@@ -568,3 +588,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 0.7 | 2026-12-30 | `catalog.summary` ditambah estimasi nilai inventaris (`value_total`, `value_active`, `value_inactive`, `unpriced_variant_count`) dan jumlah varian aktif/nonaktif (D-060). |
 | 0.8 | 2026-12-30 | Transport ditetapkan `google.script.run` → `api(operation, payloadJson)` (D-061, OQ-001 dijawab); backend spike GAS mengimplementasikan operasi Inventaris, Katalog, master data, dan `current_user.get` (identitas dari sesi Google). |
 | 0.9 | 2026-12-31 | D-062: kategori memiliki `code`; `equipment.create` tidak lagi menerima `catalog_code` (dibuat sistem `<KODE KATEGORI>-<3 digit>`); `equipment_variant.update` menolak perubahan `category_id`; `catalog.master_summary` (kategori) menyertakan `code`. |
+| 1.0 | 2026-12-31 | D-063: Tahun Pengadaan & Sumber Pendanaan per penerimaan stok – field `procurement_year`/`funding_source_id` pada `equipment.create` (per varian) dan `stock_in`; `VariantRow.procurement_years`/`funding_sources`; unit & ledger menyertakan data pengadaan; filter `procurement_year`, `funding_source_id`; operasi baru `funding_source.list`, `procurement_year.list`; `catalog.master_summary` type `funding`. |

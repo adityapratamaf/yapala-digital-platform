@@ -105,6 +105,7 @@ Ketentuan:
 - `EQUIPMENT.default_unit_price`: harga referensi default pada level equipment.
 - `EQUIPMENT_VARIANTS.unit_price`: harga referensi khusus variant, opsional; jika kosong dapat menggunakan default equipment.
 - `EQUIPMENT_UNITS.acquisition_price`: harga perolehan aktual unit Serialized.
+- Data pengadaan (D-063): **Tahun Pengadaan** dan **Sumber Pendanaan** dicatat per penerimaan stok (Stok Awal / Tambah Stok/Unit), bukan per katalog atau varian. Lihat §3.5.
 - Harga referensi tidak boleh dianggap sebagai bukti harga perolehan historis.
 - Nilai harga harus >= 0 dan menggunakan tipe numerik/decimal pada backend.
 
@@ -131,11 +132,12 @@ Kartu statistik (D-046), dihitung dari data varian aktif sesuai filter:
 Fitur UI:
 - search;
 - filter kategori, brand, tracking type, status aktif, dan kelompok ketersediaan (varian yang memiliki stok/unit pada kelompok tersebut, D-035);
+- filter **Tahun Pengadaan** (satu tahun, pilihan diambil dari data) dan **Sumber Pendanaan** (boleh lebih dari satu): varian yang **pernah menerima stok** dari tahun/sumber tersebut (D-063). Query: `year`, `funding`;
 - sorting;
 - pagination;
 - navigasi ke detail;
 - tombol tambah inventaris;
-- export CSV sesuai search/filter aktif (D-043); import ditunda (OQ-LOG-005);
+- export CSV sesuai search/filter aktif (D-043), termasuk kolom Tahun Pengadaan dan Sumber Pendanaan (seluruh nilai dari penerimaan stok varian, dipisah koma, D-063); import ditunda (OQ-LOG-005);
 - tampilan list/grid, aksi massal Nonaktifkan/Aktifkan/Export terpilih (D-044).
 
 Frontend validation:
@@ -156,6 +158,7 @@ Alur Tambah (D-029), wizard 3 langkah:
 2. **Varian & Stok**: satu atau lebih varian. Setiap varian berisi atribut, merk, harga varian, dan stok awal:
    - Non-Serialized: kuantitas per lokasi;
    - Serialized: daftar unit (serial number opsional, lokasi, tanggal dan harga perolehan).
+   - **Tahun Pengadaan** (default tahun berjalan) dan **Sumber Pendanaan** per varian – wajib bila varian memiliki stok/unit awal (D-063).
 3. **Konfirmasi**: cek kembali, lalu simpan.
 
 Penomoran (D-062, menggantikan aturan kode katalog manual di D-030):
@@ -215,7 +218,8 @@ Menampilkan informasi master, variant, stok/ketersediaan, lokasi, unit Serialize
 Ketentuan Fase 2:
 - Ringkasan stok per kelompok ketersediaan (D-034).
 - Stok Non-Serialized ditampilkan per lokasi (D-033).
-- Aksi **Tambah Stok/Unit** (D-032) mencatat transaksi penerimaan dengan tanggal dan **keterangan teks wajib** (D-047).
+- Aksi **Tambah Stok/Unit** (D-032) mencatat transaksi penerimaan dengan tanggal, **Tahun Pengadaan**, **Sumber Pendanaan** (D-063), dan **keterangan teks wajib** (D-047).
+- Tabel unit Serialized menampilkan kolom Tahun Pengadaan dan Sumber Pendanaan; Riwayat Stok menampilkan "Pengadaan: 2025 · Sekolah" (D-063).
 - Tab riwayat (D-041):
   - **Riwayat Perubahan** (data master) dan **riwayat stok** (Stok Awal, Tambah Stok) sudah berfungsi.
   - Tab Transaksi, Stock Opname, dan Perawatan menampilkan empty state sampai menu terkait selesai. Perpindahan status akibat transaksi (D-056) diimplementasikan di Fase 4.
@@ -250,6 +254,12 @@ Perubahan stok (D-032):
 - penambahan berikutnya melalui aksi **Tambah Stok/Unit** di Detail;
 - selain itu, stok hanya berubah lewat Transaksi, Perawatan, atau adjustment Stock Opname.
 
+Data pengadaan (D-063):
+- Setiap penerimaan (Stok Awal dan Tambah Stok/Unit) mencatat **Tahun Pengadaan** dan **Sumber Pendanaan**; keduanya **wajib** bila ada stok/unit yang diterima. Tahun: 4 digit, tidak melebihi tahun berjalan, default tahun berjalan.
+- Serialized: disimpan pada **setiap unit** (`EQUIPMENT_UNITS.procurement_year`, `funding_source_id`) dan pada transaksi penerimaan.
+- Non-Serialized: disimpan pada **transaksi penerimaan** (`STOCK_TRANSACTIONS.procurement_year`, `funding_source_id`); saldo stok per lokasi tidak dipecah per sumber dana.
+- Sumber Pendanaan adalah **master data** (`FUNDING_SOURCES`): Anggota, Sekolah, Alumni, Iuran Bersama, Sumbangan. Hanya sumber aktif yang dapat dipilih. Pengelolaan (tambah/ubah) master belum dibuat; saat ini lewat data/sheet.
+
 ### Serialized unit
 Data konseptual:
 - inventory_code;
@@ -259,6 +269,7 @@ Data konseptual:
 - location_id;
 - acquisition_date;
 - acquisition_price;
+- procurement_year, funding_source_id (D-063);
 - condition;
 - availability/status.
 
@@ -808,3 +819,4 @@ Status per menu: untuk **Inventaris** (Daftar & Detail), Export, Duplikasi, aksi
 | D-059 | **Fase 3 – Katalog read-only.** Arahan pengguna: tidak ada tambah/edit apa pun; dapat melihat seluruh riwayat inventaris; tampilan mengikuti design system saat ini, konten boleh mengikuti mockup. Detail yang diputuskan AI atas wewenang tersebut: (a) tanpa tombol tambah/edit/hapus, menu "…", dan aksi massal – aksi per baris hanya Lihat Detail; (b) tab Kategori / Merek / Satuan berupa daftar baca dengan jumlah katalog & varian, plus tautan "Lihat katalog" (kategori → filter, merek → pencarian); (c) status katalog = Aktif bila ≥ 1 varian aktif, Nonaktif bila semua varian nonaktif; (d) kartu statistik: Total Katalog, Total Kategori, Total Varian, Serialized / Non-Serialized (jumlah equipment), tanpa badge "+N bulan ini"; (e) export CSV sesuai filter dan toggle list/grid; (f) Detail Katalog: info equipment, ringkasan stok gabungan, tab Varian (tautan ke Detail Inventaris), Riwayat Transaksi, Riwayat Stok, Riwayat Stock Opname, Riwayat Perawatan, Riwayat Perubahan – riwayat digabung dari semua varian; Transaksi/Opname/Perawatan berupa empty state sampai menunya dibuat; (g) urutan default nama A–Z; satuan mengikuti data Inventaris. | §7; `modules/logistik/katalog/*`, `katalog.service.js`, operasi `catalog.*` (api-contract §5.2). |
 | D-060 | **Kartu nilai inventaris di Katalog**: baris kedua berisi 3 kartu – **Total Nilai Inventaris**, **Nilai Inventaris Aktif**, **Nilai Inventaris Nonaktif**. Nilai = **harga referensi** (harga varian, atau harga default bila kosong) **× total stok/unit**, dijumlahkan per varian; aktif/nonaktif mengikuti status varian; mengikuti search/filter. Diberi label **estimasi** karena harga referensi bukan harga perolehan (§2.4). Varian tanpa harga dihitung Rp 0 dan jumlahnya ditampilkan ("n varian belum memiliki harga"). Judul halaman "Katalog Inventaris" diganti **"Katalog"**. | §7; `catalog.summary` (field `value_total`, `value_active`, `value_inactive`, `unpriced_variant_count`, `active_variant_count`, `inactive_variant_count`). |
 | D-062 | **Kode kategori & kode katalog otomatis.** Kategori diberi kode 3 huruf (Climbing `CLB`, Safety `SFT`, Camping `CMP`, Pencahayaan `LGT`, Pendakian `HKG`, Masak `CKG`). Kode katalog **dibuat sistem**: `<KODE KATEGORI>-<3 digit urut>` (mis. `CLB-001`), varian `CLB-001-0001`, unit `CLB-002-0001-01`. Field Kode Katalog di form Tambah menjadi read-only dan terisi otomatis sesuai kategori. **Kategori dikunci setelah inventaris dibuat** (Edit). Data contoh (mock & Google Sheets) diganti ke format baru. Menggantikan aturan kode katalog manual pada D-030 dan izin ubah kategori pada D-040. Istilah: **Kategori** = kelompok (Climbing), **Katalog** = definisi satu jenis barang (Webbing). | §3.3; `inventaris.data.js`, `inventaris.mock.js` (`nextCatalogCode`, tolak ubah kategori), form Tambah/Edit, tab Kategori di Katalog (kolom Kode), sheet `CATEGORIES` (kolom `code`), `resetDataContohYdp()`. |
+| D-063 | **Tahun Pengadaan & Sumber Pendanaan.** Dicatat **per penerimaan stok** (Stok Awal di Tambah Inventaris – per varian – dan Tambah Stok/Unit); Serialized disimpan per unit, Non-Serialized per transaksi penerimaan. **Wajib** bila ada stok/unit yang diterima; tahun 4 digit ≤ tahun berjalan, default tahun berjalan. Sumber Pendanaan = **master data** baru (Anggota, Sekolah, Alumni, Iuran Bersama, Sumbangan; dapat ditambah nanti). Ditampilkan di **Detail Inventaris** (tabel unit, Riwayat Stok), **filter daftar Inventaris** (Tahun: satu pilihan; Sumber: banyak; arti = varian yang pernah menerima stok dari tahun/sumber tsb.), **Export CSV**, dan tab **Sumber Pendanaan** di Katalog (daftar baca + jumlah katalog/varian + tautan ke Inventaris). Data contoh diberi tahun & sumber. | §2.4, §3.2, §3.3, §3.4, §3.5; `inventaris.data.js` (`fundingSources`, `seedProcurement`), `inventaris.mock.js`, `inventaris.validation.js` (`validateProcurement`), form Tambah, dialog Tambah Stok/Unit, Detail, daftar Inventaris, Katalog; operasi `funding_source.list`, `procurement_year.list`, `catalog.master_summary` type `funding`; sheet `FUNDING_SOURCES` + kolom baru di `EQUIPMENT_UNITS`, `STOCK_TRANSACTIONS`; `resetDataContohYdp()`. |

@@ -31,6 +31,37 @@ export const uoms = [
   { id: 'UOM-002', name: 'Meter', is_active: true },
 ];
 
+/** Sumber pendanaan pengadaan (D-063) – master data, dapat ditambah tanpa mengubah kode. */
+export const fundingSources = [
+  { id: 'FND-001', name: 'Anggota', is_active: true },
+  { id: 'FND-002', name: 'Sekolah', is_active: true },
+  { id: 'FND-003', name: 'Alumni', is_active: true },
+  { id: 'FND-004', name: 'Iuran Bersama', is_active: true },
+  { id: 'FND-005', name: 'Sumbangan', is_active: true },
+];
+
+/**
+ * Data pengadaan stok awal per varian contoh (D-063): { procurement_year, funding_source_id }.
+ * DATA SIMULASI – contoh agar filter & riwayat terisi.
+ */
+export const seedProcurement = {
+  'VAR-0001': { procurement_year: 2025, funding_source_id: 'FND-002' },
+  'VAR-0002': { procurement_year: 2025, funding_source_id: 'FND-002' },
+  'VAR-0003': { procurement_year: 2026, funding_source_id: 'FND-004' },
+  'VAR-0004': { procurement_year: 2025, funding_source_id: 'FND-004' },
+  'VAR-0005': { procurement_year: 2025, funding_source_id: 'FND-003' },
+  'VAR-0006': { procurement_year: 2024, funding_source_id: 'FND-001' },
+  'VAR-0007': { procurement_year: 2026, funding_source_id: 'FND-005' },
+  'VAR-0008': { procurement_year: 2024, funding_source_id: 'FND-004' },
+  'VAR-0009': { procurement_year: 2024, funding_source_id: 'FND-003' },
+  'VAR-0010': { procurement_year: 2026, funding_source_id: 'FND-001' },
+  'VAR-0011': { procurement_year: 2026, funding_source_id: 'FND-002' },
+  'VAR-0012': { procurement_year: 2025, funding_source_id: 'FND-005' },
+  'VAR-0013': { procurement_year: 2026, funding_source_id: 'FND-004' },
+  'VAR-0014': { procurement_year: 2026, funding_source_id: 'FND-001' },
+  'VAR-0015': { procurement_year: 2023, funding_source_id: 'FND-002' },
+};
+
 export const locations = [
   { id: 'LOC-001', name: 'Gudang Logistik YAPALA', description: 'Sekretariat YAPALA, Lt. 1', is_active: true },
   { id: 'LOC-002', name: 'Sekretariat YAPALA', description: 'Ruang Sekretariat', is_active: true },

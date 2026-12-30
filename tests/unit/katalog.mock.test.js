@@ -61,7 +61,7 @@ describe('Katalog read-only (D-059)', () => {
     const before = (await req('catalog.summary', {})).data;
     await req('equipment.create', {
       equipment: { name: 'Tanpa Harga', category_id: 'CAT-001', uom_id: 'UOM-001', tracking_type: 'NON_SERIALIZED', default_unit_price: null },
-      variants: [{ unit_price: null, initial_stock: [{ location_id: 'LOC-001', quantity: 5 }] }],
+      variants: [{ unit_price: null, procurement_year: 2026, funding_source_id: 'FND-001', initial_stock: [{ location_id: 'LOC-001', quantity: 5 }] }],
     });
     const after = (await req('catalog.summary', {})).data;
     expect(after.unpriced_variant_count).toBe(1);

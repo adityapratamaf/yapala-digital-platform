@@ -81,6 +81,15 @@ test.describe('Daftar Inventaris (D-028, D-035, D-046)', () => {
     await expect(menu).toBeInViewport({ ratio: 1 });
     await expect(menu.getByRole('menuitem')).toHaveText(['Lihat Detail', 'Edit', 'Tambah Stok', 'Duplikasi', 'Nonaktifkan']);
   });
+
+  test('filter Tahun Pengadaan & Sumber Pendanaan lewat URL (D-063)', async ({ page }) => {
+    await openList(page, '?funding=FND-005');
+    await expect(summary(page)).toHaveText('Menampilkan 1 – 2 dari 2 inventaris');
+    await openList(page, '?year=2024');
+    await expect(summary(page)).toHaveText('Menampilkan 1 – 3 dari 3 inventaris');
+    await openList(page, '?year=2024&funding=FND-003');
+    await expect(summary(page)).toHaveText('Menampilkan 1 – 1 dari 1 inventaris');
+  });
 });
 
 test.describe('Detail Inventaris (D-041)', () => {
@@ -122,11 +131,16 @@ test.describe('Detail Inventaris (D-041)', () => {
     await dialog.locator('#si-q0-qty').fill('3');
     await dialog.getByRole('button', { name: 'Simpan' }).click();
     await expect(dialog.locator('[data-error-for="notes"]')).toHaveText('Keterangan wajib diisi.');
+    // D-063: tahun default tahun ini, sumber pendanaan wajib
+    await expect(dialog.locator('[data-error-for="funding_source_id"]')).toHaveText('Sumber pendanaan wajib dipilih.');
+    await expect(dialog.locator('#si-year')).toHaveValue(String(new Date().getFullYear()));
+    await dialog.locator('#si-funding').selectOption('FND-005');
     await dialog.locator('#si-q0-loc').selectOption('LOC-002');
     await dialog.locator('#si-notes').fill('Pembelian Desember 2026');
     await dialog.getByRole('button', { name: 'Simpan' }).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByText('Total Stok').locator('..')).toContainText('10 unit');
+    await expect(page.locator('[data-ledger]')).toContainText(`Pengadaan: ${new Date().getFullYear()} · Sumbangan`);
   });
 
   test('Nonaktifkan lalu Aktifkan kembali (D-037)', async ({ page }) => {
@@ -169,6 +183,10 @@ test.describe('Tambah Inventaris (D-029, D-030)', () => {
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
     await expect(page.locator('[data-error-for="variants[0].initial_stock[0].quantity"]')).toHaveText('Jumlah harus lebih dari 0.');
     await page.locator('#pc-v0-s0-qty').fill('8');
+    // D-063: sumber pendanaan wajib bila ada stok awal
+    await page.getByRole('button', { name: 'Lanjutkan' }).click();
+    await expect(page.locator('[data-error-for="variants[0].funding_source_id"]')).toHaveText('Sumber pendanaan wajib dipilih.');
+    await page.locator('#pc-v0-funding').selectOption('FND-002');
     await page.getByRole('button', { name: 'Tambah Varian' }).click();
     await page.locator('#pc-v1-color').fill('Hijau');
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
@@ -203,11 +221,15 @@ test.describe('Tambah Inventaris (D-029, D-030)', () => {
     await page.locator('[data-bulk-count="0"]').fill('3');
     await page.getByRole('button', { name: 'Tambah sekaligus' }).click();
     await expect(page.getByText('3 unit · kode unit dibuat otomatis saat disimpan')).toBeVisible();
+    await page.locator('#pc-v0-year').fill('2025');
+    await page.locator('#pc-v0-funding').selectOption('FND-003');
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
     await page.getByRole('button', { name: 'Simpan Inventaris' }).click();
     await expect(page.locator('[data-variant-code]')).toHaveText('SFT-001-0002');
     await page.getByRole('tab', { name: 'Stok & Lokasi' }).click();
     await expect(page.locator('[data-unit-code] td:first-child')).toHaveText(['SFT-001-0002-01', 'SFT-001-0002-02', 'SFT-001-0002-03']);
+    await expect(page.locator('[data-unit-code]').first()).toContainText('2025');
+    await expect(page.locator('[data-unit-code]').first()).toContainText('Alumni');
   });
 
   test('duplikasi mengisi equipment dan atribut tanpa stok (D-044)', async ({ page }) => {

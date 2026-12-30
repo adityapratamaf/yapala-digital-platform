@@ -46,6 +46,9 @@ function emptyVariant(base = {}) {
     model: base.model ?? '',
     specification: base.specification ?? '',
     unit_price: base.unit_price ?? '',
+    // D-063: data pengadaan stok/unit awal varian ini (default tahun berjalan).
+    procurement_year: String(new Date().getFullYear()),
+    funding_source_id: '',
     initial_stock: [],
     units: [],
   };
@@ -224,6 +227,16 @@ function unitRowsHtml(v, i, m) {
   </div>`;
 }
 
+/** D-063: Tahun Pengadaan & Sumber Pendanaan untuk stok/unit awal satu varian. */
+function procurementHtml(v, i, m) {
+  const year = new Date().getFullYear();
+  return `<div class="mb-4 grid gap-4 rounded-lg bg-slate-50 p-3 sm:grid-cols-2">
+    ${field({ id: `pc-v${i}-year`, name: `variants[${i}].procurement_year`, label: 'Tahun Pengadaan', required: true, control: textInput({ id: `pc-v${i}-year`, type: 'number', inputMode: 'numeric', value: v.procurement_year, placeholder: String(year), attributes: { min: '1000', max: String(year), step: '1', 'data-bind': `variants[${i}].procurement_year` } }) })}
+    ${field({ id: `pc-v${i}-funding`, name: `variants[${i}].funding_source_id`, label: 'Sumber Pendanaan', required: true, control: select({ id: `pc-v${i}-funding`, placeholder: 'Pilih Sumber Pendanaan', options: opts(m.fundingSources), value: v.funding_source_id, attributes: { 'data-bind': `variants[${i}].funding_source_id` } }) })}
+    <p class="text-xs text-slate-500 sm:col-span-2">Wajib diisi bila varian memiliki stok/unit awal. Tambahan stok berikutnya dicatat lewat “Tambah Stok/Unit”.</p>
+  </div>`;
+}
+
 function stepTwo(s, m, eq) {
   const tracking = eq.tracking_type;
   const uom = (m.uoms.find((u) => u.id === eq.uom_id)?.name ?? 'unit').toLowerCase();
@@ -246,6 +259,7 @@ function stepTwo(s, m, eq) {
         </div>
         <div class="mt-5 border-t border-slate-100 pt-4">
           <h3 class="mb-3 text-sm font-semibold text-slate-800">${tracking === 'SERIALIZED' ? 'Unit Awal (Serialized)' : 'Stok Awal per Lokasi (Non-Serialized)'}</h3>
+          ${procurementHtml(v, i, m)}
           ${tracking === 'SERIALIZED' ? unitRowsHtml(v, i, m) : stockRowsHtml(v, i, m, uom)}
         </div>
       </section>`,
@@ -302,11 +316,12 @@ function stepThree(s, m, eq) {
           ? [...new Set(v.units.map((u) => name(m.locations, u.location_id)))].join(', ')
           : v.initial_stock.map((r) => `${name(m.locations, r.location_id)} (${r.quantity})`).join(', ');
       const price = parseMoney(v.unit_price);
+      const procurement = qty > 0 ? `${v.procurement_year || '-'} · ${name(m.fundingSources, v.funding_source_id)}` : '';
       return `<tr>
         <td class="px-4 py-3 text-slate-500">${i + 1}</td>
         <td class="px-4 py-3"><p class="font-medium text-slate-900">${escapeHtml(eq.catalog_code)}-…</p><p class="text-slate-600">${escapeHtml(spec)}</p></td>
         <td class="px-4 py-3 text-slate-700">${price === null ? '<span class="text-slate-500">Default</span>' : formatCurrency(price)}</td>
-        <td class="px-4 py-3 text-right"><p class="font-semibold text-slate-900">${formatNumber(qty)} ${escapeHtml(uom)}</p><p class="text-xs text-slate-500">${escapeHtml(where || '-')}</p></td>
+        <td class="px-4 py-3 text-right"><p class="font-semibold text-slate-900">${formatNumber(qty)} ${escapeHtml(uom)}</p><p class="text-xs text-slate-500">${escapeHtml(where || '-')}</p>${procurement ? `<p class="text-xs text-slate-500">Pengadaan ${escapeHtml(procurement)}</p>` : ''}</td>
       </tr>`;
     })
     .join('');
@@ -449,6 +464,11 @@ function createController(root, ctx) {
         base.units = v.units.map((u) => ({ location_id: u.location_id, serial_number: textOrNull(u.serial_number), acquisition_date: u.acquisition_date || null, acquisition_price: parseMoney(u.acquisition_price) }));
       } else {
         base.initial_stock = v.initial_stock.map((r) => ({ location_id: r.location_id, quantity: parseInteger(r.quantity) }));
+      }
+      // D-063: data pengadaan hanya dikirim bila ada stok/unit awal.
+      if ((base.units ?? base.initial_stock).length > 0) {
+        base.procurement_year = parseInteger(v.procurement_year);
+        base.funding_source_id = v.funding_source_id || null;
       }
       return base;
     });

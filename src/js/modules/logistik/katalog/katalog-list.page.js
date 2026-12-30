@@ -1,8 +1,8 @@
 /**
  * Daftar Katalog – READ-ONLY (module-logistik.md §7, D-059).
  * Satu baris = satu equipment (D-028). Tidak ada tombol tambah/edit/hapus atau aksi massal.
- * Tab: Katalog Inventaris | Kategori | Merek / Brand | Satuan (daftar baca).
- * Route: #/logistik/katalog?tab=katalog|kategori|merek|satuan&page=..&search=..&category=..&tracking=..&active=..&view=grid
+ * Tab: Katalog Inventaris | Kategori | Merek / Brand | Satuan | Sumber Pendanaan (daftar baca).
+ * Route: #/logistik/katalog?tab=katalog|kategori|merek|satuan|pendanaan&page=..&search=..&category=..&tracking=..&active=..&view=grid
  * Referensi UI: ui/module-logistik/katalog/YAPALA Outdoor Equipment Catalog Dashboard.png
  */
 import { escapeHtml, on, qs, qsa } from '../../../core/dom.js';
@@ -30,8 +30,9 @@ const TABS = [
   { key: 'kategori', label: 'Kategori', icon: 'layers' },
   { key: 'merek', label: 'Merek / Brand', icon: 'tag' },
   { key: 'satuan', label: 'Satuan', icon: 'package' },
+  { key: 'pendanaan', label: 'Sumber Pendanaan', icon: 'wallet' }, // D-063
 ];
-const MASTER_TYPE = { kategori: 'category', merek: 'brand', satuan: 'uom' };
+const MASTER_TYPE = { kategori: 'category', merek: 'brand', satuan: 'uom', pendanaan: 'funding' };
 const SORTS = ['name', 'catalog_code', 'category', 'variant_count'];
 const detailHref = (id) => `#${BASE}/detail?id=${encodeURIComponent(id)}`;
 const arr = (v) => [].concat(v ?? []).filter(Boolean);
@@ -201,6 +202,8 @@ function masterTable(items, q) {
   const link = (r) => {
     if (q.tab === 'kategori') return `#${BASE}?category=${encodeURIComponent(r.id)}`;
     if (q.tab === 'merek') return `#${BASE}?search=${encodeURIComponent(r.name)}`;
+    // D-063: sumber pendanaan dicatat per penerimaan stok → arahkan ke daftar Inventaris (filter varian).
+    if (q.tab === 'pendanaan') return `#/logistik/inventaris?funding=${encodeURIComponent(r.id)}`;
     return null;
   };
   return dataTable({
@@ -214,7 +217,7 @@ function masterTable(items, q) {
       { key: 'catalog_count', label: 'Jumlah Katalog', align: 'right', render: (r) => formatNumber(r.catalog_count) },
       { key: 'variant_count', label: 'Jumlah Varian', align: 'right', render: (r) => formatNumber(r.variant_count) },
       { key: 'status', label: 'Status', render: (r) => activeBadge(r.is_active) },
-      { key: 'link', label: 'Aksi', align: 'right', render: (r) => (link(r) && r.catalog_count ? `<a href="${link(r)}" class="text-sm font-medium text-primary-600 hover:underline">Lihat katalog</a>` : '-') },
+      { key: 'link', label: 'Aksi', align: 'right', render: (r) => (link(r) && r.catalog_count ? `<a href="${link(r)}" class="text-sm font-medium text-primary-600 hover:underline">${q.tab === 'pendanaan' ? 'Lihat inventaris' : 'Lihat katalog'}</a>` : '-') },
     ],
     mobileCard: (r) => `<div class="flex items-center justify-between gap-3">
       <div><p class="font-medium text-slate-900">${escapeHtml(r.name)}${q.tab === 'kategori' && r.code ? ` <span class="text-slate-500">· ${escapeHtml(r.code)}</span>` : ''}</p><p class="text-sm text-slate-600">${formatNumber(r.catalog_count)} katalog · ${formatNumber(r.variant_count)} varian</p></div>

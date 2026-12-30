@@ -34,6 +34,16 @@ test.describe('Katalog read-only (D-059)', () => {
     await expect(summary(page)).toHaveText('Menampilkan 1 – 4 dari 4 katalog');
   });
 
+  test('tab Sumber Pendanaan: daftar baca dengan tautan ke Inventaris terfilter (D-063)', async ({ page }) => {
+    await page.goto('/#/logistik/katalog?tab=pendanaan');
+    const row = page.locator('[data-row-id="FND-005"]:visible');
+    await expect(row).toContainText('Sumbangan');
+    await expect(page.getByRole('button', { name: /Tambah/ })).toHaveCount(0);
+    await row.getByRole('link', { name: /Lihat/ }).click();
+    await expect(page).toHaveURL(/logistik\/inventaris\?funding=FND-005/);
+    await expect(page.locator('[data-list-summary]')).toHaveText('Menampilkan 1 – 2 dari 2 inventaris');
+  });
+
   test('detail: varian, riwayat stok & perubahan gabungan, tanpa aksi ubah', async ({ page }, testInfo) => {
     await page.goto('/#/logistik/katalog/detail?id=EQP-001');
     await expect(page.locator('[data-catalog-code]')).toHaveText('CLB-001');

@@ -74,6 +74,7 @@ import {
   Upload,
   UserRound,
   Users,
+  Wallet,
   Wrench,
   X,
 } from 'lucide';
@@ -149,6 +150,7 @@ const registry = {
   upload: Upload,
   'user-round': UserRound,
   users: Users,
+  wallet: Wallet,
   wrench: Wrench,
   x: X,
 };

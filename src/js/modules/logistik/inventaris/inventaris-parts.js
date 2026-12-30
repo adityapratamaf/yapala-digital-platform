@@ -73,9 +73,9 @@ export function stockTable(d) {
   const uom = uomLabel(d);
   if (d.tracking_type === 'SERIALIZED') {
     if (d.units.length === 0) return emptyState({ compact: true, icon: 'package', title: 'Belum ada unit', message: 'Tambahkan unit melalui aksi Tambah Unit.' });
-    return `<div class="overflow-x-auto"><table class="w-full min-w-[640px] text-sm">
+    return `<div class="overflow-x-auto"><table class="w-full min-w-[880px] text-sm">
       <thead class="bg-slate-50 text-left text-xs font-semibold text-slate-600"><tr>
-        <th class="px-4 py-3">Kode Unit</th><th class="px-4 py-3">No. Seri</th><th class="px-4 py-3">Lokasi</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Tgl Perolehan</th><th class="px-4 py-3 text-right">Harga Perolehan</th>
+        <th class="px-4 py-3">Kode Unit</th><th class="px-4 py-3">No. Seri</th><th class="px-4 py-3">Lokasi</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Tahun Pengadaan</th><th class="px-4 py-3">Sumber Pendanaan</th><th class="px-4 py-3">Tgl Perolehan</th><th class="px-4 py-3 text-right">Harga Perolehan</th>
       </tr></thead>
       <tbody class="divide-y divide-slate-100">
         ${d.units
@@ -85,6 +85,8 @@ export function stockTable(d) {
               <td class="px-4 py-3 text-slate-700">${escapeHtml(u.serial_number || '-')}</td>
               <td class="px-4 py-3 text-slate-700">${escapeHtml(u.location.name)}</td>
               <td class="px-4 py-3">${availabilityBadge(u.availability, 'sm')}</td>
+              <td class="px-4 py-3 text-slate-700">${escapeHtml(u.procurement_year ?? '-')}</td>
+              <td class="px-4 py-3 text-slate-700">${escapeHtml(u.funding_source?.name ?? '-')}</td>
               <td class="px-4 py-3 text-slate-700">${formatDate(u.acquisition_date)}</td>
               <td class="px-4 py-3 text-right text-slate-700">${formatCurrency(u.acquisition_price)}</td>
             </tr>`,
@@ -112,6 +114,11 @@ export function stockTable(d) {
   </table></div>`;
 }
 
+/** D-063: "2025 · Sekolah" (tahun pengadaan · sumber pendanaan); kosong bila tidak ada. */
+export function procurementText(t) {
+  return [t.procurement_year, t.funding_source?.name].filter(Boolean).join(' · ');
+}
+
 /** Riwayat stok (ledger, D-032). */
 export function stockLedger(items, d, { showVariant = false } = {}) {
   if (!items.length) return emptyState({ compact: true, icon: 'history', title: 'Belum ada riwayat stok' });
@@ -125,6 +132,7 @@ export function stockLedger(items, d, { showVariant = false } = {}) {
           <div class="min-w-0">
             <p class="font-medium text-slate-900">${showVariant && t.variant_code ? `<span class="mr-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">${escapeHtml(t.variant_code)}</span>` : ''}${escapeHtml(STOCK_TX_LABEL[t.type] ?? t.type)} <span class="font-semibold text-emerald-700">+${formatNumber(qty)} ${escapeHtml(uom)}</span></p>
             <p class="text-sm text-slate-600">${escapeHtml(t.notes)} · ${escapeHtml(locs)}</p>
+            ${procurementText(t) ? `<p class="mt-0.5 text-xs text-slate-500">Pengadaan: ${escapeHtml(procurementText(t))}</p>` : ''}
             ${t.lines.some((l) => l.inventory_code) ? `<p class="mt-0.5 text-xs text-slate-500">Unit: ${escapeHtml(t.lines.map((l) => l.inventory_code).join(', '))}</p>` : ''}
           </div>
           <div class="shrink-0 text-xs text-slate-500 sm:text-right"><p>${formatDate(t.date)}</p><p>Oleh ${escapeHtml(t.created_by)}</p></div>

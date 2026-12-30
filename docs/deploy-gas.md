@@ -60,13 +60,13 @@ Isi `dist/gas/`:
 2. Pilih file **Setup.js** → fungsi **`setupYdp`** → **Run**.
 3. Izinkan akses (Google Sheets & Drive).
 4. Lihat *Execution log*: tercetak URL spreadsheet **"YDP Logistik – Data"**. Spreadsheet berisi sheet:
-   `CATEGORIES, BRANDS, UOMS, LOCATIONS, EQUIPMENT, EQUIPMENT_VARIANTS, EQUIPMENT_UNITS, STOCK_BALANCES, STOCK_TRANSACTIONS, CHANGE_LOGS` – terisi data contoh yang sama dengan mock.
+   `CATEGORIES, BRANDS, UOMS, LOCATIONS, FUNDING_SOURCES, EQUIPMENT, EQUIPMENT_VARIANTS, EQUIPMENT_UNITS, STOCK_BALANCES, STOCK_TRANSACTIONS, CHANGE_LOGS` – terisi data contoh yang sama dengan mock.
 
 `setupYdp()` aman dijalankan ulang: tidak menimpa data yang sudah ada.
 
 ### Reset data contoh (bila format data contoh berubah)
 
-Bila struktur atau format data contoh berubah (mis. **D-062**: format kode katalog `CLB-001`), jalankan fungsi **`resetDataContohYdp`** (file *Setup.js*) **setelah** `npm run gas:push`.
+Bila struktur atau format data contoh berubah (mis. **D-062**: format kode katalog `CLB-001`; **D-063**: sheet baru `FUNDING_SOURCES` dan kolom `procurement_year`, `funding_source_id` di `EQUIPMENT_UNITS` & `STOCK_TRANSACTIONS`), jalankan fungsi **`resetDataContohYdp`** (file *Setup.js*) **setelah** `npm run gas:push`.
 
 > ⚠️ Fungsi ini **menghapus seluruh data** di semua sheet YDP lalu mengisi ulang data contoh. Hanya untuk tahap spike/pengembangan – jangan dijalankan bila spreadsheet sudah berisi data asli.
 

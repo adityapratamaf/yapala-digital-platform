@@ -40,6 +40,18 @@ function checkQuantity(errors, field, value) {
   else if (value <= 0) errors.push({ field, message: 'Jumlah harus lebih dari 0.' });
 }
 
+/**
+ * Data pengadaan satu penerimaan stok (D-063): tahun pengadaan & sumber pendanaan.
+ * Tahun: bilangan bulat 4 digit, tidak melebihi tahun berjalan.
+ */
+export function validateProcurement(errors, prefix, { procurement_year: year, funding_source_id: source } = {}, now = new Date()) {
+  const p = prefix ? `${prefix}.` : '';
+  if (year === null || year === undefined || year === '') errors.push({ field: `${p}procurement_year`, message: 'Tahun pengadaan wajib diisi.' });
+  else if (!Number.isInteger(year) || year < 1000 || year > 9999) errors.push({ field: `${p}procurement_year`, message: 'Tahun pengadaan harus 4 digit angka.' });
+  else if (year > now.getFullYear()) errors.push({ field: `${p}procurement_year`, message: 'Tahun pengadaan tidak boleh melebihi tahun ini.' });
+  if (isBlank(source)) errors.push({ field: `${p}funding_source_id`, message: 'Sumber pendanaan wajib dipilih.' });
+}
+
 /** Data equipment baru (step 1). */
 export function validateEquipment(eq = {}, prefix = 'equipment') {
   const errors = [];
@@ -101,6 +113,9 @@ export function validateNewVariant(v = {}, index, trackingType) {
   const errors = validateVariantAttributes(v, prefix);
   if (trackingType === 'SERIALIZED') errors.push(...validateUnits(v.units ?? [], `${prefix}.units`));
   else errors.push(...validateQuantities(v.initial_stock ?? [], `${prefix}.initial_stock`));
+  // D-063: data pengadaan wajib bila ada stok/unit awal (stok 0 = tidak ada penerimaan).
+  const hasStock = trackingType === 'SERIALIZED' ? (v.units ?? []).length > 0 : (v.initial_stock ?? []).length > 0;
+  if (hasStock) validateProcurement(errors, prefix, v);
   return errors;
 }
 
@@ -129,6 +144,7 @@ export function validateUpdatePayload(payload = {}) {
 export function validateStockInPayload(payload = {}, trackingType) {
   const errors = [];
   checkDate(errors, 'date', payload.date, { required: true });
+  validateProcurement(errors, '', payload); // D-063
   if (isBlank(payload.notes)) errors.push({ field: 'notes', message: 'Keterangan wajib diisi.' });
   else if (String(payload.notes).length > NOTES_MAX) errors.push({ field: 'notes', message: `Keterangan maksimal ${NOTES_MAX} karakter.` });
   if (trackingType === 'SERIALIZED') errors.push(...validateUnits(payload.units ?? [], 'units', { requireAtLeastOne: true }));

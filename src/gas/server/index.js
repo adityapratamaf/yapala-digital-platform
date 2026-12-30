@@ -41,6 +41,7 @@ export const SCHEMA = {
   brands: { sheet: 'BRANDS', columns: [s('id'), s('name'), b('is_active')] },
   uoms: { sheet: 'UOMS', columns: [s('id'), s('name'), b('is_active')] },
   locations: { sheet: 'LOCATIONS', columns: [s('id'), s('name'), s('description'), b('is_active')] },
+  fundingSources: { sheet: 'FUNDING_SOURCES', columns: [s('id'), s('name'), b('is_active')] }, // D-063
   equipment: {
     sheet: 'EQUIPMENT',
     columns: [s('id'), s('catalog_code'), s('name'), s('category_id'), s('uom_id'), s('tracking_type'), s('description'), n('default_unit_price'), s('created_at'), s('updated_at'), s('created_by'), s('updated_by')],
@@ -55,9 +56,9 @@ export const SCHEMA = {
   },
   units: {
     sheet: 'EQUIPMENT_UNITS',
-    columns: [s('id'), s('variant_id'), s('inventory_code'), s('serial_number'), s('location_id'), s('acquisition_date'), n('acquisition_price'), s('availability'), s('created_at')],
+    columns: [s('id'), s('variant_id'), s('inventory_code'), s('serial_number'), s('location_id'), s('acquisition_date'), n('acquisition_price'), n('procurement_year'), s('funding_source_id'), s('availability'), s('created_at')],
   },
-  stockTransactions: { sheet: 'STOCK_TRANSACTIONS', columns: [s('id'), s('variant_id'), s('type'), s('date'), s('notes'), j('lines'), s('created_at'), s('created_by')] },
+  stockTransactions: { sheet: 'STOCK_TRANSACTIONS', columns: [s('id'), s('variant_id'), s('type'), s('date'), n('procurement_year'), s('funding_source_id'), s('notes'), j('lines'), s('created_at'), s('created_by')] },
   changeLogs: { sheet: 'CHANGE_LOGS', columns: [s('id'), s('entity_id'), s('action'), s('summary'), s('changed_at'), s('changed_by')] },
 };
 

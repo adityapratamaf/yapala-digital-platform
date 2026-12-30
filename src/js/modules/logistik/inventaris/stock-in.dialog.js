@@ -1,6 +1,7 @@
 /**
  * Dialog "Tambah Stok/Unit" (D-032, D-047).
  * - Tanggal dan keterangan wajib.
+ * - Tahun pengadaan & sumber pendanaan wajib (D-063), dicatat per penerimaan.
  * - Non-Serialized: jumlah per lokasi.
  * - Serialized: daftar unit baru (kode unit dibuat sistem, D-030).
  * Mengembalikan Promise<detail varian terbaru | null>.
@@ -19,12 +20,15 @@ import { parseMoney, parseInteger } from './inventaris-form-utils.js';
 import { uomLabel } from './inventaris-ui.js';
 
 export async function openStockInDialog(variant) {
-  const locRes = await masterDataService.locations();
-  if (!locRes.success) {
-    toast.error(locRes.message, 'Gagal memuat lokasi');
+  const [locRes, fundRes] = await Promise.all([masterDataService.locations(), masterDataService.fundingSources()]);
+  const failed = [locRes, fundRes].find((r) => !r.success);
+  if (failed) {
+    toast.error(failed.message, 'Gagal memuat data pendukung');
     return null;
   }
   const locations = locRes.data.map((l) => ({ value: l.id, label: l.name }));
+  const fundingSources = fundRes.data.map((f) => ({ value: f.id, label: f.name }));
+  const thisYear = new Date().getFullYear();
   const serialized = variant.tracking_type === 'SERIALIZED';
   const uom = uomLabel(variant);
   let rows = [serialized ? { location_id: locations[0]?.value ?? '' } : { location_id: locations[0]?.value ?? '', quantity: '' }];
@@ -48,6 +52,10 @@ export async function openStockInDialog(variant) {
   const body = `<form data-stock-in-form novalidate class="space-y-4">
     <div class="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700"><span class="font-semibold">${escapeHtml(variant.variant_code)}</span> · ${escapeHtml(variant.name)}</div>
     ${field({ id: 'si-date', name: 'date', label: 'Tanggal', required: true, control: dateInput({ id: 'si-date', value: toIsoDate(new Date()), max: toIsoDate(new Date()) }) })}
+    <div class="grid gap-4 sm:grid-cols-2">
+      ${field({ id: 'si-year', name: 'procurement_year', label: 'Tahun Pengadaan', required: true, control: textInput({ id: 'si-year', type: 'number', inputMode: 'numeric', value: String(thisYear), placeholder: String(thisYear), attributes: { min: '1000', max: String(thisYear), step: '1' } }) })}
+      ${field({ id: 'si-funding', name: 'funding_source_id', label: 'Sumber Pendanaan', required: true, control: select({ id: 'si-funding', placeholder: 'Pilih Sumber Pendanaan', options: fundingSources, value: '' }) })}
+    </div>
     <div>
       <p class="mb-2 text-sm font-medium text-slate-700">${serialized ? 'Unit yang ditambahkan' : 'Stok yang ditambahkan'}</p>
       <div class="space-y-2" data-rows></div>
@@ -100,6 +108,8 @@ export async function openStockInDialog(variant) {
           id: variant.id,
           updated_at: variant.updated_at,
           date: qs('#si-date', form).value,
+          procurement_year: parseInteger(qs('#si-year', form).value),
+          funding_source_id: qs('#si-funding', form).value || null,
           notes: qs('#si-notes', form).value,
         };
         if (serialized) {

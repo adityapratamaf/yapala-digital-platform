@@ -102,7 +102,7 @@ describe('equipment.create (D-029, D-062)', () => {
   const newEquipment = {
     equipment: { name: 'Pulley', category_id: 'CAT-001', uom_id: 'UOM-001', tracking_type: 'SERIALIZED', description: '', default_unit_price: 300000 },
     variants: [
-      { brand_id: 'BRD-001', color: 'Oranye', unit_price: null, units: [{ location_id: 'LOC-001', serial_number: 'SN-1', acquisition_date: '2026-12-01', acquisition_price: 280000 }, { location_id: 'LOC-002' }] },
+      { brand_id: 'BRD-001', color: 'Oranye', unit_price: null, procurement_year: 2026, funding_source_id: 'FND-002', units: [{ location_id: 'LOC-001', serial_number: 'SN-1', acquisition_date: '2026-12-01', acquisition_price: 280000 }, { location_id: 'LOC-002' }] },
       { brand_id: null, model: 'Ganda', units: [] },
     ],
   };
@@ -142,7 +142,7 @@ describe('equipment.create (D-029, D-062)', () => {
   });
 
   it('menambah varian ke equipment yang ada melanjutkan nomor varian', async () => {
-    const res = await req('equipment.create', { equipment_id: 'EQP-001', variants: [{ color: 'Merah', length: '3 m', initial_stock: [{ location_id: 'LOC-002', quantity: 5 }] }] });
+    const res = await req('equipment.create', { equipment_id: 'EQP-001', variants: [{ color: 'Merah', length: '3 m', procurement_year: 2026, funding_source_id: 'FND-005', initial_stock: [{ location_id: 'LOC-002', quantity: 5 }] }] });
     expect(res.data.variants[0].variant_code).toBe('CLB-001-0004');
     expect(res.data.variants[0].stock.AVAILABLE).toBe(5);
   });
@@ -218,24 +218,26 @@ describe('activate/deactivate (D-037)', () => {
 describe('stock_in (D-032, D-047)', () => {
   it('Non-Serialized: menambah stok per lokasi dan mencatat ledger', async () => {
     const v = (await req('equipment_variant.get', { id: 'VAR-0001' })).data;
-    const res = await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', notes: 'Pembelian Des 2026', quantities: [{ location_id: 'LOC-002', quantity: 3 }] });
+    const res = await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', procurement_year: 2026, funding_source_id: 'FND-004', notes: 'Pembelian Des 2026', quantities: [{ location_id: 'LOC-002', quantity: 3 }] });
     expect(res.success).toBe(true);
     expect(res.data.stock.AVAILABLE).toBe(10);
     expect(res.data.locations).toHaveLength(2);
     const ledger = await req('stock_transaction.list', { filters: { variant_id: v.id } });
-    expect(ledger.data[0]).toMatchObject({ type: 'STOCK_IN', notes: 'Pembelian Des 2026' });
+    expect(ledger.data[0]).toMatchObject({ type: 'STOCK_IN', notes: 'Pembelian Des 2026', procurement_year: 2026, funding_source: { id: 'FND-004', name: 'Iuran Bersama' } });
   });
 
   it('Serialized: unit baru mendapat kode lanjutan', async () => {
     const v = (await req('equipment_variant.get', { id: 'VAR-0004' })).data;
-    const res = await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', notes: 'Hibah', units: [{ location_id: 'LOC-001', serial_number: null }] });
+    const res = await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', procurement_year: 2025, funding_source_id: 'FND-005', notes: 'Hibah', units: [{ location_id: 'LOC-001', serial_number: null }] });
     expect(res.data.units.at(-1).inventory_code).toBe('CLB-002-0001-05');
+    // D-063: data pengadaan tersimpan per unit
+    expect(res.data.units.at(-1)).toMatchObject({ procurement_year: 2025, funding_source: { id: 'FND-005', name: 'Sumbangan' } });
   });
 
   it('keterangan wajib, varian nonaktif ditolak', async () => {
     const v = (await req('equipment_variant.get', { id: 'VAR-0001' })).data;
     const bad = await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', notes: ' ', quantities: [] });
-    expect(bad.errors.map((e) => e.field)).toEqual(expect.arrayContaining(['notes', 'quantities']));
+    expect(bad.errors.map((e) => e.field)).toEqual(expect.arrayContaining(['notes', 'quantities', 'funding_source_id']));
     const inactive = (await req('equipment_variant.get', { id: 'VAR-0015' })).data;
     const res = await req('equipment_variant.stock_in', { id: inactive.id, updated_at: inactive.updated_at, date: '2026-12-29', notes: 'x', units: [{ location_id: 'LOC-001' }] });
     expect(res.code).toBe('CONFLICT');
@@ -247,6 +249,52 @@ describe('validation helper (dipakai UI)', () => {
     expect(validateCreatePayload({ equipment_id: 'EQP-001', variants: [{ initial_stock: [] }] }, { trackingType: 'NON_SERIALIZED' })).toEqual([]);
   });
   it('validateStockInPayload tanggal wajib', () => {
-    expect(validateStockInPayload({ notes: 'a', quantities: [{ location_id: 'L', quantity: 1 }] }, 'NON_SERIALIZED').map((e) => e.field)).toEqual(['date']);
+    expect(validateStockInPayload({ notes: 'a', procurement_year: 2026, funding_source_id: 'FND-001', quantities: [{ location_id: 'L', quantity: 1 }] }, 'NON_SERIALIZED').map((e) => e.field)).toEqual(['date']);
+  });
+});
+
+describe('Tahun Pengadaan & Sumber Pendanaan (D-063)', () => {
+  const nextYear = new Date().getFullYear() + 1;
+
+  it('data contoh: varian membawa tahun & sumber pendanaan dari stok awal', async () => {
+    const res = await req('equipment_variant.list', { page_size: 50 });
+    const v1 = res.data.find((r) => r.id === 'VAR-0001');
+    expect(v1.procurement_years).toEqual([2025]);
+    expect(v1.funding_sources).toEqual([{ id: 'FND-002', name: 'Sekolah' }]);
+  });
+
+  it('wajib bila ada stok awal; tahun tidak boleh melebihi tahun ini; sumber harus valid', async () => {
+    const base = { equipment_id: 'EQP-001', variants: [{ color: 'Ungu', initial_stock: [{ location_id: 'LOC-001', quantity: 2 }] }] };
+    const missing = await req('equipment.create', base);
+    expect(missing.errors.map((e) => e.field)).toEqual(expect.arrayContaining(['variants[0].procurement_year', 'variants[0].funding_source_id']));
+    const future = await req('equipment.create', { ...base, variants: [{ ...base.variants[0], procurement_year: nextYear, funding_source_id: 'FND-999' }] });
+    expect(future.errors).toEqual(expect.arrayContaining([
+      { field: 'variants[0].procurement_year', message: 'Tahun pengadaan tidak boleh melebihi tahun ini.' },
+      { field: 'variants[0].funding_source_id', message: 'Sumber pendanaan tidak valid atau nonaktif.' },
+    ]));
+  });
+
+  it('tidak wajib bila stok awal kosong (stok 0)', async () => {
+    const res = await req('equipment.create', { equipment_id: 'EQP-001', variants: [{ color: 'Abu', initial_stock: [] }] });
+    expect(res.success).toBe(true);
+    expect(res.data.variants[0].procurement_years).toEqual([]);
+  });
+
+  it('filter tahun & sumber pendanaan: varian yang pernah menerima stok dari tahun/sumber tsb.', async () => {
+    const byFunding = await req('equipment_variant.list', { page_size: 50, filters: { funding_source_id: ['FND-005'] } });
+    expect(byFunding.data.map((r) => r.id).sort()).toEqual(['VAR-0007', 'VAR-0012']);
+    const byYear = await req('equipment_variant.list', { page_size: 50, filters: { procurement_year: 2024 } });
+    expect(byYear.data.map((r) => r.id).sort()).toEqual(['VAR-0006', 'VAR-0008', 'VAR-0009']);
+    const v = (await req('equipment_variant.get', { id: 'VAR-0006' })).data;
+    await req('equipment_variant.stock_in', { id: v.id, updated_at: v.updated_at, date: '2026-12-29', procurement_year: 2026, funding_source_id: 'FND-005', notes: 'Sumbangan alumni', units: [{ location_id: 'LOC-001' }] });
+    const after = await req('equipment_variant.list', { page_size: 50, filters: { funding_source_id: 'FND-005', procurement_year: [2026] } });
+    expect(after.data.map((r) => r.id).sort()).toEqual(['VAR-0006', 'VAR-0007']);
+  });
+
+  it('funding_source.list, procurement_year.list, dan master_summary funding', async () => {
+    expect((await req('funding_source.list')).data.map((f) => f.name)).toEqual(['Anggota', 'Sekolah', 'Alumni', 'Iuran Bersama', 'Sumbangan']);
+    expect((await req('procurement_year.list')).data).toEqual([2026, 2025, 2024, 2023]);
+    const summary = await req('catalog.master_summary', { type: 'funding' });
+    expect(summary.data.find((m) => m.id === 'FND-005')).toMatchObject({ name: 'Sumbangan', variant_count: 2, catalog_count: 2 });
   });
 });

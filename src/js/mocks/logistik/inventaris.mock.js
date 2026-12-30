@@ -54,7 +54,7 @@ function toBoolArray(value) {
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 /** Nama tabel dalam db (juga dipakai backend GAS untuk memetakan ke sheet). */
-export const DB_TABLES = ['categories', 'brands', 'uoms', 'locations', 'equipment', 'variants', 'balances', 'units', 'stockTransactions', 'changeLogs'];
+export const DB_TABLES = ['categories', 'brands', 'uoms', 'locations', 'fundingSources', 'equipment', 'variants', 'balances', 'units', 'stockTransactions', 'changeLogs'];
 
 /** Hitung nomor urut ID berikutnya dari data yang sudah ada (ID stabil, bukan nomor baris). */
 function seqFromDb(db) {
@@ -77,11 +77,12 @@ export function createInventarisStore({ initialDb } = {}) {
         brands: clone(seed.brands),
         uoms: clone(seed.uoms),
         locations: clone(seed.locations),
+        fundingSources: clone(seed.fundingSources), // D-063
         equipment: [],
         variants: [],
         balances: [], // { variant_id, location_id, quantities: {AVAILABLE,...} }
-        units: [], // { id, variant_id, inventory_code, serial_number, location_id, acquisition_date, acquisition_price, availability, created_at }
-        stockTransactions: [], // { id, variant_id, type, date, notes, lines: [...], created_at, created_by }
+        units: [], // { id, variant_id, inventory_code, serial_number, location_id, acquisition_date, acquisition_price, procurement_year, funding_source_id, availability, created_at }
+        stockTransactions: [], // { id, variant_id, type, date, procurement_year, funding_source_id, notes, lines: [...], created_at, created_by }
         changeLogs: [], // { id, entity_id, action, summary, changed_at, changed_by }
         seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0 },
       };
@@ -127,8 +128,11 @@ export function createInventarisStore({ initialDb } = {}) {
     bal.quantities.AVAILABLE += qty;
   }
 
-  /** Tambah stok/unit ke varian dan catat ke ledger. type: INITIAL_STOCK | STOCK_IN */
-  function receiveStock(variant, { type, date, notes, quantities = [], units = [] }, at, by) {
+  /**
+   * Tambah stok/unit ke varian dan catat ke ledger. type: INITIAL_STOCK | STOCK_IN
+   * D-063: tahun pengadaan & sumber pendanaan dicatat per penerimaan (transaksi) dan per unit (Serialized).
+   */
+  function receiveStock(variant, { type, date, notes, procurement_year = null, funding_source_id = null, quantities = [], units = [] }, at, by) {
     const equipment = find(db.equipment, variant.equipment_id);
     const lines = [];
     if (equipment.tracking_type === 'SERIALIZED') {
@@ -141,6 +145,8 @@ export function createInventarisStore({ initialDb } = {}) {
           location_id: u.location_id,
           acquisition_date: u.acquisition_date || null,
           acquisition_price: u.acquisition_price ?? null,
+          procurement_year,
+          funding_source_id,
           availability: 'AVAILABLE',
           created_at: at,
         };
@@ -154,7 +160,7 @@ export function createInventarisStore({ initialDb } = {}) {
       });
     }
     if (lines.length > 0) {
-      db.stockTransactions.push({ id: nextId('stx', 'STX', 5), variant_id: variant.id, type, date, notes, lines, created_at: at, created_by: by });
+      db.stockTransactions.push({ id: nextId('stx', 'STX', 5), variant_id: variant.id, type, date, procurement_year, funding_source_id, notes, lines, created_at: at, created_by: by });
     }
     return lines;
   }
@@ -173,7 +179,8 @@ export function createInventarisStore({ initialDb } = {}) {
     db.variants.push(variant);
     db.seq.variant = Math.max(db.seq.variant, Number(sv.id.split('-').pop()));
     log(variant.id, 'CREATE', 'Data inventaris dibuat pertama kali', sv.created_at, seed.SEED_USER);
-    receiveStock(variant, { type: 'INITIAL_STOCK', date: sv.created_at.slice(0, 10), notes: 'Stok awal', quantities: stock, units }, sv.created_at, seed.SEED_USER);
+    const procurement = seed.seedProcurement[sv.id] ?? {};
+    receiveStock(variant, { type: 'INITIAL_STOCK', date: sv.created_at.slice(0, 10), notes: 'Stok awal', ...procurement, quantities: stock, units }, sv.created_at, seed.SEED_USER);
   });
   seed.extraChangeLogs.forEach((c) => {
     log(c.entity_id, c.action, c.summary, c.changed_at, seed.SEED_USER);
@@ -216,6 +223,16 @@ export function createInventarisStore({ initialDb } = {}) {
     return x ? { id: x.id, name: x.name } : null;
   };
 
+  /** D-063: tahun & sumber pendanaan dari seluruh penerimaan stok varian (urut tahun terbaru / nama). */
+  function procurementOf(variantId) {
+    const txs = db.stockTransactions.filter((t) => t.variant_id === variantId && t.procurement_year);
+    const years = [...new Set(txs.map((t) => Number(t.procurement_year)))].sort((a, b) => b - a);
+    const sources = [...new Set(txs.map((t) => t.funding_source_id).filter(Boolean))]
+      .map((id) => pickNamed(db.fundingSources, id) ?? { id, name: id })
+      .sort((a, b) => a.name.localeCompare(b.name, 'id'));
+    return { procurement_years: years, funding_sources: sources };
+  }
+
   function row(variant) {
     const e = find(db.equipment, variant.equipment_id);
     return {
@@ -237,6 +254,7 @@ export function createInventarisStore({ initialDb } = {}) {
       },
       is_active: variant.is_active,
       stock: stockOf(variant).summary,
+      ...procurementOf(variant.id),
       updated_at: variant.updated_at,
     };
   }
@@ -273,6 +291,8 @@ export function createInventarisStore({ initialDb } = {}) {
                 location: pickLocation(u.location_id),
                 acquisition_date: u.acquisition_date,
                 acquisition_price: u.acquisition_price,
+                procurement_year: u.procurement_year ?? null,
+                funding_source: u.funding_source_id ? pickNamed(db.fundingSources, u.funding_source_id) : null,
                 availability: u.availability,
               }))
           : [],
@@ -303,6 +323,11 @@ export function createInventarisStore({ initialDb } = {}) {
     if (active.length) rows = rows.filter((r) => active.includes(r.is_active));
     const avail = toArray(filters.availability);
     if (avail.length) rows = rows.filter((r) => avail.some((k) => r.stock[k] > 0));
+    // D-063: varian yang pernah menerima stok dari tahun / sumber pendanaan tsb.
+    const years = toArray(filters.procurement_year).map(Number);
+    if (years.length) rows = rows.filter((r) => r.procurement_years.some((y) => years.includes(y)));
+    const funding = toArray(filters.funding_source_id);
+    if (funding.length) rows = rows.filter((r) => r.funding_sources.some((f) => funding.includes(f.id)));
     return rows;
   }
 
@@ -348,6 +373,11 @@ export function createInventarisStore({ initialDb } = {}) {
     if (eq.uom_id && !find(db.uoms, eq.uom_id)?.is_active) errors.push({ field: `${prefix}.uom_id`, message: 'Satuan tidak valid atau nonaktif.' });
   }
 
+  function checkFundingRef(errors, sourceId, prefix) {
+    const p = prefix ? `${prefix}.` : '';
+    if (sourceId && !find(db.fundingSources, sourceId)?.is_active) errors.push({ field: `${p}funding_source_id`, message: 'Sumber pendanaan tidak valid atau nonaktif.' });
+  }
+
   function checkLocationRefs(errors, rows, prefix) {
     rows.forEach((r, i) => {
       if (r.location_id && !find(db.locations, r.location_id)?.is_active) errors.push({ field: `${prefix}[${i}].location_id`, message: 'Lokasi tidak valid atau nonaktif.' });
@@ -361,6 +391,13 @@ export function createInventarisStore({ initialDb } = {}) {
     'brand.list': () => masterList(db.brands),
     'uom.list': () => masterList(db.uoms),
     'location.list': () => masterList(db.locations),
+    'funding_source.list': () => masterList(db.fundingSources),
+
+    /** D-063: daftar tahun pengadaan yang ada di data (untuk filter), terbaru dulu. */
+    'procurement_year.list': () => {
+      const items = [...new Set(db.stockTransactions.map((t) => Number(t.procurement_year)).filter(Boolean))].sort((a, b) => b - a);
+      return ok(items, 'Data berhasil diambil.', paginationMeta({ page: 1, pageSize: Math.max(1, items.length), totalItems: items.length }));
+    },
 
     'equipment.list': () => {
       const items = db.equipment
@@ -428,6 +465,7 @@ export function createInventarisStore({ initialDb } = {}) {
         if (v.brand_id && !find(db.brands, v.brand_id)?.is_active) errors.push({ field: `variants[${i}].brand_id`, message: 'Merk tidak valid atau nonaktif.' });
         checkLocationRefs(errors, v.initial_stock ?? [], `variants[${i}].initial_stock`);
         checkLocationRefs(errors, v.units ?? [], `variants[${i}].units`);
+        checkFundingRef(errors, v.funding_source_id, `variants[${i}]`);
       });
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian formulir.', errors);
 
@@ -473,7 +511,12 @@ export function createInventarisStore({ initialDb } = {}) {
         };
         db.variants.push(variant);
         log(variant.id, 'CREATE', 'Data inventaris dibuat pertama kali', at, by);
-        receiveStock(variant, { type: 'INITIAL_STOCK', date: at.slice(0, 10), notes: 'Stok awal', quantities: v.initial_stock ?? [], units: v.units ?? [] }, at, by);
+        receiveStock(
+          variant,
+          { type: 'INITIAL_STOCK', date: at.slice(0, 10), notes: 'Stok awal', procurement_year: v.procurement_year ?? null, funding_source_id: v.funding_source_id || null, quantities: v.initial_stock ?? [], units: v.units ?? [] },
+          at,
+          by,
+        );
         return row(variant);
       });
       return ok({ equipment_id: equipment.id, variants: created }, `${created.length} varian inventaris berhasil ditambahkan.`);
@@ -544,10 +587,16 @@ export function createInventarisStore({ initialDb } = {}) {
       const errors = validateStockInPayload(payload, equipment.tracking_type);
       checkLocationRefs(errors, payload.quantities ?? [], 'quantities');
       checkLocationRefs(errors, payload.units ?? [], 'units');
+      checkFundingRef(errors, payload.funding_source_id, '');
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian formulir.', errors);
       const at = nowIso();
       const by = user?.name ?? 'Pengguna';
-      const lines = receiveStock(variant, { type: 'STOCK_IN', date: payload.date, notes: payload.notes.trim(), quantities: payload.quantities, units: payload.units }, at, by);
+      const lines = receiveStock(
+        variant,
+        { type: 'STOCK_IN', date: payload.date, notes: payload.notes.trim(), procurement_year: payload.procurement_year, funding_source_id: payload.funding_source_id, quantities: payload.quantities, units: payload.units },
+        at,
+        by,
+      );
       const qty = lines.reduce((s, l) => s + l.quantity, 0);
       variant.updated_at = at;
       variant.updated_by = by;
@@ -561,7 +610,13 @@ export function createInventarisStore({ initialDb } = {}) {
       const items = db.stockTransactions
         .filter((t) => !ids || ids.has(t.variant_id))
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
-        .map((t) => ({ ...t, variant_code: find(db.variants, t.variant_id)?.variant_code ?? null, lines: t.lines.map((l) => ({ ...l, location: pickLocation(l.location_id) })) }));
+        .map((t) => ({
+          ...t,
+          procurement_year: t.procurement_year ? Number(t.procurement_year) : null,
+          funding_source: t.funding_source_id ? pickNamed(db.fundingSources, t.funding_source_id) : null,
+          variant_code: find(db.variants, t.variant_id)?.variant_code ?? null,
+          lines: t.lines.map((l) => ({ ...l, location: pickLocation(l.location_id) })),
+        }));
       return ok(items, 'Data berhasil diambil.', paginationMeta({ page: 1, pageSize: Math.max(1, items.length), totalItems: items.length }));
     },
 
@@ -642,14 +697,20 @@ export function createInventarisStore({ initialDb } = {}) {
       });
     },
 
-    /** Daftar master (tab Kategori / Merek / Satuan) beserta jumlah pemakaian. type: category | brand | uom */
+    /**
+     * Daftar master (tab Kategori / Merek / Satuan / Sumber Pendanaan) beserta jumlah pemakaian.
+     * type: category | brand | uom | funding (D-063: varian yang pernah menerima stok dari sumber tsb.)
+     */
     'catalog.master_summary': ({ type } = {}) => {
-      const source = { category: db.categories, brand: db.brands, uom: db.uoms }[type];
+      const source = { category: db.categories, brand: db.brands, uom: db.uoms, funding: db.fundingSources }[type];
       if (!source) return fail(ERROR_CODES.VALIDATION_ERROR, 'Parameter tidak valid.', [{ field: 'type', message: 'Jenis master tidak dikenal.' }]);
       const items = source
         .map((m) => {
+          const fundedIds = type === 'funding' ? new Set(db.stockTransactions.filter((t) => t.funding_source_id === m.id).map((t) => t.variant_id)) : null;
           const variants =
-            type === 'brand'
+            type === 'funding'
+              ? db.variants.filter((v) => fundedIds.has(v.id))
+              : type === 'brand'
               ? db.variants.filter((v) => v.brand_id === m.id)
               : db.variants.filter((v) => find(db.equipment, v.equipment_id)?.[type === 'category' ? 'category_id' : 'uom_id'] === m.id);
           return { id: m.id, code: m.code ?? null, name: m.name, is_active: m.is_active, catalog_count: new Set(variants.map((v) => v.equipment_id)).size, variant_count: variants.length };

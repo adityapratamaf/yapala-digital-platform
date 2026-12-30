@@ -1,5 +1,5 @@
 /**
- * Master data pendukung Logistik (kategori, merk, satuan, lokasi).
+ * Master data pendukung Logistik (kategori, merk, satuan, lokasi, sumber pendanaan – D-063).
  * Kontrak: api-contract.md §5.7. Hasil sukses di-cache selama sesi agar dropdown tidak
  * memanggil service berulang (PRD §10 Performance).
  */
@@ -23,21 +23,25 @@ export const masterDataService = {
   brands: () => cachedList('brand.list'),
   uoms: () => cachedList('uom.list'),
   locations: () => cachedList('location.list'),
+  fundingSources: () => cachedList('funding_source.list'),
+  /** Tahun pengadaan yang ada di data (filter). Tidak di-cache: bertambah saat ada penerimaan stok. */
+  procurementYears: () => api.request('procurement_year.list'),
 
   /** Muat semua master data sekaligus. Gagal bila salah satu gagal. */
   async all() {
-    const [categories, brands, uoms, locations] = await Promise.all([
+    const [categories, brands, uoms, locations, fundingSources] = await Promise.all([
       this.categories(),
       this.brands(),
       this.uoms(),
       this.locations(),
+      this.fundingSources(),
     ]);
-    const failed = [categories, brands, uoms, locations].find((r) => !r.success);
+    const failed = [categories, brands, uoms, locations, fundingSources].find((r) => !r.success);
     if (failed) return failed;
     return {
       success: true,
       message: 'Data berhasil diambil.',
-      data: { categories: categories.data, brands: brands.data, uoms: uoms.data, locations: locations.data },
+      data: { categories: categories.data, brands: brands.data, uoms: uoms.data, locations: locations.data, fundingSources: fundingSources.data },
       meta: null,
     };
   },

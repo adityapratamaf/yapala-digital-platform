@@ -54,6 +54,9 @@ const EXPORT_COLUMNS = [
   { label: 'Satuan', value: (r) => r.uom?.name },
   ...AVAILABILITY.map((a) => ({ label: a.label, value: (r) => r.stock[a.key] })),
   { label: 'Total', value: (r) => r.stock.total },
+  // D-063: seluruh tahun/sumber dari penerimaan stok varian.
+  { label: 'Tahun Pengadaan', value: (r) => (r.procurement_years ?? []).join(', ') },
+  { label: 'Sumber Pendanaan', value: (r) => (r.funding_sources ?? []).map((f) => f.name).join(', ') },
   { label: 'Status', value: (r) => (r.is_active ? 'Aktif' : 'Nonaktif') },
 ];
 
@@ -159,11 +162,19 @@ function statsHtml(summary) {
   ].join('');
 }
 
+/** Pilihan tahun dari data (terbaru dulu); tahun di URL tetap muncul walau tidak ada di data. */
+function yearOptions(q, master) {
+  const years = [...new Set([...(master.years ?? []), ...(q.year ? [Number(q.year)] : [])])].sort((a, b) => b - a);
+  return years.map((y) => ({ value: String(y), label: String(y) }));
+}
+
 function filterBody(q, master) {
   const opt = (list) => list.map((x) => ({ value: x.id, label: x.name }));
   return `
     ${filterGroup({ label: 'Kategori', body: select({ id: 'pf-category', placeholder: 'Semua Kategori', options: opt(master.categories), value: q.category, attributes: { 'data-filter': 'category', 'aria-label': 'Filter kategori' } }) })}
     ${filterGroup({ label: 'Merk', body: select({ id: 'pf-brand', placeholder: 'Semua Merk', options: opt(master.brands), value: q.brand, attributes: { 'data-filter': 'brand', 'aria-label': 'Filter merk' } }) })}
+    ${filterGroup({ label: 'Tahun Pengadaan', body: select({ id: 'pf-year', placeholder: 'Semua Tahun', options: yearOptions(q, master), value: q.year, attributes: { 'data-filter': 'year', 'aria-label': 'Filter tahun pengadaan' } }) })}
+    ${filterGroup({ label: 'Sumber Pendanaan', body: `<div class="flex flex-col">${master.fundingSources.map((f) => checkbox({ name: 'pf-funding', value: f.id, label: f.name, checked: q.funding.includes(f.id), attributes: { 'data-filter': 'funding' } })).join('')}</div>` })}
     ${filterGroup({ label: 'Ketersediaan', body: `<div class="flex flex-col">${AVAILABILITY.map((a) => checkbox({ name: 'pf-availability', value: a.key, label: a.label, checked: q.availability.includes(a.key), attributes: { 'data-filter': 'availability' } })).join('')}</div>` })}
     ${filterGroup({ label: 'Status Data', body: `<div class="flex flex-col">${checkbox({ name: 'pf-active', value: 'true', label: 'Aktif', checked: q.active.includes('true'), attributes: { 'data-filter': 'active' } })}${checkbox({ name: 'pf-active', value: 'false', label: 'Nonaktif', checked: q.active.includes('false'), attributes: { 'data-filter': 'active' } })}</div>` })}
     ${filterGroup({ label: 'Tipe Tracking', body: `<div class="flex flex-col">${checkbox({ name: 'pf-tracking', value: 'SERIALIZED', label: 'Serialized (Per Unit)', checked: q.tracking.includes('SERIALIZED'), attributes: { 'data-filter': 'tracking' } })}${checkbox({ name: 'pf-tracking', value: 'NON_SERIALIZED', label: 'Non-Serialized (Stok)', checked: q.tracking.includes('NON_SERIALIZED'), attributes: { 'data-filter': 'tracking' } })}</div>` })}`;
@@ -198,12 +209,13 @@ function createController(root, initialCtx) {
   const el = (s) => qs(s, root);
 
   async function loadMaster() {
-    const res = await masterDataService.all();
-    if (!res.success) {
-      el('[data-filter-body]').innerHTML = `<p class="text-sm text-red-600">${escapeHtml(res.message)}</p>`;
+    const [res, yearsRes] = await Promise.all([masterDataService.all(), masterDataService.procurementYears()]);
+    const failed = [res, yearsRes].find((r) => !r.success);
+    if (failed) {
+      el('[data-filter-body]').innerHTML = `<p class="text-sm text-red-600">${escapeHtml(failed.message)}</p>`;
       return;
     }
-    master = res.data;
+    master = { ...res.data, years: yearsRes.data };
     el('[data-filter-body]').innerHTML = filterBody(q, master);
   }
 
@@ -281,6 +293,8 @@ function createController(root, initialCtx) {
     if (master) {
       el('#pf-category').value = q.category;
       el('#pf-brand').value = q.brand;
+      el('#pf-year').value = q.year;
+      qsa('[data-filter="funding"]', root).forEach((i) => (i.checked = q.funding.includes(i.value)));
       qsa('[data-filter="availability"]', root).forEach((i) => (i.checked = q.availability.includes(i.value)));
       qsa('[data-filter="active"]', root).forEach((i) => (i.checked = q.active.includes(i.value)));
       qsa('[data-filter="tracking"]', root).forEach((i) => (i.checked = q.tracking.includes(i.value)));
@@ -350,7 +364,7 @@ function createController(root, initialCtx) {
         break;
       }
       case 'reset-filter':
-        ctx.router.updateQuery({ search: undefined, category: undefined, brand: undefined, tracking: undefined, availability: undefined, active: undefined, page: undefined });
+        ctx.router.updateQuery({ search: undefined, category: undefined, brand: undefined, tracking: undefined, availability: undefined, active: undefined, year: undefined, funding: undefined, page: undefined });
         break;
       case 'retry':
         load();
@@ -393,7 +407,8 @@ function createController(root, initialCtx) {
     on(root, 'input', '#inventaris-search', (e) => pushSearch(e.target.value)),
     on(root, 'change', '[data-filter="category"]', (e) => update({ category: e.target.value || undefined })),
     on(root, 'change', '[data-filter="brand"]', (e) => update({ brand: e.target.value || undefined })),
-    on(root, 'change', '[data-filter="availability"], [data-filter="active"], [data-filter="tracking"]', (e) => {
+    on(root, 'change', '[data-filter="year"]', (e) => update({ year: e.target.value || undefined })),
+    on(root, 'change', '[data-filter="availability"], [data-filter="active"], [data-filter="tracking"], [data-filter="funding"]', (e) => {
       const key = e.target.dataset.filter;
       const values = qsa(`[data-filter="${key}"]:checked`, root).map((i) => i.value);
       update({ [key]: values.length ? values : undefined });
