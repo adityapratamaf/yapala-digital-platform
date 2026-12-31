@@ -40,7 +40,8 @@ test.describe('Transaksi (Fase 4, D-064 s.d. D-076)', () => {
     await expect(page.locator('[data-stats]')).toContainText('6');
     await expectNoHorizontalOverflow(page);
     await page.screenshot({ path: testInfo.outputPath('transaksi-list.png'), fullPage: true });
-    await page.getByRole('button', { name: 'Terlambat' }).click();
+    // exact: label ikon info "Berjalan: … terlambat …" juga mengandung kata "terlambat".
+    await page.getByRole('button', { name: 'Terlambat', exact: true }).click();
     await expect(page).toHaveURL(/status=OVERDUE/);
     // D-077: tab dan checkbox filter Status sinkron.
     await expect(page.locator('input[name="tf-status"][value="OVERDUE"]')).toBeChecked();
