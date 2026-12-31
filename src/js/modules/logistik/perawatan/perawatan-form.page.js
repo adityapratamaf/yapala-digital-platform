@@ -292,17 +292,16 @@ function stepTwo(s, m, locked) {
   return `<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
     <div class="min-w-0 space-y-4">
       <section class="${CARD_CLASS} min-w-0">
-        <div class="px-4 pt-4 sm:px-5 sm:pt-5">
+        <div class="px-4 pt-4 sm:px-5 sm:pt-5 ${byCategory ? 'pb-4 sm:pb-5' : ''}">
           <h2 class="flex items-center gap-2.5 text-base font-semibold text-slate-900">${icon('layers', { size: 'md' })}Pilih Peralatan</h2>
           <p class="mt-0.5 text-sm text-slate-500">Barang Tersedia, Perawatan, atau Karantina. Barang yang sedang dipinjam/digunakan tidak tampil.</p>
           <div class="mt-4" data-mode-slot>${segmented({ active: m.picker.mode, action: 'picker-mode', label: 'Cara memilih', items: [{ key: 'manual', label: 'Pilih Peralatan Tertentu', icon: 'list' }, { key: 'category', label: 'Berdasarkan Kategori', icon: 'layout-grid' }] })}</div>
           ${
             byCategory
-              ? `<div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-end">
-                  <div class="min-w-0 flex-1">${field({ id: 'mf-bulk-cat', name: 'bulk_category', label: 'Kategori', control: select({ id: 'mf-bulk-cat', placeholder: 'Pilih kategori', options: m.categories.map((c) => ({ value: c.id, label: c.name })), value: m.picker.bulkCategory, attributes: { 'data-picker-bulk': '' } }) })}</div>
-                  <div class="pb-5">${button({ label: 'Masukkan Semua', icon: 'plus', variant: 'primary', attributes: { 'data-action': 'add-category' } })}</div>
-                </div>
-                <p class="text-xs text-slate-500">Semua varian aktif kategori ini yang dapat dirawat dimasukkan (seluruh unit / stok). Hasilnya tetap dapat diubah.</p>`
+              ? `<div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+                  ${field({ className: 'flex-1', id: 'mf-bulk-cat', name: 'bulk_category', label: 'Kategori', hint: 'Semua varian aktif kategori ini yang dapat dirawat dimasukkan (seluruh unit / stok). Hasilnya tetap dapat diubah.', control: select({ id: 'mf-bulk-cat', placeholder: 'Pilih kategori', options: m.categories.map((c) => ({ value: c.id, label: c.name })), value: m.picker.bulkCategory, attributes: { 'data-picker-bulk': '' } }) })}
+                  <div class="sm:pt-6.5">${button({ label: 'Masukkan Semua', icon: 'plus', variant: 'primary', className: 'w-full sm:w-auto', attributes: { 'data-action': 'add-category' } })}</div>
+                </div>`
               : `<div class="mt-4 grid gap-2 md:grid-cols-[minmax(0,1fr)_11rem_11rem]">
                   ${searchInput({ id: 'mf-picker-search', value: m.picker.search, placeholder: 'Cari nama, kode, atau unit…' })}
                   ${select({ id: 'mf-picker-cat', placeholder: 'Semua Kategori', options: m.categories.map((c) => ({ value: c.id, label: c.name })), value: m.picker.category, attributes: { 'aria-label': 'Filter kategori', 'data-picker-filter': 'category' } })}
