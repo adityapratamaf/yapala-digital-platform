@@ -66,9 +66,9 @@ Isi `dist/gas/`:
 
 ### Menambah sheet baru tanpa menghapus data
 
-Bila versi baru menambah **sheet baru** (mis. **Fase 4**: `TRANSACTIONS`, `TRANSACTION_LINES`, `TRANSACTION_HISTORY`), cukup jalankan **`setupYdp`** lagi setelah `npm run gas:push`. Sheet yang belum ada dibuat (kosong); data lain tidak diubah. Sebelum itu web app menampilkan pesan "Sheet … tidak ditemukan".
+Bila versi baru menambah **sheet baru** (mis. **Fase 4**: `TRANSACTIONS`, `TRANSACTION_LINES`, `TRANSACTION_HISTORY`; **Fase 5**: `MAINTENANCES`, `MAINTENANCE_LINES`, `MAINTENANCE_HISTORY`), cukup jalankan **`setupYdp`** lagi setelah `npm run gas:push`. Sheet yang belum ada dibuat (kosong); data lain tidak diubah. Sebelum itu web app menampilkan pesan "Sheet … tidak ditemukan".
 
-Data contoh transaksi (6 transaksi) hanya ikut terisi pada spreadsheet baru atau setelah **`resetDataContohYdp`** (menghapus seluruh data).
+Data contoh transaksi (6 transaksi) dan perawatan (6 perawatan, D-096) hanya ikut terisi pada spreadsheet baru atau setelah **`resetDataContohYdp`** (menghapus seluruh data).
 
 ### Reset data contoh (bila format data contoh berubah)
 
@@ -99,6 +99,8 @@ Setiap kali `npm run gas:push`, ulangi langkah ini (New version) agar URL web ap
 | 10 | Kecepatan | Catat kira-kira waktu muat daftar & simpan (lihat *Executions* di editor) |
 | 11 | Transaksi (Fase 4) | Buat peminjaman → baris baru di `TRANSACTIONS` & `TRANSACTION_LINES`; stok varian pindah ke Peminjaman (`STOCK_BALANCES` / `EQUIPMENT_UNITS`) |
 | 12 | Pengembalian | Kembalikan dengan 1 rusak & 1 hilang → transaksi Selesai; stok Perawatan bertambah; ledger `STOCK_TRANSACTIONS` berisi `LOSS` |
+| 13 | Perawatan (Fase 5) | Tambah perawatan status Berjalan → baris baru di `MAINTENANCES` & `MAINTENANCE_LINES`; stok Tersedia pindah ke Perawatan |
+| 14 | Selesaikan Perawatan | Hasil 1 Layak & 1 Dihapuskan → status Selesai; stok Tersedia bertambah; ledger `STOCK_TRANSACTIONS` berisi `DISPOSAL` |
 
 Laporkan nomor yang gagal beserta screenshot / pesan di *Executions* (editor Apps Script → ▶ Executions).
 

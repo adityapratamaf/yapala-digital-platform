@@ -18,6 +18,8 @@ import { dataTable } from '../../../components/table.js';
 import { katalogService } from '../../../services/logistik/katalog.service.js';
 import { transaksiService } from '../../../services/logistik/transaksi.service.js';
 import { transactionHistoryList } from '../transaksi/transaksi-ui.js';
+import { perawatanService } from '../../../services/logistik/perawatan.service.js';
+import { maintenanceHistoryList } from '../perawatan/perawatan-ui.js';
 import { changeTimeline, stockLedger } from '../inventaris/inventaris-parts.js';
 import { activeBadge, categoryBadge, stockCell, stockStatusList, thumb, trackingBadge, uomLabel, variantSpecText } from '../inventaris/inventaris-ui.js';
 
@@ -37,7 +39,6 @@ const TAB_KEYS = TABS.map((t) => t.key);
 /** Riwayat yang menunggu menu terkait (D-041, D-056). */
 const PENDING = {
   opname: { title: 'Belum ada riwayat stock opname', message: 'Riwayat penghitungan fisik seluruh varian akan tampil di sini setelah menu Stock Opname tersedia (Fase 6).' },
-  perawatan: { title: 'Belum ada riwayat perawatan', message: 'Riwayat pemeriksaan dan perawatan seluruh varian akan tampil di sini setelah menu Perawatan tersedia (Fase 5).' },
 };
 
 function tile(iconName, label, value) {
@@ -173,6 +174,17 @@ function createController(root, initialCtx) {
       if (target) target.innerHTML = cache.ledger.success ? stockLedger(cache.ledger.data, d, { showVariant: true }) : errorState({ compact: true, message: cache.ledger.message, retryAction: 'retry-tab' });
       return;
     }
+    if (tab === 'perawatan') {
+      panel.innerHTML = card({ title: 'Riwayat Perawatan', icon: 'wrench', actions: '<span class="text-xs text-slate-500">Seluruh varian</span>', body: `<div data-mnt>${skeletonRows({ rows: 3 })}</div>` });
+      if (!cache.mnt) cache.mnt = await perawatanService.historyFor({ equipmentId: d.id });
+      const target = el('[data-mnt]');
+      if (target) {
+        target.innerHTML = cache.mnt.success
+          ? maintenanceHistoryList(cache.mnt.data) || emptyState({ compact: true, icon: 'history', title: 'Belum ada riwayat perawatan', message: 'Pemeriksaan dan perawatan seluruh varian akan tampil di sini.' })
+          : errorState({ compact: true, message: cache.mnt.message, retryAction: 'retry-tab' });
+      }
+      return;
+    }
     if (tab === 'transaksi') {
       panel.innerHTML = card({ title: 'Riwayat Transaksi', icon: 'arrow-left-right', actions: '<span class="text-xs text-slate-500">Seluruh varian</span>', body: `<div data-trx>${skeletonRows({ rows: 3 })}</div>` });
       if (!cache.trx) cache.trx = await transaksiService.historyFor({ equipmentId: d.id });
@@ -205,6 +217,7 @@ function createController(root, initialCtx) {
           delete cache.ledger;
           delete cache.logs;
           delete cache.trx;
+          delete cache.mnt;
           renderTab();
           break;
         default:

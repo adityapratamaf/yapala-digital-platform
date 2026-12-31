@@ -40,9 +40,10 @@ export function activeBadge(isActive, size) {
 }
 
 export function availabilityBadge(key, size) {
-  // LOST: unit hilang saat pengembalian (D-072, D-076) – tidak dihitung di stok.
-  const tone = { AVAILABLE: 'success', IN_USE: 'info', BORROWED: 'primary', MAINTENANCE: 'danger', QUARANTINE: 'neutral', LOST: 'danger' }[key] ?? 'neutral';
-  return badge({ label: key === 'LOST' ? 'Hilang' : AVAILABILITY_LABEL[key] ?? key, tone, size });
+  // LOST: unit hilang saat pengembalian (D-072, D-076); DISPOSED: dihapuskan saat perawatan (D-094) – tidak dihitung di stok.
+  const tone = { AVAILABLE: 'success', IN_USE: 'info', BORROWED: 'primary', MAINTENANCE: 'danger', QUARANTINE: 'neutral', LOST: 'danger', DISPOSED: 'danger' }[key] ?? 'neutral';
+  const label = { LOST: 'Hilang', DISPOSED: 'Dihapuskan' }[key] ?? AVAILABILITY_LABEL[key] ?? key;
+  return badge({ label, tone, size });
 }
 
 /** "Petzl • Silver • Screw Lock" – brand + atribut varian yang terisi. */
@@ -125,7 +126,7 @@ export function infoList(items) {
   </dl>`;
 }
 
-export const STOCK_TX_LABEL = { INITIAL_STOCK: 'Stok Awal', STOCK_IN: 'Tambah Stok', LOSS: 'Hilang' }; // LOSS: Fase 4 (D-076)
+export const STOCK_TX_LABEL = { INITIAL_STOCK: 'Stok Awal', STOCK_IN: 'Tambah Stok', LOSS: 'Hilang', DISPOSAL: 'Dihapuskan' }; // LOSS: Fase 4 (D-076); DISPOSAL: Fase 5 (D-094)
 export const CHANGE_ACTION_LABEL = {
   CREATE: 'Penambahan data',
   UPDATE: 'Update informasi',

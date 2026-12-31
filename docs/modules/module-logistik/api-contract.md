@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 1.2 |
+| Versi | 1.3 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -445,7 +445,8 @@ Status   : Draft
 ### stock_transaction.list
 ```text
 Request  : { filters: { variant_id } | { equipment_id } }
-Response : data = [{ id, variant_id, variant_code, type: "INITIAL_STOCK"|"STOCK_IN", date, notes,
+Response : data = [{ id, variant_id, variant_code,
+                     type: "INITIAL_STOCK"|"STOCK_IN"|"LOSS" (§5.3)|"DISPOSAL" (§5.4, D-094), date, notes,
                      procurement_year: number|null, funding_source_id, funding_source: {id,name}|null,   // D-063
                      lines: [{ location, quantity, unit_id?, inventory_code? }], created_at, created_by }]
 Rules    : ledger stok (§3.5); tipe transaksi lain ditambahkan oleh menu Transaksi/Perawatan/Stock Opname
@@ -534,7 +535,7 @@ Menu dulu bernama Peminjaman (D-036). Satu entitas `transaction` untuk dua jenis
 ```text
 type           : "LOAN" (Peminjaman) | "USAGE" (Penggunaan)                         – D-067
 status         : "ONGOING" (label "Dipinjam"/"Digunakan" sesuai type; tab/kartu "Berjalan")
-                 | "COMPLETED" ("Selesai") | "CANCELLED" ("Dibatalkan")              – D-071
+                 | "COMPLETED" ("Selesai") | "CANCELLED" ("Batal", D-078)            – D-071
 is_overdue     : boolean turunan = status ONGOING dan tanggal hari ini > due_date      – D-073
 borrower_type  : "MEMBER" (Anggota) | "GROUP" (Kelompok) | "ORGANIZATION" (Organisasi) – D-065
 condition      : "GOOD" (Baik) | "DAMAGED" (Rusak) | "LOST" (Hilang)                  – D-072
@@ -735,7 +736,275 @@ Status   : Draft
 Rencana penyimpanan GAS (backend mengikuti pola spike D-061): sheet `TRANSACTIONS`, `TRANSACTION_LINES` (unit & hasil pengembalian disimpan sebagai JSON per baris), dan `TRANSACTION_HISTORY`; operasi tulis (`create`, `update`, `cancel`, `return`) masuk `WRITE_OPERATIONS` dan dijalankan di bawah `LockService`.
 
 ## 5.4 Perawatan
-Status: belum didefinisikan (Fase 5).
+
+Status: **Draft – Fase 5**. Keputusan: `module-logistik.md` §6.0, D-080 s.d. D-096.
+Satu entitas `maintenance` berisi beberapa line (barang yang dirawat). Hasil pemeriksaan diisi saat **menyelesaikan** (D-082).
+
+### Nilai tetap
+
+```text
+maintenance_type : "INSPECTION" (Pemeriksaan Rutin) | "CLEANING" (Pembersihan) | "REPAIR" (Perbaikan)
+                   | "PART_REPLACEMENT" (Penggantian Komponen) | "PERIODIC" (Perawatan Berkala)     – D-087
+priority         : "LOW" (Rendah) | "NORMAL" (Normal) | "HIGH" (Tinggi)                            – D-087
+status           : "SCHEDULED" (Terjadwal) | "IN_PROGRESS" (Berjalan) | "COMPLETED" (Selesai)
+                   | "CANCELLED" (Batal)                                                           – D-081
+needs_action     : boolean turunan "Perlu Tindakan" (D-081, D-091), benar bila salah satu:
+                   a. "LATE_START"   – status SCHEDULED dan hari ini > scheduled_date;
+                   b. "NEEDS_REPAIR" – status COMPLETED, ada hasil NEEDS_REPAIR yang belum ditindaklanjuti
+                      (unit yang sama / varian + lokasi yang sama belum masuk perawatan lain yang dibuat
+                      setelah completed_at dan tidak CANCELLED).
+needs_action_reasons : ("LATE_START"|"NEEDS_REPAIR")[]   – kosong bila needs_action = false
+source           : kelompok stok asal barang – "AVAILABLE" | "MAINTENANCE" | "QUARANTINE"          – D-080
+result           : "FIT" (Layak Digunakan) | "NEEDS_REPAIR" (Perlu Perbaikan)
+                   | "UNFIT" (Tidak Layak) | "DISPOSED" (Dihapuskan)                               – D-083
+action           : "NONE" (Tidak Ada Tindakan) | "CLEANING" (Pembersihan) | "REPAIR" (Perbaikan)
+                   | "PART_REPLACEMENT" (Penggantian Komponen) | "LUBRICATION" (Pelumasan)         – D-087
+number           : "PR-YYYY-NNN"; urut per tahun dari scheduled_date; dibuat sistem, terkunci     – D-087
+```
+
+### Efek ke stok (D-080, D-083, D-094)
+
+Lokasi barang **tidak berubah** selama perawatan; yang berpindah hanya kelompok stok.
+
+| Peristiwa | Non-Serialized (saldo per lokasi) | Serialized (unit) |
+|---|---|---|
+| `create` status `SCHEDULED` | tidak ada perpindahan (tidak memesan stok) | tidak ada perpindahan |
+| `create` status `IN_PROGRESS` / `start` | `source` AVAILABLE → `MAINTENANCE`; MAINTENANCE/QUARANTINE tetap | unit AVAILABLE → `MAINTENANCE`; lainnya tetap |
+| `cancel` dari `IN_PROGRESS` | yang tadinya AVAILABLE dikembalikan ke `AVAILABLE`; lainnya tetap | sama |
+| `cancel` dari `SCHEDULED` | tidak ada perpindahan | tidak ada perpindahan |
+| `complete` FIT | → `AVAILABLE` | unit → `AVAILABLE` |
+| `complete` NEEDS_REPAIR | → `MAINTENANCE` | unit → `MAINTENANCE` |
+| `complete` UNFIT | → `QUARANTINE` | unit → `QUARANTINE` |
+| `complete` DISPOSED | dikurangi dari stok (total berkurang) | unit → `DISPOSED`: **tidak dihitung** di StockSummary, tetap tampil di daftar unit sebagai "Dihapuskan" |
+
+- DISPOSED dicatat ke ledger stok (`stock_transaction.list`) sebagai type `"DISPOSAL"` (jumlah negatif) beserta nomor perawatan.
+- **Barang yang sedang dirawat dikunci**: stok/unit yang dipegang perawatan `IN_PROGRESS` tidak bisa masuk perawatan `IN_PROGRESS` lain. Untuk Non-Serialized, jumlah yang bisa dipilih = saldo kelompok − jumlah yang sedang dipegang perawatan Berjalan lain di lokasi tsb.
+- Perawatan `SCHEDULED` tidak memesan stok: barang yang sama boleh ada di beberapa perawatan Terjadwal, dan boleh dipinjam. Ketersediaan dicek ulang saat `start`.
+- Varian nonaktif **tetap boleh** dirawat (mis. untuk dihapuskan); hanya tidak muncul di pintasan "Berdasarkan Kategori" (D-089).
+
+### Bentuk data
+
+```text
+MaintenanceRow (baris daftar)
+{
+  id: string,                       // "MNT-00001" – identifier stabil
+  maintenance_number: string,       // "PR-2026-001"
+  maintenance_type, name: string, priority, status,
+  needs_action: boolean, needs_action_reasons,
+  scheduled_date: "YYYY-MM-DD",
+  target_date: "YYYY-MM-DD" | null,       // Target Selesai (D-088)
+  started_date: "YYYY-MM-DD" | null,
+  completed_date: "YYYY-MM-DD" | null,
+  executor_name: string,                  // Pelaksana (D-086)
+  pic_name: string,                       // Penanggung Jawab (D-086)
+  item_count: number,                     // jumlah jenis (varian unik)
+  unit_count: number,                     // total unit/stok dirawat
+  variant_unit_count?: number,            // hanya bila filter variant_id / equipment_id
+  result_counts: null | { fit, needs_repair, unfit, disposed },   // terisi bila COMPLETED
+  cost: number | null,                    // Rp, D-095
+  updated_at: string                      // penanda versi (D-026)
+}
+
+MaintenanceLine
+{
+  id: string,                       // "MNL-00001"
+  variant: { id, variant_code, name, attributes, brand: {id,name}|null, uom: {id,name}, category: {id,name} },
+  tracking_type,
+  location: { id, name } | null,    // Non-Serialized
+  source: string | null,            // Non-Serialized: kelompok asal
+  quantity: number,                 // Non-Serialized: jumlah; Serialized: banyaknya unit
+  units: [{ id, inventory_code, location: { id, name }, source }],   // Serialized saja
+  planned_action: action | null,    // rencana tindakan (langkah 3 wizard, D-082)
+  result: null | {                  // terisi setelah complete
+    outcomes: [{ result, quantity, action, action_notes: string|null, notes: string|null }],   // Non-Serialized
+    units:    [{ unit_id, inventory_code, result, action, action_notes, notes }]               // Serialized
+  }
+}
+
+MaintenanceDetail = MaintenanceRow + {
+  description: string | null,                 // maks 250
+  work_location: string | null,               // Lokasi pelaksanaan, teks bebas maks 100 (gudang/bengkel luar)
+  pic_phone: string | null,                   // Kontak (D-086)
+  plan_notes: string | null,                  // Rencana tindakan umum, maks 250
+  next_maintenance_date: "YYYY-MM-DD" | null, // Rekomendasi perawatan berikutnya (D-088)
+  source_transaction: { id, transaction_number } | null,   // bila dibuat dari pintasan Detail Transaksi (D-090)
+  lines: MaintenanceLine[],
+  summary: { item_count, unit_count, fit, needs_repair, unfit, disposed },
+  completion_info: null | { completed_date, result_summary, follow_up, completed_at, completed_by },
+  cancel_info: null | { reason, cancelled_at, cancelled_by },
+  history: [{ action: "CREATE"|"UPDATE"|"START"|"COMPLETE"|"CANCEL", summary, at, by }],
+  created_at, created_by, updated_by
+}
+```
+
+### maintenance.list
+```text
+Request  : page, page_size (10|25|50), search, sort_by, sort_order, filters
+Filter   : status ("SCHEDULED"|"IN_PROGRESS"|"COMPLETED"|"NEEDS_ACTION"|"CANCELLED")[] – OR antar nilai (D-093, pola D-077);
+             "NEEDS_ACTION" = needs_action true (bisa Terjadwal atau Selesai),
+           maintenance_type[], priority[],
+           date_from / date_to ("YYYY-MM-DD", pada scheduled_date – filter Periode),
+           category_id, location_id → perawatan yang memuat barang dari kategori / lokasi tsb.,
+           variant_id | equipment_id → perawatan yang memuat varian / equipment tsb. (riwayat di Detail Inventaris/Katalog)
+Search   : nomor perawatan, nama perawatan, pelaksana, penanggung jawab, kode/nama varian di line
+Sort     : scheduled_date (default desc), maintenance_number, target_date, name, priority
+Response : data = MaintenanceRow[], meta = pagination
+Error    : VALIDATION_ERROR (sort_by / filter tidak valid)
+Status   : Draft
+```
+
+### maintenance.summary
+```text
+Tujuan   : 4 kartu statistik (D-093) – mengikuti search/filter, kecuali filter status.
+Request  : search, filters
+Response : data = { total, scheduled, in_progress, completed, cancelled, needs_action }
+Rules    : persentase dihitung frontend terhadap total; tanpa badge "+N bulan ini"
+Status   : Draft
+```
+
+### maintenance.export
+```text
+Request  : search, sort_by, sort_order, filters, ids? (string[])
+Response : data = MaintenanceRow[] + { description, work_location, pic_phone, next_maintenance_date } (tanpa pagination)
+Rules    : CSV dibuat frontend (pemisah ";" + BOM UTF-8, sama dengan Inventaris/Transaksi)
+Status   : Draft
+```
+
+### maintenance.get
+```text
+Request  : { id }
+Response : data = MaintenanceDetail
+Error    : NOT_FOUND
+Rules    : dipakai juga untuk Cetak Laporan (template di frontend, D-090)
+Status   : Draft
+```
+
+### maintenance.next_number
+```text
+Tujuan   : Pratinjau nomor di form.
+Request  : { scheduled_date }
+Response : data = { maintenance_number }     // perkiraan; nomor final ditetapkan saat create
+Status   : Draft
+```
+
+### maintenance.available_items
+```text
+Tujuan   : Langkah 2 "Pilih Peralatan" – barang yang bisa dirawat (D-080).
+Request  : page, page_size, search, filters: { category_id, tracking_type[], location_id,
+                                               variant_id[] (isi otomatis dari pintasan "Buat Perawatan") },
+           all?: boolean          // true → tanpa pagination, hanya varian AKTIF (pintasan "Berdasarkan Kategori", D-089)
+Search   : kode varian, kode katalog, nama, merk, atribut, kode inventaris unit
+Response : data = [{
+             variant: { id, variant_code, name, attributes, brand, uom, category, is_active },
+             tracking_type,
+             maintainable: number,                         // total yang bisa dipilih (semua kelompok)
+             locations: [{ location: {id,name},            // Non-Serialized; per kelompok, sudah dikurangi yang dipegang
+                           AVAILABLE: number, MAINTENANCE: number, QUARANTINE: number }],   // perawatan Berjalan lain
+             units: [{ id, inventory_code, serial_number, location: {id,name},
+                       availability: "AVAILABLE"|"MAINTENANCE"|"QUARANTINE",
+                       last_maintenance: { maintenance_number, completed_date, result } | null }],  // Serialized
+             last_maintenance: { maintenance_number, completed_date } | null   // "Kondisi Terakhir" varian (D-084)
+           }], meta = pagination
+Rules    : varian tanpa barang yang bisa dirawat tidak ikut; varian nonaktif ikut kecuali all = true
+Status   : Draft
+```
+
+### maintenance.create
+```text
+Request  :
+  {
+    status: "SCHEDULED" | "IN_PROGRESS",   // D-092
+    maintenance_type,                      // wajib
+    name: string,                          // wajib, tidak boleh hanya spasi, maks 100
+    priority,                              // wajib (form default NORMAL)
+    scheduled_date: "YYYY-MM-DD",          // wajib; bila IN_PROGRESS tidak boleh > hari ini
+    target_date: "YYYY-MM-DD"|null,        // ≥ scheduled_date
+    description: string|null,              // maks 250
+    executor_name: string,                 // wajib, maks 100
+    pic_name: string,                      // wajib, maks 100
+    pic_phone: string|null,                // hanya angka, spasi, +, -
+    work_location: string|null,            // maks 100
+    plan_notes: string|null,               // maks 250
+    next_maintenance_date: "YYYY-MM-DD"|null,   // > scheduled_date
+    cost: number|null,                     // bilangan bulat ≥ 0
+    source_transaction_id: string|null,    // opsional, harus transaksi yang ada
+    items: [                               // minimal 1
+      { variant_id, location_id, source, quantity, planned_action? },   // Non-Serialized; variant+location+source unik
+      { variant_id, unit_ids: string[], planned_action? }               // Serialized; minimal 1 unit, unit milik varian
+    ]
+  }
+Response : data = MaintenanceDetail
+Error    : VALIDATION_ERROR – path mis. "name", "scheduled_date", "items",
+           "items[0].quantity" ("Stok Perawatan di lokasi ini tinggal 2."),
+           "items[1].unit_ids" ("Unit CLB-002-0001-02 sedang dipinjam.")
+Rules    : barang dicek saat simpan (backend, dalam lock): unit harus AVAILABLE/MAINTENANCE/QUARANTINE dan tidak dipegang
+           perawatan Berjalan lain; jumlah Non-Serialized ≤ saldo kelompok yang bisa dipilih. Semua item berhasil
+           atau tidak sama sekali. IN_PROGRESS → started_date = hari ini + efek stok sesuai tabel di atas.
+Status   : Draft
+```
+
+### maintenance.update
+```text
+Tujuan   : Edit (D-090). SCHEDULED: info + barang. IN_PROGRESS: info saja. COMPLETED/CANCELLED: ditolak.
+Request  : { id, updated_at, maintenance_type, name, priority, target_date, description, executor_name, pic_name,
+             pic_phone, work_location, plan_notes, next_maintenance_date, cost,
+             scheduled_date?,                // hanya SCHEDULED (nomor tidak berubah)
+             items? }                        // hanya SCHEDULED; bentuk sama dengan create, menggantikan seluruh line
+Response : data = MaintenanceDetail
+Error    : NOT_FOUND, CONFLICT (updated_at berbeda / status tidak boleh diedit), VALIDATION_ERROR
+         (mengirim items/scheduled_date saat IN_PROGRESS → VALIDATION_ERROR)
+Status   : Draft
+```
+
+### maintenance.start
+```text
+Tujuan   : Aksi "Mulai" – SCHEDULED → IN_PROGRESS (D-092).
+Request  : { id, updated_at }
+Response : data = MaintenanceDetail (status IN_PROGRESS, started_date = hari ini)
+Error    : NOT_FOUND, CONFLICT (updated_at berbeda / status bukan SCHEDULED),
+           VALIDATION_ERROR – barang sudah tidak tersedia, path "items[i].quantity" / "items[i].unit_ids"
+Rules    : boleh dimulai lebih awal dari scheduled_date; ketersediaan dicek ulang; efek stok sesuai tabel
+Status   : Draft
+```
+
+### maintenance.complete
+```text
+Tujuan   : Halaman "Selesaikan Perawatan" – hasil seluruh barang dalam satu sesi (D-082, pola transaction.return).
+Request  :
+  {
+    id, updated_at,
+    completed_date: "YYYY-MM-DD",          // wajib, ≥ started_date, ≤ hari ini
+    result_summary: string|null,           // Ringkasan Hasil, maks 250
+    follow_up: string|null,                // Rencana Tindak Lanjut, maks 250
+    next_maintenance_date: "YYYY-MM-DD"|null,   // > completed_date
+    cost: number|null,                     // D-095
+    lines: [                               // WAJIB memuat semua line, masing-masing sekali
+      { line_id, outcomes: [{ result, quantity, action, action_notes?, notes? }] },   // Non-Serialized: Σ quantity = quantity line
+      { line_id, units: [{ unit_id, result, action, action_notes?, notes? }] }        // Serialized: semua unit line, masing-masing sekali
+    ]
+  }
+Response : data = MaintenanceDetail (status COMPLETED)
+Error    : NOT_FOUND, CONFLICT (updated_at berbeda / status bukan IN_PROGRESS), VALIDATION_ERROR – path mis.
+           "lines[0].outcomes" (jumlah tidak sama), "lines[1].units[0].notes", "completed_date"
+Rules    : result & action wajib per hasil; result yang sama boleh muncul sekali per line; DISPOSED wajib notes;
+           action_notes & notes maks 250; efek stok sesuai tabel; DISPOSED masuk ledger "DISPOSAL"; setelah selesai terkunci
+Status   : Draft
+```
+
+### maintenance.cancel
+```text
+Request  : { id, updated_at, reason: string (wajib, maks 250) }
+Response : data = MaintenanceDetail (status CANCELLED)
+Error    : NOT_FOUND, CONFLICT (updated_at berbeda / status bukan SCHEDULED atau IN_PROGRESS), VALIDATION_ERROR
+Rules    : dari IN_PROGRESS, stok/unit yang tadinya AVAILABLE kembali ke AVAILABLE; tercatat di history
+Status   : Draft
+```
+
+Pintasan frontend (tanpa operasi baru):
+- **"Buat Perawatan"** dari Detail Inventaris (varian terisi) dan Detail Transaksi (barang yang kembali Rusak terisi dari `transaction.get`, `source_transaction_id` dikirim) – D-090.
+- **"Jadwalkan perawatan berikutnya"** – form Tambah terisi barang & jenis yang sama, `scheduled_date` = `next_maintenance_date`, status Terjadwal (D-088).
+
+Rencana penyimpanan GAS (pola D-061): sheet `MAINTENANCES`, `MAINTENANCE_LINES` (unit & hasil disimpan sebagai JSON per baris), dan `MAINTENANCE_HISTORY`; operasi tulis (`create`, `update`, `start`, `complete`, `cancel`) masuk `WRITE_OPERATIONS` dan dijalankan di bawah `LockService`. Unit `availability` bertambah `DISPOSED`; ledger bertambah type `DISPOSAL`.
 
 ## 5.5 Stock Opname
 Status: belum didefinisikan (Fase 6).
@@ -798,3 +1067,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 1.0 | 2026-12-31 | D-063: Tahun Pengadaan & Sumber Pendanaan per penerimaan stok – field `procurement_year`/`funding_source_id` pada `equipment.create` (per varian) dan `stock_in`; `VariantRow.procurement_years`/`funding_sources`; unit & ledger menyertakan data pengadaan; filter `procurement_year`, `funding_source_id`; operasi baru `funding_source.list`, `procurement_year.list`; `catalog.master_summary` type `funding`. |
 | 1.1 | 2026-12-31 | §5.3 Transaksi (Draft, Fase 4): `transaction.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `cancel`, `return`; unit `availability` `LOST`; ledger type `LOSS` (D-064 s.d. D-075). |
 | 1.2 | 2026-12-31 | D-077: filter `status` pada `transaction.list` menerima `"OVERDUE"` (Terlambat); nilai digabung OR. |
+| 1.3 | 2026-12-31 | §5.4 Perawatan (Draft, Fase 5): `maintenance.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `start`, `complete`, `cancel`; unit `availability` `DISPOSED`; ledger type `DISPOSAL` (D-080 s.d. D-096). |

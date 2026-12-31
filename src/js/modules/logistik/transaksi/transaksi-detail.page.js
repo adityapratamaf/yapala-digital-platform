@@ -15,6 +15,7 @@ import { errorState, loadingState, notFoundState } from '../../../components/sta
 import { transaksiService } from '../../../services/logistik/transaksi.service.js';
 import { trackingBadge, variantSpecText } from '../inventaris/inventaris-ui.js';
 import { openCancelDialog, openEditDialog, printLetter } from './transaksi-actions.js';
+import { createHref as maintenanceCreateHref } from '../perawatan/perawatan-ui.js';
 import {
   BASE,
   BORROWER_TYPE_LABEL,
@@ -43,7 +44,10 @@ function headerActions(d) {
         ],
       })
     : '';
+  // D-090: barang kembali Rusak → pintasan "Buat Perawatan" (barang terisi dari hasil pengembalian).
+  const maintenance = d.status === 'COMPLETED' && d.summary.damaged_count > 0 ? button({ label: 'Buat Perawatan', icon: 'wrench', variant: 'secondary', href: maintenanceCreateHref({ from_transaction: d.id }) }) : '';
   return `${button({ label: 'Cetak Surat', icon: 'printer', variant: 'secondary', attributes: { 'data-action': 'print' } })}
+    ${maintenance}
     ${ongoing ? button({ label: 'Kembalikan', icon: 'undo-2', variant: 'primary', href: returnHref(d.id) }) : ''}
     ${menu}`;
 }

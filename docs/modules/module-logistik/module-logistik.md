@@ -448,6 +448,29 @@ Transisi status harus dikontrol backend. Frontend hanya menampilkan aksi yang se
 ## 6.1 Tujuan
 Mencatat inspeksi, perawatan, perbaikan, dan keputusan kelayakan inventaris.
 
+### 6.0 Keputusan Fase 5 (2026-12-31, D-080 s.d. D-097) – ringkasan
+
+Bagian 6.2–6.4 di bawah adalah baseline konseptual. Bila berbeda, **keputusan berikut yang berlaku**:
+
+- **Barang yang bisa dirawat** (D-080): stok/unit **Tersedia, Perawatan, atau Karantina**; yang sedang keluar (Peminjaman/Penggunaan) tidak bisa. Saat perawatan **Berjalan**, stok/unit Tersedia yang dipilih pindah ke kelompok **Perawatan** (tidak bisa dipinjam); yang sudah di Perawatan/Karantina tetap di kelompoknya sampai selesai.
+- **Status** (D-081): **Terjadwal → Berjalan → Selesai**, atau **Batal** sebelum selesai. "Pemeriksaan" bukan status terpisah. **Perlu Tindakan** = indikator turunan (lihat D-081).
+- **Hasil pemeriksaan** (D-082) diisi saat **menyelesaikan** (halaman "Selesaikan Perawatan", pola seperti Pengembalian). Wizard Tambah = rencana (info + barang + rencana tindakan).
+- **Hasil per barang** (D-083): **Layak Digunakan** → Tersedia; **Perlu Perbaikan** → tetap Perawatan; **Tidak Layak** → Karantina; **Dihapuskan** (rusak permanen) → keluar dari stok, tercatat di Riwayat Stok, wajib keterangan.
+- **Kondisi barang** (D-084, menjawab OQ-LOG-002): tidak ada daftar kondisi terpisah. "Kondisi Terakhir" = hasil perawatan terakhir barang (atau "Belum diperiksa").
+- **Non-Serialized** (D-085): pilih varian + lokasi + jumlah; saat selesai jumlah dipecah per hasil (total wajib sama). Serialized: per unit.
+- **Pelaksana & Penanggung Jawab** (D-086): teks bebas (wajib), Kontak opsional.
+- **Daftar tetap** (D-087): Jenis (Pemeriksaan Rutin, Pembersihan, Perbaikan, Penggantian Komponen, Perawatan Berkala); Tindakan per barang (Tidak Ada Tindakan, Pembersihan, Perbaikan, Penggantian Komponen, Pelumasan + keterangan); Prioritas (Rendah, Normal, Tinggi). Nomor **PR-YYYY-NNN**.
+- **Jadwal** (D-088): Target Selesai & Rekomendasi Perawatan Berikutnya (opsional, tanggal) disimpan & ditampilkan; tombol "Jadwalkan perawatan berikutnya"; **tanpa notifikasi** bel/email.
+- **Pilih barang** (D-089): "Pilih Peralatan Tertentu" dan pintasan **"Berdasarkan Kategori"** (hasilnya tetap bisa diubah).
+- **Fitur** (D-090): Export CSV, Cetak Laporan (A4, print browser), **biaya perawatan** (opsional, Rp, per perawatan), pintasan **"Buat Perawatan"** dari Detail Inventaris & Detail Transaksi (barang kembali rusak). Edit/Batal seperti Transaksi. **Lampiran ditunda** (OQ-002).
+- **Tindak lanjut "Perlu Perbaikan"** (D-091): dianggap sudah ditindaklanjuti bila barang tsb. masuk perawatan baru (dibuat setelahnya) yang tidak Batal.
+- **Status awal saat Tambah** (D-092): Terjadwal atau Berjalan. Berjalan → stok langsung pindah. Terjadwal → tombol **Mulai** di detail.
+- **Daftar** (D-093): tab = checkbox filter Status (Semua · Terjadwal · Berjalan · Selesai · Perlu Tindakan · Batal), pola D-077; 4 kartu: Total, Selesai, Terjadwal, Perlu Tindakan (tanpa "+N bulan ini").
+- **Dihapuskan** (D-094): Riwayat Stok type "Dihapuskan" (jumlah negatif); unit Serialized tetap tampil di daftar unit berlabel "Dihapuskan", tidak dihitung di stok (seperti Hilang).
+- **Biaya** (D-095): satu angka total per perawatan, opsional, Rp ≥ 0; dapat diisi saat Tambah, Edit, atau Selesaikan.
+- **Data contoh** (D-096): ±5 perawatan berbagai status, memakai varian yang tidak mengganggu tes.
+- Kontrak API: `api-contract.md` §5.4; detail kontrak yang disetujui: D-097.
+
 ## 6.2 Data konseptual
 - maintenance_number;
 - maintenance_type;
@@ -819,7 +842,7 @@ Status per menu: untuk **Inventaris** (Daftar & Detail), Export, Duplikasi, aksi
 | ID | Hal | Dampak / yang terblokir | Status |
 |---|---|---|---|
 | OQ-LOG-001 | Pemetaan kegagalan jaringan/timeout di API client (`SERVER_ERROR` atau kode client-side). | Penanganan error di API client. | Terbuka |
-| OQ-LOG-002 | Daftar nilai kondisi unit (*condition grade*). | Kondisi belum tampil di Inventaris; diputuskan di Fase 5. | Terbuka |
+| OQ-LOG-002 | Daftar nilai kondisi unit (*condition grade*). | Dijawab D-084: tanpa daftar terpisah; kondisi = hasil perawatan terakhir. | Dijawab |
 | OQ-LOG-003 | Alur mutasi/pindah lokasi stok (siapa, kapan, alasan). | Tombol "Ubah Lokasi" tidak ditampilkan. | Terbuka |
 | OQ-LOG-004 | Field, status, dan tampilan detail transaksi Penggunaan. | Diputuskan bersama menu Transaksi (Fase 4). | Terbuka |
 | OQ-LOG-005 | Import massal inventaris (template, validasi, duplikat, stok awal, unit Serialized). | Tombol Import tidak ditampilkan. | Terbuka |
@@ -852,3 +875,21 @@ Status per menu: untuk **Inventaris** (Daftar & Detail), Export, Duplikasi, aksi
 | D-076 | **Detail kontrak Transaksi disetujui** (api-contract §5.3 v1.1): (1) Nama Peminjam, Kegiatan, Lokasi Kegiatan maks 100 karakter, catatan & alasan batal maks 250; (2) Edit & Batal hanya saat status Berjalan; yang dapat diedit: kegiatan, lokasi kegiatan, jatuh tempo, catatan, penanggung jawab; (3) tanggal pengembalian wajib, ≥ tanggal transaksi, ≤ hari ini; (4) unit Serialized hilang tetap tampil di daftar unit sebagai "Hilang" tetapi tidak dihitung di stok; stok Non-Serialized hilang dikurangi; keduanya tercatat di Riwayat Stok (type `LOSS`); (5) kartu statistik mengikuti search/filter kecuali filter status & terlambat; (6) no. kontak Penanggung Jawab hanya angka, spasi, `+`, `-`. Label tab/kartu "Berjalan", satu varian Non-Serialized boleh dari beberapa lokasi, dan Kegiatan wajib juga disetujui. | §4.0; api-contract §5.3. |
 | D-077 | **Status daftar Transaksi diluruskan**: tab dan filter Status berisi status yang **sama** dan **sinkron** – Berjalan · Terlambat · Selesai · Dibatalkan (tab ditambah "Semua"). Klik tab = mencentang satu status di filter; centang lebih dari satu = tidak ada tab aktif. Berjalan mencakup yang terlambat; Terlambat = berjalan & lewat jatuh tempo. Query URL `status=…` (menggantikan `tab=…`). Mengganti ringkasan Daftar di §4.0. | §4.0; daftar Transaksi; api-contract §5.3 v1.2 (`status` menerima `OVERDUE`). |
 | D-078 | **Label status "Dibatalkan" diganti "Batal"** di seluruh tampilan status Transaksi (tab, filter Status, badge daftar/detail, timeline, status per item, export CSV). Nilai teknis tetap `CANCELLED`. Teks aksi ("Batalkan Transaksi") dan kalimat riwayat tidak berubah. | §4.0; `transaksi-ui.js`, daftar & detail Transaksi. |
+| D-080 | **Cakupan barang Perawatan**: stok/unit Tersedia, Perawatan, atau Karantina (bukan yang sedang Peminjaman/Penggunaan). Saat Berjalan, stok/unit Tersedia yang dipilih pindah ke Perawatan; yang sudah di Perawatan/Karantina tetap. | §6.0; stok (D-056). |
+| D-081 | **Status Perawatan**: Terjadwal → Berjalan → Selesai, atau Batal sebelum selesai. Tahap "Pemeriksaan" di mockup tidak menjadi status. **Perlu Tindakan** = indikator turunan: Terjadwal yang tanggalnya sudah lewat namun belum dimulai, atau Selesai dengan hasil "Perlu Perbaikan" yang belum ditindaklanjuti. | §6.0, §6.4. |
+| D-082 | **Hasil pemeriksaan diisi saat menyelesaikan** (halaman Selesaikan Perawatan). Wizard Tambah berisi rencana; bila dikerjakan hari itu, user dapat langsung lanjut menyelesaikan. Langkah 3 mockup ("Detail & Rencana") menjadi rencana tindakan. | §6.0. |
+| D-083 | **Hasil per barang**: Layak Digunakan → Tersedia; Perlu Perbaikan → tetap Perawatan; Tidak Layak → Karantina; **Dihapuskan** (rusak permanen) → keluar dari stok, tercatat di Riwayat Stok, keterangan wajib. Menambah nilai pada §6.3. | §6.0, §6.3. |
+| D-084 | **Tanpa daftar kondisi terpisah** (menjawab OQ-LOG-002): "Kondisi Terakhir" = hasil perawatan terakhir barang, atau "Belum diperiksa". | §3.5, §6.0. |
+| D-085 | **Non-Serialized**: varian + lokasi + jumlah; hasil dipecah per jumlah (total = jumlah dirawat). Serialized per unit. | §6.0, §6.4. |
+| D-086 | **Pelaksana & Penanggung Jawab = teks bebas** (wajib), Kontak opsional – modul Keanggotaan belum ada. | §6.0. |
+| D-087 | **Daftar tetap** Jenis Perawatan (5), Tindakan per barang (5 + keterangan), Prioritas (Rendah/Normal/Tinggi); nomor **PR-YYYY-NNN** dibuat sistem. Dapat dijadikan master data nanti. | §6.0. |
+| D-088 | **Jadwal tanpa notifikasi**: Target Selesai & Rekomendasi Perawatan Berikutnya (opsional) disimpan dan ditampilkan; tombol "Jadwalkan perawatan berikutnya" membuat perawatan Terjadwal baru. Pengingat H-1 & notifikasi bel tidak dibuat. | §6.0. |
+| D-089 | **Pilih barang**: manual + pintasan "Berdasarkan Kategori" (memasukkan semua varian aktif kategori itu yang dapat dirawat; tetap dapat diubah). | §6.0. |
+| D-090 | **Fitur Fase 5**: Export CSV daftar, Cetak Laporan (A4 sederhana), biaya perawatan opsional (Rp, per perawatan), pintasan "Buat Perawatan" dari Detail Inventaris & Detail Transaksi. Edit info & barang saat Terjadwal; saat Berjalan hanya info; Batal (alasan wajib) mengembalikan stok ke kelompok semula; Selesai terkunci. Lampiran ditunda (OQ-002). | §6.0. |
+| D-091 | **Tindak lanjut "Perlu Perbaikan"** (melengkapi D-081): hasil Perlu Perbaikan dianggap sudah ditindaklanjuti bila unit (Serialized) / varian + lokasi (Non-Serialized) yang sama masuk perawatan lain yang dibuat setelah perawatan itu selesai dan tidak Batal. | §6.0; api-contract §5.4. |
+| D-092 | **Status awal di form Tambah**: Terjadwal atau Berjalan (field Status mockup). Berjalan → stok langsung pindah (D-080), tanggal tidak boleh di masa depan. Terjadwal → aksi **Mulai** di detail; ketersediaan dicek ulang saat Mulai. | §6.0; api-contract §5.4. |
+| D-093 | **Tab & filter Status sinkron** (pola D-077): Semua · Terjadwal · Berjalan · Selesai · Perlu Tindakan · Batal. **4 kartu statistik**: Total, Selesai, Terjadwal, Perlu Tindakan – tanpa badge "+N bulan ini". | §6.0. |
+| D-094 | **Dihapuskan**: ledger stok type `DISPOSAL` ("Dihapuskan", jumlah negatif, nomor perawatan). Unit Serialized `availability = DISPOSED`: tetap tampil di daftar unit berlabel "Dihapuskan", tidak dihitung di stok (seperti LOST). | §6.0; api-contract §5.1, §5.4. |
+| D-095 | **Biaya perawatan**: satu angka total per perawatan, opsional, bilangan bulat Rp ≥ 0; dapat diisi saat Tambah, Edit, atau Selesaikan. | §6.0. |
+| D-096 | **Data contoh Perawatan**: ±5 perawatan dengan berbagai status (Terjadwal, Berjalan, Selesai, Perlu Tindakan, Batal), memakai varian yang tidak mengganggu tes yang ada; tersedia lewat reset data contoh GAS seperti Transaksi. | §6.0. |
+| D-097 | **Detail kontrak Perawatan disetujui** (api-contract §5.4 v1.3): (1) Non-Serialized dipilih per varian + lokasi + **kelompok asal** (Tersedia/Perawatan/Karantina) + jumlah; (2) perawatan Terjadwal **tidak memesan stok** – dicek ulang saat Mulai; barang yang dipegang perawatan Berjalan terkunci dari perawatan Berjalan lain; (3) Mulai boleh lebih awal dari jadwal (tanggal mulai = hari ini); (4) varian nonaktif tetap boleh dirawat, tidak ikut pintasan kategori; (5) tindakan & hasil dicatat per hasil (Non-Serialized) / per unit (Serialized), rencana tindakan per barang opsional; (6) keterangan wajib hanya untuk Dihapuskan; (7) "Lokasi" mockup = **lokasi pelaksanaan** (teks bebas), lokasi barang tidak berubah; (8) perawatan dari pintasan Detail Transaksi menyimpan tautan transaksi asal. | §6.0; api-contract §5.4. |

@@ -5,7 +5,7 @@ export const ROUTES = [
   { path: '/logistik/inventaris', heading: 'Inventaris', crumbs: ['Logistik', 'Inventaris'], navKey: 'logistik.inventaris' },
   { path: '/logistik/transaksi', heading: 'Transaksi', crumbs: ['Logistik', 'Transaksi'], navKey: 'logistik.transaksi' },
   { path: '/logistik/stock-opname', heading: 'Stock Opname', crumbs: ['Logistik', 'Stock Opname'], navKey: 'logistik.stock-opname' },
-  { path: '/logistik/perawatan', heading: 'Perawatan Inventaris', crumbs: ['Logistik', 'Perawatan'], navKey: 'logistik.perawatan' },
+  { path: '/logistik/perawatan', heading: 'Perawatan', crumbs: ['Logistik', 'Perawatan'], navKey: 'logistik.perawatan' },
   { path: '/logistik/katalog', heading: 'Katalog', crumbs: ['Logistik', 'Katalog'], navKey: 'logistik.katalog' },
   { path: '/logistik/laporan', heading: 'Laporan', crumbs: ['Logistik', 'Laporan'], navKey: 'logistik.laporan' },
 ];

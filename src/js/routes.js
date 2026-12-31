@@ -13,7 +13,10 @@ import transaksiCreatePage from './modules/logistik/transaksi/transaksi-create.p
 import transaksiDetailPage from './modules/logistik/transaksi/transaksi-detail.page.js';
 import transaksiReturnPage from './modules/logistik/transaksi/transaksi-return.page.js';
 import stockOpnamePage from './modules/logistik/stock-opname/stock-opname.page.js';
-import perawatanPage from './modules/logistik/perawatan/perawatan.page.js';
+import perawatanListPage from './modules/logistik/perawatan/perawatan-list.page.js';
+import { perawatanCreatePage, perawatanEditPage } from './modules/logistik/perawatan/perawatan-form.page.js';
+import perawatanDetailPage from './modules/logistik/perawatan/perawatan-detail.page.js';
+import perawatanCompletePage from './modules/logistik/perawatan/perawatan-complete.page.js';
 import katalogListPage from './modules/logistik/katalog/katalog-list.page.js';
 import katalogDetailPage from './modules/logistik/katalog/katalog-detail.page.js';
 import laporanPage from './modules/logistik/laporan/laporan.page.js';
@@ -41,7 +44,11 @@ export const routes = [
   subRoute('/logistik/transaksi/detail', 'Transaksi', '/logistik/transaksi', 'Detail Transaksi', 'logistik.transaksi', transaksiDetailPage),
   subRoute('/logistik/transaksi/kembali', 'Transaksi', '/logistik/transaksi', 'Pengembalian', 'logistik.transaksi', transaksiReturnPage),
   logistikRoute('/logistik/stock-opname', 'Stock Opname', 'logistik.stock-opname', stockOpnamePage),
-  logistikRoute('/logistik/perawatan', 'Perawatan', 'logistik.perawatan', perawatanPage),
+  logistikRoute('/logistik/perawatan', 'Perawatan', 'logistik.perawatan', perawatanListPage),
+  subRoute('/logistik/perawatan/tambah', 'Perawatan', '/logistik/perawatan', 'Tambah Perawatan', 'logistik.perawatan', perawatanCreatePage),
+  subRoute('/logistik/perawatan/edit', 'Perawatan', '/logistik/perawatan', 'Edit Perawatan', 'logistik.perawatan', perawatanEditPage),
+  subRoute('/logistik/perawatan/detail', 'Perawatan', '/logistik/perawatan', 'Detail Perawatan', 'logistik.perawatan', perawatanDetailPage),
+  subRoute('/logistik/perawatan/selesai', 'Perawatan', '/logistik/perawatan', 'Selesaikan Perawatan', 'logistik.perawatan', perawatanCompletePage),
   logistikRoute('/logistik/katalog', 'Katalog', 'logistik.katalog', katalogListPage),
   subRoute('/logistik/katalog/detail', 'Katalog', '/logistik/katalog', 'Detail Katalog', 'logistik.katalog', katalogDetailPage),
   logistikRoute('/logistik/laporan', 'Laporan', 'logistik.laporan', laporanPage),

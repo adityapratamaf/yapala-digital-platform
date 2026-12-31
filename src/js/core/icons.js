@@ -86,6 +86,11 @@ import {
   ShoppingCart,
   Undo2,
   Wrench,
+  // Fase 5 – Perawatan
+  CalendarPlus,
+  Flag,
+  Hammer,
+  Play,
   X,
 } from 'lucide';
 import { escapeHtml } from './dom.js';
@@ -171,6 +176,10 @@ const registry = {
   'shopping-cart': ShoppingCart,
   'undo-2': Undo2,
   wrench: Wrench,
+  'calendar-plus': CalendarPlus,
+  flag: Flag,
+  hammer: Hammer,
+  play: Play,
   x: X,
 };
 

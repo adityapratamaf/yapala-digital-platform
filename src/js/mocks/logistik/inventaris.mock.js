@@ -18,6 +18,8 @@ import {
 import * as seed from './inventaris.data.js';
 import { createTransaksiHandlers } from './transaksi.mock.js';
 import { sampleTransactions } from './transaksi.data.js';
+import { createPerawatanHandlers } from './perawatan.mock.js';
+import { sampleMaintenances } from './perawatan.data.js';
 
 export const AVAILABILITY = ['AVAILABLE', 'IN_USE', 'BORROWED', 'MAINTENANCE', 'QUARANTINE'];
 const SORTABLE = ['variant_code', 'name', 'category', 'stock_available', 'stock_total'];
@@ -71,6 +73,7 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 export const DB_TABLES = [
   'categories', 'brands', 'uoms', 'locations', 'fundingSources', 'equipment', 'variants', 'balances', 'units', 'stockTransactions', 'changeLogs',
   'transactions', 'transactionLines', 'transactionHistory', // Fase 4 – Transaksi
+  'maintenances', 'maintenanceLines', 'maintenanceHistory', // Fase 5 – Perawatan
 ];
 
 /** Hitung nomor urut ID berikutnya dari data yang sudah ada (ID stabil, bukan nomor baris). */
@@ -85,6 +88,9 @@ function seqFromDb(db) {
     trx: maxOf(db.transactions ?? []),
     txl: maxOf(db.transactionLines ?? []),
     txh: maxOf(db.transactionHistory ?? []),
+    mnt: maxOf(db.maintenances ?? []),
+    mnl: maxOf(db.maintenanceLines ?? []),
+    mnh: maxOf(db.maintenanceHistory ?? []),
   };
 }
 
@@ -113,7 +119,10 @@ export function createInventarisStore({ initialDb } = {}) {
         transactions: [], // Fase 4 – lihat transaksi.mock.js
         transactionLines: [],
         transactionHistory: [],
-        seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0, trx: 0, txl: 0, txh: 0 },
+        maintenances: [], // Fase 5 – lihat perawatan.mock.js
+        maintenanceLines: [],
+        maintenanceHistory: [],
+        seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0, trx: 0, txl: 0, txh: 0, mnt: 0, mnl: 0, mnh: 0 },
       };
 
   const nextId = (key, prefix, len) => {
@@ -230,8 +239,8 @@ export function createInventarisStore({ initialDb } = {}) {
       total[bucket] += qty;
     };
     if (equipment.tracking_type === 'SERIALIZED') {
-      // Unit hilang (LOST) tidak dihitung di stok, tetap tampil di daftar unit (D-076).
-      db.units.filter((u) => u.variant_id === variant.id && u.availability !== 'LOST').forEach((u) => bump(u.location_id, u.availability, 1));
+      // Unit hilang (LOST, D-076) / dihapuskan (DISPOSED, D-094) tidak dihitung di stok, tetap tampil di daftar unit.
+      db.units.filter((u) => u.variant_id === variant.id && AVAILABILITY.includes(u.availability)).forEach((u) => bump(u.location_id, u.availability, 1));
     } else {
       db.balances.filter((b) => b.variant_id === variant.id).forEach((b) => AVAILABILITY.forEach((k) => bump(b.location_id, k, b.quantities[k])));
     }
@@ -846,6 +855,11 @@ export function createInventarisStore({ initialDb } = {}) {
   Object.assign(handlers, transaksi.handlers);
   // Data contoh transaksi hanya untuk store dari seed (mock lokal & setupYdp/resetDataContohYdp).
   if (!fromStorage) transaksi.seed(sampleTransactions, { name: seed.SEED_USER });
+
+  // Fase 5: Perawatan memakai db yang sama (Tersedia ↔ Perawatan ↔ Karantina, ledger DISPOSAL).
+  const perawatan = createPerawatanHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed });
+  Object.assign(handlers, perawatan.handlers);
+  if (!fromStorage) perawatan.seed(sampleMaintenances, { name: seed.SEED_USER });
 
   return { handlers, db };
 }

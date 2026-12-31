@@ -23,6 +23,12 @@ export const WRITE_OPERATIONS = [
   'transaction.update',
   'transaction.cancel',
   'transaction.return',
+  // Fase 5 – Perawatan
+  'maintenance.create',
+  'maintenance.update',
+  'maintenance.start',
+  'maintenance.complete',
+  'maintenance.cancel',
 ];
 
 /* ---------- skema sheet (nama tabel/kolom bahasa Inggris, PRD §8) ---------- */
@@ -81,6 +87,22 @@ export const SCHEMA = {
     columns: [s('id'), s('transaction_id'), s('variant_id'), s('location_id'), n('quantity'), j('unit_ids'), jn('return')],
   },
   transactionHistory: { sheet: 'TRANSACTION_HISTORY', columns: [s('id'), s('transaction_id'), s('action'), s('summary'), s('at'), s('by')] },
+  // Fase 5 – Perawatan (api-contract §5.4)
+  maintenances: {
+    sheet: 'MAINTENANCES',
+    columns: [
+      s('id'), s('maintenance_number'), s('maintenance_type'), s('name'), s('priority'), s('status'),
+      s('scheduled_date'), s('target_date'), s('started_date'), s('completed_date'),
+      s('description'), s('executor_name'), s('pic_name'), s('pic_phone'), s('work_location'), s('plan_notes'), s('next_maintenance_date'),
+      n('cost'), s('source_transaction_id'), s('result_summary'), s('follow_up'), s('completed_at'), s('completed_by'),
+      s('cancel_reason'), s('cancelled_at'), s('cancelled_by'), s('created_at'), s('created_by'), s('updated_at'), s('updated_by'),
+    ],
+  },
+  maintenanceLines: {
+    sheet: 'MAINTENANCE_LINES',
+    columns: [s('id'), s('maintenance_id'), s('variant_id'), s('location_id'), s('source'), n('quantity'), j('unit_ids'), jn('unit_sources'), s('planned_action'), jn('result')],
+  },
+  maintenanceHistory: { sheet: 'MAINTENANCE_HISTORY', columns: [s('id'), s('maintenance_id'), s('action'), s('summary'), s('at'), s('by')] },
   changeLogs: { sheet: 'CHANGE_LOGS', columns: [s('id'), s('entity_id'), s('action'), s('summary'), s('changed_at'), s('changed_by')] },
 };
 

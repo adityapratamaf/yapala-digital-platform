@@ -17,6 +17,8 @@ import { toast } from '../../../components/toast.js';
 import { inventarisService } from '../../../services/logistik/inventaris.service.js';
 import { transaksiService } from '../../../services/logistik/transaksi.service.js';
 import { transactionHistoryList } from '../transaksi/transaksi-ui.js';
+import { perawatanService } from '../../../services/logistik/perawatan.service.js';
+import { createHref as maintenanceCreateHref, maintenanceHistoryList } from '../perawatan/perawatan-ui.js';
 import { changeTimeline, headerCard, priceText, statusCard, stockLedger, stockTable } from './inventaris-parts.js';
 import { categoryBadge, infoList, stockDonut, TRACKING_LABEL, uomLabel } from './inventaris-ui.js';
 import { openStockInDialog } from './stock-in.dialog.js';
@@ -36,12 +38,12 @@ const TAB_KEYS = TABS.map((t) => t.key);
 /** Tab yang menunggu menu lain (D-041). */
 const PENDING_TABS = {
   opname: { title: 'Belum ada riwayat stock opname', message: 'Riwayat penghitungan fisik akan tampil di sini setelah menu Stock Opname tersedia.' },
-  perawatan: { title: 'Belum ada riwayat perawatan', message: 'Riwayat pemeriksaan dan perawatan akan tampil di sini setelah menu Perawatan tersedia.' },
 };
 
 function headerActions(d) {
   const items = [];
   if (d.is_active) items.push({ label: d.tracking_type === 'SERIALIZED' ? 'Tambah Unit' : 'Tambah Stok', icon: 'package-plus', action: 'stock-in' });
+  items.push({ label: 'Buat Perawatan', icon: 'wrench', href: maintenanceCreateHref({ variant_id: d.id }) }); // D-090
   items.push(
     d.is_active
       ? { label: 'Nonaktifkan', icon: 'power', action: 'deactivate', danger: true }
@@ -123,6 +125,7 @@ function createController(root, initialCtx) {
     delete cache.ledger;
     delete cache.logs;
     delete cache.trx;
+    delete cache.mnt;
     renderPage();
   }
 
@@ -172,6 +175,16 @@ function createController(root, initialCtx) {
         : errorState({ compact: true, message: cache.trx.message, retryAction: 'retry-tab' });
       return;
     }
+    if (tab === 'perawatan') {
+      panel.innerHTML = card({ title: 'Riwayat Perawatan', icon: 'wrench', actions: button({ label: 'Buat Perawatan', icon: 'plus', size: 'sm', variant: 'secondary', href: maintenanceCreateHref({ variant_id: detail.id }) }), body: `<div data-mnt>${skeletonRows({ rows: 3 })}</div>` });
+      if (!cache.mnt) cache.mnt = await perawatanService.historyFor({ variantId: detail.id });
+      const target = el('[data-mnt]');
+      if (!target) return;
+      target.innerHTML = cache.mnt.success
+        ? maintenanceHistoryList(cache.mnt.data) || emptyState({ compact: true, icon: 'history', title: 'Belum ada riwayat perawatan', message: 'Pemeriksaan dan perawatan varian ini akan tampil di sini.' })
+        : errorState({ compact: true, message: cache.mnt.message, retryAction: 'retry-tab' });
+      return;
+    }
     if (tab === 'perubahan') {
       panel.innerHTML = card({ title: 'Riwayat Perubahan', icon: 'history', body: `<div data-logs>${skeletonRows({ rows: 3 })}</div>`, actions: `<span class="text-xs text-slate-500">Dibuat ${formatDateTime(detail.created_at)} oleh ${escapeHtml(detail.created_by)}</span>` });
       if (!cache.logs) cache.logs = await inventarisService.changeLogs(detail.id);
@@ -208,6 +221,7 @@ function createController(root, initialCtx) {
           delete cache.ledger;
           delete cache.logs;
           delete cache.trx;
+          delete cache.mnt;
           renderTab();
           break;
         case 'stock-in': {

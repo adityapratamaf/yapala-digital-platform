@@ -66,6 +66,7 @@ describe('backend GAS – eksekusi operasi', () => {
     expect(WRITE_OPERATIONS).toEqual([
       'equipment.create', 'equipment_variant.update', 'equipment_variant.activate', 'equipment_variant.deactivate', 'equipment_variant.stock_in',
       'transaction.create', 'transaction.update', 'transaction.cancel', 'transaction.return',
+      'maintenance.create', 'maintenance.update', 'maintenance.start', 'maintenance.complete', 'maintenance.cancel',
     ]);
   });
 
