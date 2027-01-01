@@ -94,3 +94,9 @@ describe('report.* (D-118, D-120, D-125)', () => {
     expect(d.top_items.every((t) => t.variant.variant_code.startsWith('CMP'))).toBe(true);
   });
 });
+
+describe('AI Insight (D-127 s.d. D-129)', () => {
+  it('report.insight: belum ada ringkasan hari ini → nonaktif', async () => {
+    expect((await req('report.insight', {})).data).toEqual({ available: false, reason: 'NOT_GENERATED' });
+  });
+});

@@ -7,6 +7,7 @@
  */
 import { escapeHtml, on, qs } from '../../../core/dom.js';
 import { datedFilename, downloadText, toCsv } from '../../../core/csv.js';
+import { icon } from '../../../core/icons.js';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '../../../core/utils.js';
 import { button } from '../../../components/button.js';
 import { card, CARD_CLASS, statCard } from '../../../components/card.js';
@@ -19,6 +20,7 @@ import { dataTable } from '../../../components/table.js';
 import { toast } from '../../../components/toast.js';
 import { masterDataService } from '../../../services/logistik/master-data.service.js';
 import { reportService } from '../../../services/logistik/report.service.js';
+import { isGasRuntime } from '../../../core/gas-adapter.js';
 import { TRACKING_LABEL } from '../inventaris/inventaris-ui.js';
 import { costText, detailHref as mntHref, statusBadges as mntBadges, STATUS_LABEL as MNT_STATUS, TYPE_LABEL as MNT_TYPE } from '../perawatan/perawatan-ui.js';
 import { detailHref as soHref, locationsText, statusBadge as soBadge, STATUS_LABEL as SO_STATUS } from '../stock-opname/stock-opname-ui.js';
@@ -302,9 +304,51 @@ function filterText(q, master) {
   };
 }
 
-function reportBody(def, d, tableOpen = false) {
+const INSIGHT_OFF = {
+  LOCAL: ['Hanya tersedia di web app', 'AI Insight dibuat oleh server (Google Apps Script) sekali sehari. Mode lokal tidak memanggil AI.'],
+  NOT_GENERATED: ['Ringkasan hari ini belum tersedia', 'Ringkasan AI dibuat otomatis tiap hari sekitar pukul 06.00.'],
+  FAILED: ['AI Insight sedang tidak tersedia', 'Ringkasan hari ini gagal dibuat (mis. kuota AI habis). Akan dicoba lagi besok.'],
+  ERROR: ['AI Insight gagal dimuat', 'Coba muat ulang halaman.'],
+};
+
+/**
+ * Kartu AI Insight (D-126 s.d. D-129): kiri atas grid chart, isi = bagian tab aktif dari ringkasan harian.
+ * insight: { available, sections, generated_at, period } | { available:false, reason }. Tidak ikut CSV/PDF.
+ */
+function insightCard(tab, insight) {
+  const shell = (badge, body, center) =>
+    `<div class="min-w-0" data-report-insight>${card({
+      title: 'AI Insight',
+      icon: 'lightbulb',
+      actions: badge,
+      className: 'flex h-full flex-col',
+      bodyClassName: `flex flex-1 flex-col ${center ? 'items-center justify-center text-center' : ''}`,
+      body,
+    })}</div>`;
+  if (!insight) return shell('', '<div class="h-24 w-full animate-pulse rounded-lg bg-slate-100"></div>', true);
+  if (!insight.available) {
+    const [title, text] = INSIGHT_OFF[insight.reason] ?? INSIGHT_OFF.NOT_GENERATED;
+    return shell(
+      '<span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">Nonaktif</span>',
+      `<span class="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">${icon('lightbulb', { size: 'lg' })}</span>
+        <p class="text-sm font-medium text-slate-700" data-insight-state="${escapeHtml(insight.reason)}">${escapeHtml(title)}</p>
+        <p class="mt-1 max-w-xs text-xs text-slate-500">${escapeHtml(text)}</p>`,
+      true,
+    );
+  }
+  const sec = insight.sections[tab];
+  return shell(
+    '<span class="rounded-md bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700">Dibuat oleh AI</span>',
+    `<ul class="space-y-2 text-sm text-slate-700" data-insight-points>${sec.points.map((p) => `<li class="flex gap-2"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary-500"></span><span>${escapeHtml(p)}</span></li>`).join('')}</ul>
+      <p class="mt-3 flex gap-2 rounded-lg bg-primary-50 px-3 py-2 text-sm text-slate-800">${icon('lightbulb', { size: 'sm', className: 'mt-0.5 shrink-0 text-primary-500' })}<span><strong>Saran:</strong> ${escapeHtml(sec.suggestion)}</span></p>
+      <p class="mt-auto pt-3 text-xs text-slate-500">Berdasarkan ${escapeHtml(formatDate(insight.period.date_from))} – ${escapeHtml(formatDate(insight.period.date_to))} · semua lokasi · dibuat ${escapeHtml(formatDateTime(insight.generated_at))}. Periksa angka di laporan.</p>`,
+    false,
+  );
+}
+
+function reportBody(def, d, tableOpen = false, tab = 'inventaris', insight = null) {
   const cards = def.cards(d).map(([label, value, ic, tone, note]) => statCard({ label, value, icon: ic, tone, note })).join('');
-  const charts = def
+  const charts = insightCard(tab, insight) + def
     .charts(d)
     .map((c) => `<div class="${c.wide ? 'xl:col-span-2' : ''} min-w-0" data-report-chart>${card({ title: c.title, body: c.html, className: 'flex h-full flex-col', bodyClassName: 'flex flex-1 flex-col justify-center' })}</div>`)
     .join('');
@@ -376,7 +420,19 @@ function createController(root, initialCtx) {
   let data = null;
   let reqId = 0;
   let tableOpen = false; // default tertutup; status bertahan saat ganti tab
+  let insight = null; // dimuat sekali per halaman (D-127: ringkasan harian, tidak ikut filter)
   const el = (s) => qs(s, root);
+
+  async function loadInsight() {
+    // D-129: lokal (mock) tidak memanggil AI → selalu nonaktif.
+    if (!isGasRuntime()) insight = { available: false, reason: 'LOCAL' };
+    else {
+      const res = await reportService.insight();
+      insight = res.success ? res.data : { available: false, reason: 'ERROR' };
+    }
+    const slot = el('[data-report-insight]');
+    if (slot) slot.outerHTML = insightCard(q.tab, insight);
+  }
 
   function renderShell() {
     el('[data-report-tabs]').innerHTML = tabs({ items: TABS, active: q.tab, label: 'Jenis laporan' });
@@ -407,7 +463,7 @@ function createController(root, initialCtx) {
       return;
     }
     data = res.data;
-    body.innerHTML = reportBody(def, data, tableOpen);
+    body.innerHTML = reportBody(def, data, tableOpen, q.tab, insight);
   }
 
   const update = (patch) => ctx.router.updateQuery(patch);
@@ -458,6 +514,7 @@ function createController(root, initialCtx) {
 
   initChartTooltips();
   load();
+  loadInsight();
 
   return {
     update(nextCtx) {

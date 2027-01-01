@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 1.5 |
+| Versi | 1.6 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -1369,6 +1369,24 @@ Rules    : perawatan Batal tidak dihitung di biaya
 Status   : Draft
 ```
 
+### report.insight
+```text
+Tujuan   : Kartu AI Insight di Laporan (D-126 s.d. D-129) – membaca ringkasan HARI INI hasil job harian GAS.
+           Tidak memanggil AI; tidak ikut filter halaman.
+Request  : –
+Response : data = { available: true,
+                    generated_at: string, period: { date_from, date_to },          // 6 bulan terakhir, semua lokasi
+                    sections: { inventaris|transaksi|opname|perawatan: { points: string[] (1–4), suggestion: string } } }
+           | { available: false, reason: "NOT_GENERATED" | "FAILED" }              // belum dibuat / gagal (mis. kuota habis)
+Rules    : frontend lokal (mock) tidak memanggil operasi ini → kartu nonaktif "Hanya tersedia di web app".
+Status   : Draft
+```
+
+Job harian (bukan operasi API, D-127): `buatInsightYdp()` di `src/gas/Insight.js` – trigger tiap hari ±06.00 WIB,
+menghitung report.* (6 bulan terakhir, semua lokasi), mengirim **angka agregat + kode/nama barang + nomor dokumen
+tanpa nama orang/nomor HP** (D-128) ke Gemini API (key & model di Script Properties `GEMINI_API_KEY`, `GEMINI_MODEL`),
+lalu menyimpan hasil ke sheet `AI_INSIGHTS` (status OK/FAILED, maks 30 baris terakhir).
+
 Semua operasi di atas **read-only** (tidak masuk `WRITE_OPERATIONS`).
 
 ## 5.7 Shared / Master Data
@@ -1429,3 +1447,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 1.3 | 2026-12-31 | §5.4 Perawatan (Draft, Fase 5): `maintenance.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `start`, `complete`, `cancel`; unit `availability` `DISPOSED`; ledger type `DISPOSAL` (D-080 s.d. D-096). |
 | 1.4 | 2026-12-31 | §5.5 Stock Opname (Draft, Fase 6): `stock_opname.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `start`, `save_count`, `submit_count`, `adjust`, `finalize`, `cancel`; `equipment_variant.recover`; ledger type `OPNAME_ADJUSTMENT` & `FOUND`; `VariantDetail.lost`; penguncian barang selama opname berlaku di Transaksi, Perawatan, dan Tambah Stok (D-098 s.d. D-113). |
 | 1.5 | 2027-01-01 | §5.6 Laporan & Dashboard (Draft, Fase 7): `dashboard.summary`, `report.inventory`, `report.transactions`, `report.stock_opname`, `report.maintenance` – read-only (D-115 s.d. D-125). |
+| 1.6 | 2027-01-01 | `report.insight` (AI Insight harian, read-only) + job harian GAS `buatInsightYdp` & sheet `AI_INSIGHTS` (D-127 s.d. D-129). |

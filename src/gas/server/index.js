@@ -8,6 +8,7 @@
  */
 import { createInventarisStore, DB_TABLES } from '../../js/mocks/logistik/inventaris.mock.js';
 import { ERROR_CODES, fail, isEnvelope, ok } from '../../js/core/response.js';
+import { buildInsightInput, buildInsightPrompt, INSIGHT_SECTIONS, parseInsightText } from './insight.js';
 
 export { ok, fail };
 
@@ -128,6 +129,11 @@ export const SCHEMA = {
     columns: [s('id'), s('opname_id'), s('variant_id'), s('location_id'), n('system_quantity'), j('unit_ids'), n('physical_quantity'), jn('found_unit_ids'), s('notes'), jn('adjustment')],
   },
   stockOpnameHistory: { sheet: 'STOCK_OPNAME_HISTORY', columns: [s('id'), s('opname_id'), s('action'), s('summary'), s('at'), s('by')] },
+  // Fase 7 – AI Insight (D-127): satu baris per pembuatan harian; diisi src/gas/Insight.js.
+  aiInsights: {
+    sheet: 'AI_INSIGHTS',
+    columns: [s('id'), s('generated_date'), s('generated_at'), s('period_from'), s('period_to'), s('status'), s('model'), jn('sections'), s('error')],
+  },
   changeLogs: { sheet: 'CHANGE_LOGS', columns: [s('id'), s('entity_id'), s('action'), s('summary'), s('changed_at'), s('changed_by')] },
 };
 
@@ -216,3 +222,26 @@ export function buildSeedDb() {
 }
 
 export const TABLES = DB_TABLES;
+
+/* ---------- AI Insight (D-127 s.d. D-129) ---------- */
+
+export { INSIGHT_SECTIONS, parseInsightText };
+
+/** Periode insight: 6 bulan terakhir (awal bulan ke-5 sebelumnya s.d. hari ini), semua lokasi. */
+export function insightPeriod(todayIso) {
+  const [y, m] = todayIso.split('-').map(Number);
+  const start = new Date(y, m - 1 - 5, 1);
+  const from = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-01`;
+  return { date_from: from, date_to: todayIso };
+}
+
+/** Prompt untuk Gemini dari db Sheets (read-only). */
+export function insightPrompt(db, todayIso) {
+  const filter = insightPeriod(todayIso);
+  const report = (op, f) => {
+    const res = handle(op, f, db, { name: 'AI Insight' }).response;
+    if (!res.success) throw new Error(`${op}: ${res.message}`);
+    return res.data;
+  };
+  return { filter, prompt: buildInsightPrompt(buildInsightInput(report, filter)) };
+}

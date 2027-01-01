@@ -78,6 +78,7 @@ export const DB_TABLES = [
   'transactions', 'transactionLines', 'transactionHistory', // Fase 4 – Transaksi
   'maintenances', 'maintenanceLines', 'maintenanceHistory', // Fase 5 – Perawatan
   'stockOpnames', 'stockOpnameLines', 'stockOpnameHistory', // Fase 6 – Stock Opname
+  'aiInsights', // Fase 7 – AI Insight Laporan (ditulis oleh job harian GAS, D-127)
 ];
 
 /** Hitung nomor urut ID berikutnya dari data yang sudah ada (ID stabil, bukan nomor baris). */
@@ -132,6 +133,7 @@ export function createInventarisStore({ initialDb } = {}) {
         stockOpnames: [], // Fase 6 – lihat stock-opname.mock.js
         stockOpnameLines: [],
         stockOpnameHistory: [],
+        aiInsights: [], // diisi job harian GAS (src/gas/Insight.js); lokal selalu kosong (D-129)
         seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0, trx: 0, txl: 0, txh: 0, mnt: 0, mnl: 0, mnh: 0, sop: 0, sol: 0, soh: 0 },
       };
 

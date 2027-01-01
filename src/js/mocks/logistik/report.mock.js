@@ -138,6 +138,18 @@ export function createReportHandlers({ db, find, pickNamed, nowIso, handlers }) 
   /* ---------- handlers ---------- */
 
   const out = {
+    /**
+     * AI Insight (D-127, D-129): ringkasan hari ini hasil job harian GAS. Hanya membaca – tidak memanggil AI.
+     * Tidak ada / gagal → available false (kartu nonaktif, fallback yang diminta pengguna).
+     */
+    'report.insight': () => {
+      const todays = (db.aiInsights ?? []).filter((r) => r.generated_date === today()).sort((a, b) => String(b.generated_at).localeCompare(String(a.generated_at)));
+      const latest = todays[0];
+      if (!latest) return ok({ available: false, reason: 'NOT_GENERATED' });
+      if (latest.status !== 'OK' || !latest.sections) return ok({ available: false, reason: 'FAILED' });
+      return ok({ available: true, generated_at: latest.generated_at, period: { date_from: latest.period_from, date_to: latest.period_to }, sections: latest.sections });
+    },
+
     'dashboard.summary': (p = {}) => {
       const invalid = checkFilter(p);
       if (invalid) return invalid;

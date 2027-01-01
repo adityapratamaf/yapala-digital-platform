@@ -20,4 +20,8 @@ export const reportService = {
   maintenance(filter) {
     return api.request('report.maintenance', filter);
   },
+  /** AI Insight hari ini (D-127): hanya membaca hasil job harian GAS. */
+  insight() {
+    return api.request('report.insight', {});
+  },
 };

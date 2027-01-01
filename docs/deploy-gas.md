@@ -103,7 +103,8 @@ Setiap kali `npm run gas:push`, ulangi langkah ini (New version) agar URL web ap
 | 14 | Selesaikan Perawatan | Hasil 1 Layak & 1 Dihapuskan → status Selesai; stok Tersedia bertambah; ledger `STOCK_TRANSACTIONS` berisi `DISPOSAL` |
 | 15 | Stock Opname (Fase 6) | Buat opname (Draf) → baris baru di `STOCK_OPNAMES` & `STOCK_OPNAME_LINES`; Mulai Hitung → barang tidak muncul di pilihan Transaksi/Perawatan |
 | 16 | Penyesuaian & Finalisasi | Isi hasil kurang 1 → Selesai Hitung → Sesuaikan Stok → Finalisasi: stok berkurang 1, ledger berisi `OPNAME_ADJUSTMENT`; Ditemukan Kembali di Detail Inventaris → ledger `FOUND`, stok kembali |
-| 17 | Dashboard & Laporan (Fase 7) | Dashboard menampilkan kartu, chart Statistik Peralatan, Perlu Perhatian, Aktivitas Terbaru; Laporan tiap tab menampilkan chart & tabel; Download CSV terunduh; Download PDF membuka dialog print. Tidak ada sheet baru (read-only) |
+| 17 | Dashboard & Laporan (Fase 7) | Dashboard menampilkan kartu, chart Statistik Peralatan, Perlu Perhatian, Aktivitas Terbaru; Laporan tiap tab menampilkan chart & tabel; Download CSV terunduh; Download PDF membuka dialog print. Tidak ada sheet baru untuk laporan (read-only); AI Insight memakai sheet `AI_INSIGHTS` |
+| 18 | AI Insight | Setelah langkah §7, jalankan `buatInsightYdp` → sheet `AI_INSIGHTS` berisi baris status `OK`; kartu AI Insight di Laporan menampilkan poin & saran. Isi `GEMINI_MODEL` dengan nama salah → baris `FAILED`, kartu nonaktif |
 
 Laporkan nomor yang gagal beserta screenshot / pesan di *Executions* (editor Apps Script → ▶ Executions).
 
@@ -112,3 +113,21 @@ Laporkan nomor yang gagal beserta screenshot / pesan di *Executions* (editor App
 - Address bar browser tidak mengikuti hash karena web app berjalan di iframe; refresh kembali ke Dashboard (D-022, belum disambungkan).
 - `npm run dev` / `preview` tetap memakai **mock** (data di memory). Adapter dipilih otomatis (D-061).
 - Setiap request membaca seluruh sheet; operasi tulis dikunci `LockService` dan menulis ulang sheet yang berubah. Cukup untuk spike; perlu dioptimalkan untuk produksi (temuan spike).
+
+## 7. AI Insight Laporan (D-127 s.d. D-129)
+
+Ringkasan AI dibuat server sekali sehari (±06.00 WIB) dan hanya dibaca halaman Laporan. API key **tidak pernah** disimpan di kode, repo, atau frontend.
+
+1. Buat API key gratis di **Google AI Studio** (menu *Get API key*). Jangan menempelkan key di chat, file project, atau commit.
+2. Di AI Studio, catat nama model **Flash** gratis yang tersedia (nama model bisa berubah dari Google).
+3. Setelah `npm run gas:push`, jalankan **`setupYdp`** sekali agar sheet baru `AI_INSIGHTS` dibuat (data lain tidak diubah).
+4. Editor Apps Script → ⚙ *Project Settings* → *Script Properties* → tambahkan:
+   - `GEMINI_API_KEY` = key dari langkah 1
+   - `GEMINI_MODEL` = nama model dari langkah 2
+5. Pilih file **Insight.js** → jalankan **`buatInsightYdp`** sekali (izinkan akses "connect to an external service"). Cek sheet `AI_INSIGHTS`: status `OK` berarti berhasil; `FAILED` berisi alasan di kolom `error`.
+6. Jalankan **`pasangTriggerInsightYdp`** sekali → ringkasan dibuat otomatis tiap hari. Untuk mematikan: **`hapusTriggerInsightYdp`**.
+
+Catatan:
+- Bila kuota gratis habis / key salah / jawaban AI tidak valid, baris hari itu `FAILED` dan kartu AI Insight **nonaktif** sampai pembuatan berikutnya berhasil.
+- Data yang dikirim ke Gemini: angka agregat, kode/nama barang, nomor dokumen – **tanpa nama orang dan nomor HP** (D-128). Pada tier gratis, Google dapat memakai data untuk perbaikan produknya.
+- Sheet `AI_INSIGHTS` menyimpan maks. 30 baris terakhir; `resetDataContohYdp` ikut mengosongkannya.

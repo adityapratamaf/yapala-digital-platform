@@ -30,6 +30,7 @@ test.describe('Laporan (D-117 s.d. D-122)', () => {
     await page.goto('/#/logistik/laporan');
     await expect(page.locator('[data-report-cards]')).toContainText('156');
     await expect(page.locator('[data-report-chart]')).toHaveCount(3);
+    await expect(page.locator('[data-insight-state="LOCAL"]')).toHaveText('Hanya tersedia di web app'); // D-129
     await expect(page.locator('[data-report-count]')).toHaveText('15 varian');
     await expectNoHorizontalOverflow(page);
     await page.screenshot({ path: testInfo.outputPath('laporan-inventaris.png'), fullPage: true });

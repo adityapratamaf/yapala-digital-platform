@@ -192,6 +192,7 @@ yapala-digital-platform/
 │   ├── gas/                     # BACKEND Google Apps Script (D-061) – tidak di-bundle ke frontend
 │   │   ├── Code.js              # doGet() + api() (pintu google.script.run)
 │   │   ├── Setup.js             # setupYdp(): buat Spreadsheet, sheet, data contoh
+│   │   ├── Insight.js           # AI Insight harian: buatInsightYdp(), trigger 06.00 (Gemini, key di Script Properties)
 │   │   ├── appsscript.json      # zona waktu, runtime V8, akses web app
 │   │   ├── server/index.js      # pemetaan tabel ↔ sheet; memakai logika bisnis mocks/logistik (satu sumber)
 │   │   └── build-gas.mjs        # menyusun dist/gas/ untuk clasp push (tidak dikirim ke GAS)
