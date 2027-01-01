@@ -679,7 +679,8 @@ export function createStockOpnameHandlers({ db, nextId, find, nowIso, versionAft
         }
       }
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian formulir.', errors);
-      const at = versionAfter(variant.updated_at);
+      // Setelah entri ledger terakhir varian ini, agar urutan Riwayat Stok benar.
+      const at = versionAfter(variant.updated_at, ...db.stockTransactions.filter((t) => t.variant_id === variant.id).map((t) => t.created_at));
       const by = byName(user?.name);
       let lines;
       if (serialized) {
