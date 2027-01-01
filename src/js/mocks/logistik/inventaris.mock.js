@@ -22,6 +22,7 @@ import { createPerawatanHandlers } from './perawatan.mock.js';
 import { sampleMaintenances } from './perawatan.data.js';
 import { createStockOpnameHandlers } from './stock-opname.mock.js';
 import { sampleStockOpnames } from './stock-opname.data.js';
+import { createReportHandlers } from './report.mock.js';
 
 export const AVAILABILITY = ['AVAILABLE', 'IN_USE', 'BORROWED', 'MAINTENANCE', 'QUARANTINE'];
 const SORTABLE = ['variant_code', 'name', 'category', 'stock_available', 'stock_total'];
@@ -900,6 +901,9 @@ export function createInventarisStore({ initialDb } = {}) {
   const opname = createStockOpnameHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed, opnameLock, lostByLocation, variantDetail: detail });
   Object.assign(handlers, opname.handlers);
   if (!fromStorage) opname.seed(sampleStockOpnames, { name: seed.SEED_USER });
+
+  // Fase 7: Laporan & Dashboard (read-only, memakai handler di atas untuk baris tabel).
+  Object.assign(handlers, createReportHandlers({ db, find, pickLocation, pickNamed, nowIso, handlers }).handlers);
 
   return { handlers, db };
 }

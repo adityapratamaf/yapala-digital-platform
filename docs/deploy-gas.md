@@ -103,6 +103,7 @@ Setiap kali `npm run gas:push`, ulangi langkah ini (New version) agar URL web ap
 | 14 | Selesaikan Perawatan | Hasil 1 Layak & 1 Dihapuskan → status Selesai; stok Tersedia bertambah; ledger `STOCK_TRANSACTIONS` berisi `DISPOSAL` |
 | 15 | Stock Opname (Fase 6) | Buat opname (Draf) → baris baru di `STOCK_OPNAMES` & `STOCK_OPNAME_LINES`; Mulai Hitung → barang tidak muncul di pilihan Transaksi/Perawatan |
 | 16 | Penyesuaian & Finalisasi | Isi hasil kurang 1 → Selesai Hitung → Sesuaikan Stok → Finalisasi: stok berkurang 1, ledger berisi `OPNAME_ADJUSTMENT`; Ditemukan Kembali di Detail Inventaris → ledger `FOUND`, stok kembali |
+| 17 | Dashboard & Laporan (Fase 7) | Dashboard menampilkan kartu, chart Statistik Peralatan, Perlu Perhatian, Aktivitas Terbaru; Laporan tiap tab menampilkan chart & tabel; Download CSV terunduh; Download PDF membuka dialog print. Tidak ada sheet baru (read-only) |
 
 Laporkan nomor yang gagal beserta screenshot / pesan di *Executions* (editor Apps Script → ▶ Executions).
 

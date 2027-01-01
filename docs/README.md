@@ -138,5 +138,5 @@ Saat Open Question dijawab, tulis keputusannya sebagai entri Decision Log baru, 
 
 | Hal | Status |
 |---|---|
-| Folder `/ui/module-logistik/laporan/` masih kosong; mockup Laporan belum ada. | Menunggu mockup |
+| Folder `/ui/module-logistik/laporan/` masih kosong; Laporan & Dashboard Fase 7 dibuat tanpa mockup mengikuti pola halaman lain (D-117). | Dapat diganti bila mockup tersedia |
 | `prompts/prompt-pertama-claude.md` masih merujuk path lama `docs/modules/module-logistik.md`. | Menunggu konfirmasi pengguna sebelum diubah |

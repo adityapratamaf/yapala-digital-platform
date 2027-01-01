@@ -215,31 +215,31 @@ yapala-digital-platform/
 │       │   ├── csv.js           # buat & unduh CSV (export, D-043)
 │       │   ├── event-bus.js
 │       │   └── utils.js         # format tanggal/angka/Rupiah Indonesia, helper
-│       ├── components/          # komponen UI reusable (button, form, table, modal, …)
+│       ├── components/          # komponen UI reusable (button, form, table, modal, chart SVG, …)
 │       ├── layouts/             # app shell: sidebar, topbar, breadcrumb, brand
 │       ├── services/            # kontrak operasi data
 │       │   ├── api.js           # instance api client + pemilihan adapter
 │       │   ├── platform/        # lintas module (mis. current_user)
 │       │   ├── dev/             # khusus halaman demo (development)
-│       │   └── logistik/        # inventaris.*, master-data, katalog, transaksi.*, perawatan.*, stock-opname.*
+│       │   └── logistik/        # inventaris.*, master-data, katalog, transaksi.*, perawatan.*, stock-opname.*, report.service
 │       ├── mocks/               # mock adapter & dataset
 │       │   ├── mock-adapter.js
 │       │   ├── index.js         # kumpulan handler mock + konteks user simulasi
 │       │   ├── platform/
 │       │   ├── dev/
-│       │   └── logistik/        # *.data (seed), inventaris/transaksi/perawatan/stock-opname.mock (simulasi backend, dipakai GAS)
+│       │   └── logistik/        # *.data (seed), inventaris/transaksi/perawatan/stock-opname/report.mock (simulasi backend, dipakai GAS)
 │       └── modules/             # halaman per module/menu
 │           ├── shared/          # template halaman bersama
 │           ├── system/          # 404
 │           ├── dev/             # demo komponen (development saja, D-027)
-│           ├── dashboard/
+│           ├── dashboard/       # kartu, chart Statistik Peralatan, perlu perhatian, aktivitas terbaru
 │           └── logistik/
 │               ├── inventaris/   # list, create (wizard), detail, edit, stock-in & ditemukan-kembali dialog, helper UI
 │               ├── transaksi/    # list, create (wizard), detail, pengembalian, edit/batal/cetak surat
 │               ├── stock-opname/ # list, form buat/edit (wizard), detail (hitung, review, penyesuaian, finalisasi), cetak berita acara
 │               ├── perawatan/    # list, form tambah/edit (wizard), detail, selesaikan, mulai/batal/cetak laporan
 │               ├── katalog/
-│               └── laporan/
+│               └── laporan/      # tab Inventaris/Transaksi/Stock Opname/Perawatan: chart, tabel, CSV, PDF
 │
 └── tests/                       # test otomatis (D-006)
     ├── unit/                    # Vitest: router, api client, mock, utils, komponen

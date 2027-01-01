@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 1.4 |
+| Versi | 1.5 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -1258,7 +1258,118 @@ Status   : Draft
 Rencana penyimpanan GAS (pola D-061): sheet `STOCK_OPNAMES`, `STOCK_OPNAME_LINES` (units & adjustment JSON), `STOCK_OPNAME_HISTORY`. Operasi tulis `stock_opname.create/update/start/save_count/submit_count/adjust/finalize/cancel` dan `equipment_variant.recover` masuk `WRITE_OPERATIONS`. Ledger bertambah type `OPNAME_ADJUSTMENT` ("Penyesuaian Opname") dan `FOUND` ("Ditemukan Kembali").
 
 ## 5.6 Laporan dan Dashboard
-Status: belum didefinisikan (Fase 7).
+
+Status: **Draft – Fase 7**. Keputusan: `module-logistik.md` §8.0, D-115 s.d. D-125.
+Semua angka dihitung backend dari data yang sama dengan menu lain (bukan angka UI). Chart (D-123), CSV (D-122), dan PDF (D-121) dibuat frontend dari response ini.
+
+### Parameter bersama
+
+```text
+ReportFilter
+{
+  date_from: "YYYY-MM-DD",          // wajib; preset periode (D-119) dihitung frontend
+  date_to:   "YYYY-MM-DD",          // wajib, ≥ date_from, rentang maks 24 bulan
+  location_id?: string,             // D-120
+  category_id?: string              // D-120
+}
+months     : daftar bulan dalam periode, "YYYY-MM" urut naik; seri chart tren selalu memuat semua bulan (nilai 0 bila kosong)
+Tanggal acuan periode (D-125): Transaksi = transaction_date, Perawatan = scheduled_date, Stock Opname = period_start
+           (sama dengan filter Periode di daftar masing-masing menu)
+Lokasi/kategori pada Transaksi/Perawatan/Opname: data yang memuat ≥ 1 barang dari lokasi/kategori tsb. (sama dengan filter daftar)
+```
+
+### Tren total stok (dipakai Dashboard & tab Inventaris)
+
+```text
+total stok akhir bulan = Σ ledger stok (stock_transaction: INITIAL_STOCK, STOCK_IN, LOSS, DISPOSAL, OPNAME_ADJUSTMENT, FOUND)
+                         dengan date ≤ akhir bulan, sesuai filter lokasi/kategori
+Peminjaman/perawatan tidak mengubah total (hanya memindah kelompok), jadi tren dapat direkonstruksi dari ledger.
+Bulan sebelum data pertama bernilai 0.
+```
+
+### dashboard.summary
+```text
+Tujuan   : Halaman Dashboard (D-116).
+Request  : { date_from, date_to }     // periode chart "Statistik Peralatan" (preset, D-125)
+Response : data = {
+  cards: { total, available, out, maintenance_quarantine },     // stok saat ini, varian aktif; out = BORROWED + IN_USE
+  stock_status: StockSummary,                                    // donut status (varian aktif)
+  trend: { months: string[], total: number[] },                  // tren total stok per akhir bulan
+  trend_footer: { total, active_stock, in_maintenance },         // angka di bawah chart (contoh pengguna)
+  attention: {                                                   // daftar Perlu Perhatian, masing-masing maks 5 + count
+    overdue_transactions: { count, items: [{ id, transaction_number, borrower_name, due_date, days_overdue }] },
+    maintenance_needs_action: { count, items: [{ id, maintenance_number, name, needs_action_reasons }] },
+    running_opnames: { count, items: [{ id, opname_number, name, status }] }
+  },
+  recent_activity: [{                                            // 10 terbaru dari semua menu
+    module: "INVENTORY"|"TRANSACTION"|"MAINTENANCE"|"OPNAME",
+    ref: { id, number },                                         // kode varian / nomor transaksi / PR / SO
+    action, summary, at, by
+  }]
+}
+Error    : VALIDATION_ERROR (tanggal tidak valid)
+Status   : Draft
+```
+
+### report.inventory
+```text
+Tujuan   : Tab Inventaris (D-117, D-118).
+Request  : ReportFilter
+Response : data = {
+  months,
+  summary: { variant_count, total, available, out, maintenance_quarantine },   // saat ini (D-125)
+  trend: { total: number[] },                                                  // per bulan dalam periode
+  by_status: StockSummary,                                                     // saat ini
+  by_category: [{ category: {id,name}, total }],                              // saat ini, urut terbesar
+  rows: [{ id, variant_code, name, category, tracking_type, is_active, stock: StockSummary }]   // = CSV/tabel
+}
+Rules    : lokasi → stok hanya di lokasi tsb.; varian aktif & nonaktif ikut di rows (kolom status), kartu & chart
+           hanya varian aktif (sama dengan kartu daftar Inventaris, D-046)
+Status   : Draft
+```
+
+### report.transactions
+```text
+Request  : ReportFilter
+Response : data = {
+  months,
+  summary: { total, loan, usage, ongoing, overdue, completed, cancelled, units_out },
+  per_month: { loan: number[], usage: number[] },             // jumlah transaksi per bulan
+  by_status: { ongoing, overdue, completed, cancelled },      // overdue = berjalan & lewat jatuh tempo
+  top_items: [{ variant: {id, variant_code, name}, quantity }], // 5 teratas, total unit keluar (tidak termasuk Batal)
+  rows: TransactionRow[]                                      // §5.3, tanpa pagination
+}
+Status   : Draft
+```
+
+### report.stock_opname
+```text
+Request  : ReportFilter
+Response : data = {
+  months,
+  summary: { total, completed, running, draft, cancelled, short_units, over_units, adjusted_units },
+  per_opname: [{ id, opname_number, match, short, over, adjusted }],   // jumlah baris barang; hanya yang sudah dihitung
+  by_status: { draft, counting, review, completed, cancelled },
+  rows: StockOpnameRow[]                                             // §5.5, tanpa pagination
+}
+Status   : Draft
+```
+
+### report.maintenance
+```text
+Request  : ReportFilter
+Response : data = {
+  months,
+  summary: { total, completed, in_progress, scheduled, cancelled, needs_action, cost_total },
+  per_month: { count: number[], cost: number[] },             // jumlah perawatan & biaya (Rp) per bulan
+  by_result: { fit, needs_repair, unfit, disposed },           // unit, dari perawatan Selesai dalam periode
+  rows: MaintenanceRow[]                                       // §5.4, tanpa pagination
+}
+Rules    : perawatan Batal tidak dihitung di biaya
+Status   : Draft
+```
+
+Semua operasi di atas **read-only** (tidak masuk `WRITE_OPERATIONS`).
 
 ## 5.7 Shared / Master Data
 
@@ -1317,3 +1428,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 1.2 | 2026-12-31 | D-077: filter `status` pada `transaction.list` menerima `"OVERDUE"` (Terlambat); nilai digabung OR. |
 | 1.3 | 2026-12-31 | §5.4 Perawatan (Draft, Fase 5): `maintenance.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `start`, `complete`, `cancel`; unit `availability` `DISPOSED`; ledger type `DISPOSAL` (D-080 s.d. D-096). |
 | 1.4 | 2026-12-31 | §5.5 Stock Opname (Draft, Fase 6): `stock_opname.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `start`, `save_count`, `submit_count`, `adjust`, `finalize`, `cancel`; `equipment_variant.recover`; ledger type `OPNAME_ADJUSTMENT` & `FOUND`; `VariantDetail.lost`; penguncian barang selama opname berlaku di Transaksi, Perawatan, dan Tambah Stok (D-098 s.d. D-113). |
+| 1.5 | 2027-01-01 | §5.6 Laporan & Dashboard (Draft, Fase 7): `dashboard.summary`, `report.inventory`, `report.transactions`, `report.stock_opname`, `report.maintenance` – read-only (D-115 s.d. D-125). |

@@ -558,6 +558,22 @@ Menyediakan referensi read-only mengenai definisi equipment, kategori, brand, un
 
 # 8. Menu Laporan
 
+### 8.0 Keputusan Fase 7 (2027-01-01, D-115 s.d. D-125) – ringkasan
+
+Belum ada mockup Laporan/Dashboard; tampilan mengikuti pola halaman yang sudah ada dan contoh chart dari pengguna. Bila berbeda dengan baseline di bawah, **keputusan berikut yang berlaku**:
+
+- **Cakupan** (D-115): Dashboard + Laporan; keduanya memakai data yang sama (service laporan).
+- **Dashboard** (D-116): 4 kartu (Total Stok, Tersedia, Sedang Keluar, Perawatan + Karantina); chart "Statistik Peralatan" (tren total stok, contoh pengguna); donut status stok; daftar Perlu Perhatian (transaksi terlambat, perawatan perlu tindakan, opname berjalan); Aktivitas Terbaru (10 terakhir).
+- **Laporan** (D-117): satu halaman, tab Inventaris · Transaksi · Stock Opname · Perawatan. Tiap tab: filter, kartu ringkasan, 2–3 chart, tabel data, Download CSV & PDF.
+- **Chart per tab** (D-118): Inventaris – tren total stok (garis), stok per status (donut), stok per kategori (batang). Transaksi – jumlah per bulan Peminjaman vs Penggunaan (batang), status (donut), 5 barang paling sering keluar (batang). Stock Opname – hasil per opname sesuai/kurang/lebih (batang), status (donut). Perawatan – jumlah per bulan (batang), hasil (donut), biaya per bulan (garis).
+- **Periode** (D-119): 6 Bulan Terakhir (default), 12 Bulan Terakhir, Tahun Ini, Tahun Lalu, Pilih Tanggal; chart tren per bulan.
+- **Filter** (D-120): Periode + Lokasi + Kategori di semua tab; berlaku untuk kartu, chart, tabel, CSV, dan PDF.
+- **PDF** (D-121): print browser A4 ("Simpan sebagai PDF"), tanpa library; isi lengkap: kop, judul, filter, ringkasan, chart, tabel data; tanpa tanda tangan.
+- **CSV** (D-122): data tabel tab tsb. sesuai filter; format sama dengan export lain (";" + BOM).
+- **Chart** (D-123): dibuat sendiri (SVG, tanpa library); garis, batang, donut.
+- **Interaksi chart** (D-124): hover/tap menampilkan angka & bulan; tanpa animasi berlebihan.
+- Kontrak API: `api-contract.md` §5.6; detail kontrak yang disetujui: D-125.
+
 Laporan yang disediakan:
 - laporan inventaris;
 - laporan peminjaman/pengembalian;
@@ -931,4 +947,15 @@ Status per menu: untuk **Inventaris** (Daftar & Detail), Export, Duplikasi, aksi
 | D-111 | **Batal Stock Opname** hanya bila belum ada Penyesuaian Stok; setelah ada penyesuaian opname harus diselesaikan lewat Finalisasi. | §5.0; api-contract §5.5. |
 | D-112 | **Penyesuaian Stok tidak dapat dibatalkan/diubah**; barang yang ketemu belakangan dikembalikan lewat Ditemukan Kembali (D-104). | §5.0; api-contract §5.5. |
 | D-113 | **Ditemukan Kembali** berlaku untuk semua barang Hilang (Penyesuaian Opname maupun Hilang saat Pengembalian). Serialized: unit berlabel Hilang; Non-Serialized: maksimal sisa hilang di lokasi tsb. | §5.0; api-contract §5.5. |
+| D-115 | **Cakupan Fase 7**: Dashboard + Laporan, memakai data/service yang sama. | §8.0. |
+| D-116 | **Isi Dashboard**: 4 kartu (Total Stok, Tersedia, Sedang Keluar, Perawatan + Karantina), chart "Statistik Peralatan" (tren total stok, contoh pengguna), donut status stok, daftar Perlu Perhatian (transaksi terlambat, perawatan perlu tindakan, opname berjalan), Aktivitas Terbaru (10 terakhir). | §8.0; PRD §7.1. |
+| D-117 | **Halaman Laporan**: satu halaman dengan tab Inventaris · Transaksi · Stock Opname · Perawatan; tiap tab berisi filter, kartu ringkasan, 2–3 chart, tabel data, Download CSV & PDF. Menjawab open question D-002 (desain Laporan). | §8.0. |
+| D-118 | **Chart per tab**: Inventaris (tren total stok, donut status, batang per kategori); Transaksi (batang per bulan Peminjaman vs Penggunaan, donut status, 5 barang paling sering keluar); Stock Opname (batang hasil per opname sesuai/kurang/lebih, donut status); Perawatan (batang per bulan, donut hasil, garis biaya per bulan). | §8.0. |
+| D-119 | **Periode laporan**: 6 Bulan Terakhir (default), 12 Bulan Terakhir, Tahun Ini, Tahun Lalu, Pilih Tanggal; chart tren dikelompokkan per bulan. | §8.0. |
+| D-120 | **Filter laporan**: Periode + Lokasi + Kategori di semua tab, berlaku untuk kartu, chart, tabel, CSV, dan PDF. Tanpa filter status. | §8.0. |
+| D-121 | **PDF laporan**: print browser A4 (Simpan sebagai PDF), tanpa library; isi lengkap (kop, judul, filter, ringkasan, chart, tabel data), tanpa tanda tangan. | §8.0. |
+| D-122 | **CSV laporan**: data tabel tab aktif sesuai filter; format sama dengan export lain (pemisah ";" + BOM UTF-8). | §8.0. |
+| D-123 | **Chart dibuat sendiri (SVG)**, tanpa library: garis, batang, donut; warna mengikuti tema aplikasi. | §8.0. |
+| D-124 | **Interaksi chart**: hover/tap menampilkan angka & label (bulan); tanpa animasi berlebihan. | §8.0. |
+| D-125 | **Detail kontrak Laporan & Dashboard disetujui** (api-contract §5.6 v1.5): (1) tab Inventaris – kartu & donut = kondisi stok saat ini, periode hanya untuk chart tren; (2) tanggal acuan periode: Transaksi = tanggal transaksi, Perawatan = tanggal perawatan, Stock Opname = awal periode (sama dengan filter daftar); (3) filter lokasi/kategori Transaksi/Perawatan/Opname = memuat ≥ 1 barang dari lokasi/kategori tsb.; (4) "Sedang Keluar" = dipinjam + digunakan; (5) 5 barang paling sering keluar = total unit keluar dalam periode, tanpa transaksi Batal; (6) kartu & chart Inventaris hanya varian aktif, tabel memuat aktif & nonaktif; (7) dropdown periode Dashboard: 6 Bulan Terakhir, 12 Bulan Terakhir, Tahun Ini (tanpa pilih tanggal); rentang laporan maks 24 bulan; (8) Aktivitas Terbaru dari semua menu, tiap baris menuju detailnya. | §8.0; api-contract §5.6. |
 | D-114 | **Detail kontrak Stock Opname disetujui** (api-contract §5.5 v1.4): (1) Mulai Hitung boleh lebih awal dari periode (tanggal mulai = hari ini); (2) stok sistem di-snapshot saat Mulai Hitung, saat Draf ditampilkan live; (3) Tambah Stok & Ditemukan Kembali ikut dikunci untuk barang yang sedang di-opname; (4) barang yang sedang dipinjam/dirawat boleh dipilih saat Draf (dengan peringatan), baru menghalangi saat Mulai; (5) varian nonaktif yang masih punya stok ikut dihitung; (6) satu varian di satu lokasi hanya boleh di satu opname Penghitungan/Review; (7) catatan per barang opsional, keterangan wajib hanya saat Penyesuaian Stok & Batal; (8) "Semua Peralatan di Lokasi" mengambil barang saat opname dibuat (bisa diubah lewat Edit selama Draf); (9) filter daftar Periode, Status, Lokasi – Penyelenggara lewat pencarian; (10) kolom Tanggal Mulai = awal periode, Tanggal Selesai = tanggal Finalisasi; (11) data contoh 5 opname (Selesai cocok, Selesai ada lebih, Review ada kurang, Draf, Batal) tanpa mengubah total stok 156. | §5.0; api-contract §5.5. |
