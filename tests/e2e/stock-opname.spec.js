@@ -60,6 +60,7 @@ test.describe('Stock Opname (Fase 6, D-098 s.d. D-114)', () => {
     await page.locator('#sof-organizer').fill('Dimas');
     await page.locator('input[name="so_location"][value="LOC-001"]').check();
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
+    await expect(page.getByRole('heading', { name: 'Pilih Peralatan' })).toBeVisible();
     await page.getByRole('button', { name: 'Lanjutkan' }).click();
     await expect(page.locator('[data-error-for="variant_ids"]')).toHaveText('Pilih minimal satu peralatan.');
   });
@@ -71,11 +72,14 @@ test.describe('Stock Opname (Fase 6, D-098 s.d. D-114)', () => {
     await startCounting(page);
     await expectNoHorizontalOverflow(page);
 
-    await page.locator('[data-count-input]').fill('2');
-    await page.locator('[data-note-input]').fill('1 dibawa Budi');
+    const webbing = page.locator('tr[data-line-id]').filter({ hasText: 'CLB-001-0002' });
+    await webbing.locator('[data-count-input]').fill('2');
+    await webbing.locator('[data-note-input]').fill('1 dibawa Budi');
     await page.getByRole('button', { name: 'Cek Unit' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Simpan Pilihan' }).click();
     await page.getByRole('button', { name: /Simpan Sementara/ }).click();
+    // Tunggu simpan selesai (penanda "•" perubahan belum disimpan hilang) sebelum aksi berikutnya.
+    await expect(page.getByRole('button', { name: 'Simpan Sementara', exact: true })).toBeVisible();
     await expect(page.locator('[data-result-summary]')).toContainText('−1');
 
     await page.getByRole('button', { name: 'Selesai Hitung' }).click();

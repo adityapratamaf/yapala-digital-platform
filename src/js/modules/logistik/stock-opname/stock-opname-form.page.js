@@ -280,6 +280,7 @@ function createController(root, ctx, { edit }) {
   let initialSnapshot = JSON.stringify(s);
   let number = '';
   let submitting = false;
+  let advancing = false; // klik "Lanjutkan" berulang saat data lokasi dimuat tidak boleh melompati langkah
   const m = { edit, status: 'DRAFT', id: null, updated_at: null, categories: [], locations: [], picker: { search: '', category: '', tracking: '', page: 1, pageSize: PAGE_SIZE }, items: null, itemsKey: '' };
   const el = (sel) => qs(sel, root);
   const title = edit ? 'Edit Stock Opname' : 'Buat Stock Opname';
@@ -439,6 +440,16 @@ function createController(root, ctx, { edit }) {
   }
 
   async function next(btn) {
+    if (advancing) return;
+    advancing = true;
+    try {
+      await advance(btn);
+    } finally {
+      advancing = false;
+    }
+  }
+
+  async function advance(btn) {
     const errors = errorsForStep(s.step);
     if (errors.length) {
       showErrors(errors);
