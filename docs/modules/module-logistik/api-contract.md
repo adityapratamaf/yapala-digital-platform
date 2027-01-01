@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 1.6 |
+| Versi | 1.7 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -1410,6 +1410,16 @@ Response : data = number[]   // tahun unik dari seluruh penerimaan stok, terbaru
 Status   : Draft
 ```
 
+### system.last_updated
+```text
+Tujuan   : Kartu "Terakhir Pembaharuan" di kaki sidebar (D-130).
+Request  : – (tanpa parameter)
+Response : data = { last_updated_at: string | null }   // ISO 8601; waktu terbaru dari ledger stok, riwayat perubahan
+                                                       // inventaris, riwayat transaksi, perawatan, dan stock opname
+Rules    : read-only; dipanggil saat aplikasi dibuka & setiap pindah halaman
+Status   : Draft
+```
+
 ### current_user.get
 ```text
 Tujuan   : Mengambil data pengguna aktif untuk ditampilkan di navbar.
@@ -1448,3 +1458,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 1.4 | 2026-12-31 | §5.5 Stock Opname (Draft, Fase 6): `stock_opname.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `start`, `save_count`, `submit_count`, `adjust`, `finalize`, `cancel`; `equipment_variant.recover`; ledger type `OPNAME_ADJUSTMENT` & `FOUND`; `VariantDetail.lost`; penguncian barang selama opname berlaku di Transaksi, Perawatan, dan Tambah Stok (D-098 s.d. D-113). |
 | 1.5 | 2027-01-01 | §5.6 Laporan & Dashboard (Draft, Fase 7): `dashboard.summary`, `report.inventory`, `report.transactions`, `report.stock_opname`, `report.maintenance` – read-only (D-115 s.d. D-125). |
 | 1.6 | 2027-01-01 | `report.insight` (AI Insight harian, read-only) + job harian GAS `buatInsightYdp` & sheet `AI_INSIGHTS` (D-127 s.d. D-129). |
+| 1.7 | 2027-01-01 | §5.7 `system.last_updated` untuk kartu "Terakhir Pembaharuan" di sidebar (D-130). |

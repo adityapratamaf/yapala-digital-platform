@@ -6,7 +6,7 @@
 import { findParentKey } from '../config/navigation.js';
 import { lockScroll, on, qs, unlockScroll } from '../core/dom.js';
 import { breadcrumb } from '../components/navigation.js';
-import { renderSidebarBrand, renderSidebarNav, sidebarShell } from './sidebar.js';
+import { renderSidebarBrand, renderSidebarFooter, renderSidebarNav, sidebarShell } from './sidebar.js';
 import { topbarShell, userMenu } from './topbar.js';
 
 const LG = '(min-width: 1024px)';
@@ -41,9 +41,10 @@ export function createAppShell(container) {
   const backdrop = qs('[data-sidebar-backdrop]', container);
   const nav = qs('[data-sidebar-nav]', container);
   const brand = qs('[data-sidebar-brand]', container);
+  const footer = qs('[data-sidebar-footer]', container);
   const content = qs('[data-content]', container);
   const toggleBtn = qs('[data-sidebar-toggle]', container);
-  const state = { activeKey: null, activeParent: null, expanded: new Set(), collapsed: readCollapsed() };
+  const state = { activeKey: null, activeParent: null, expanded: new Set(), collapsed: readCollapsed(), lastUpdated: undefined };
   let drawerOpen = false;
 
   const isCompact = () => state.collapsed && media.matches;
@@ -54,6 +55,7 @@ export function createAppShell(container) {
     brand.innerHTML = renderSidebarBrand({ compact });
     brand.classList.toggle('px-5', !compact);
     brand.classList.toggle('justify-center', compact);
+    footer.innerHTML = renderSidebarFooter({ compact, lastUpdated: state.lastUpdated });
   }
 
   function applyLayout() {
@@ -128,6 +130,12 @@ export function createAppShell(container) {
       qs('[data-breadcrumb]', container).innerHTML = crumb;
       qs('[data-breadcrumb-mobile]', container).innerHTML = crumb;
       setDrawer(false);
+    },
+
+    /** D-130: iso string | null. */
+    setLastUpdated(value) {
+      state.lastUpdated = value;
+      footer.innerHTML = renderSidebarFooter({ compact: isCompact(), lastUpdated: value });
     },
 
     setUser(result) {

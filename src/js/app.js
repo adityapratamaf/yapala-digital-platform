@@ -16,6 +16,7 @@ import { createAppShell } from './layouts/app-shell.js';
 import { createRouter } from './router.js';
 import { notFoundRoute, redirects, routes } from './routes.js';
 import { currentUserService } from './services/platform/current-user.service.js';
+import { lastUpdatedService } from './services/platform/last-updated.service.js';
 
 function routeHref(path) {
   return path ? `#${path}` : undefined;
@@ -33,6 +34,16 @@ function start() {
   });
 
   let active = { path: null, page: null, cleanup: null };
+
+  // D-130: "Terakhir Pembaharuan" di sidebar – dimuat saat aplikasi dibuka dan setiap pindah halaman
+  // (di latar belakang; tidak menahan render halaman).
+  let lastUpdatedReq = 0;
+  function refreshLastUpdated() {
+    const id = ++lastUpdatedReq;
+    lastUpdatedService.get().then((res) => {
+      if (id === lastUpdatedReq) shell.setLastUpdated(res.success ? res.data.last_updated_at : null);
+    });
+  }
   let renderToken = 0;
 
   async function resolvePage(route) {
@@ -64,6 +75,7 @@ function start() {
       })),
     });
     document.title = `${route.title} – ${appConfig.appName}`;
+    refreshLastUpdated();
 
     let page;
     try {

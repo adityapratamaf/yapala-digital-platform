@@ -100,3 +100,12 @@ describe('AI Insight (D-127 s.d. D-129)', () => {
     expect((await req('report.insight', {})).data).toEqual({ available: false, reason: 'NOT_GENERATED' });
   });
 });
+
+describe('system.last_updated (D-130)', () => {
+  it('waktu terbaru dari semua riwayat', async () => {
+    const { last_updated_at: at } = (await req('system.last_updated')).data;
+    expect(at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    const mnt = (await req('maintenance.get', { id: 'MNT-00001' })).data.history.map((h) => h.at);
+    mnt.forEach((t) => expect(at >= t).toBe(true));
+  });
+});

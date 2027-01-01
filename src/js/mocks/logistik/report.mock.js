@@ -138,6 +138,18 @@ export function createReportHandlers({ db, find, pickNamed, nowIso, handlers }) 
   /* ---------- handlers ---------- */
 
   const out = {
+    /** D-130: waktu perubahan data terakhir dari menu mana pun (kartu "Terakhir Pembaharuan" di sidebar). */
+    'system.last_updated': () => {
+      const times = [
+        ...db.stockTransactions.map((t) => t.created_at),
+        ...db.changeLogs.map((c) => c.changed_at),
+        ...db.transactionHistory.map((h) => h.at),
+        ...db.maintenanceHistory.map((h) => h.at),
+        ...db.stockOpnameHistory.map((h) => h.at),
+      ].filter(Boolean);
+      return ok({ last_updated_at: times.length ? times.reduce((a, b) => (b > a ? b : a)) : null });
+    },
+
     /**
      * AI Insight (D-127, D-129): ringkasan hari ini hasil job harian GAS. Hanya membaca – tidak memanggil AI.
      * Tidak ada / gagal → available false (kartu nonaktif, fallback yang diminta pengguna).

@@ -76,6 +76,15 @@ test.describe('routing & layout', () => {
     await expect(page.locator('#app-sidebar')).not.toContainText('Pengaturan');
   });
 
+  test('kaki sidebar: Terakhir Pembaharuan + hak cipta (D-130)', async ({ page }, testInfo) => {
+    await page.goto('/#/dashboard');
+    if (testInfo.project.name !== 'desktop') await page.getByRole('button', { name: 'Buka menu' }).click();
+    const footer = page.locator('[data-sidebar-footer]');
+    await expect(footer.locator('[data-last-updated-value]')).toHaveText(/\d{4}/);
+    await expect(footer).toContainText('YAPERA PECINTA ALAM © 2026');
+    await expect(footer).toContainText('Digital Experience in Partnership with Mediaine');
+  });
+
   test('user simulasi tampil di navbar (D-008)', async ({ page }) => {
     await page.goto('/#/dashboard');
     const trigger = page.getByRole('button', { name: /Menu pengguna Aditya/ });

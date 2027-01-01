@@ -124,7 +124,7 @@ Ringkasan AI dibuat server sekali sehari (±06.00 WIB) dan hanya dibaca halaman 
 4. Editor Apps Script → ⚙ *Project Settings* → *Script Properties* → tambahkan:
    - `GEMINI_API_KEY` = key dari langkah 1
    - `GEMINI_MODEL` = nama model dari langkah 2
-5. Pilih file **Insight.js** → jalankan **`buatInsightYdp`** sekali (izinkan akses "connect to an external service"). Cek sheet `AI_INSIGHTS`: status `OK` berarti berhasil; `FAILED` berisi alasan di kolom `error`.
+5. Pilih file **Insight.js** → jalankan **`buatInsightYdp`** sekali. Google akan meminta izin ulang karena ada izin baru di `appsscript.json` (`oauthScopes`: Sheets, *connect to an external service*, *manage triggers*, email) → **Review permissions** → pilih akun → **Allow**. Cek sheet `AI_INSIGHTS`: status `OK` berarti berhasil; `FAILED` berisi alasan di kolom `error`.
 6. Jalankan **`pasangTriggerInsightYdp`** sekali → ringkasan dibuat otomatis tiap hari. Untuk mematikan: **`hapusTriggerInsightYdp`**.
 
 Catatan:

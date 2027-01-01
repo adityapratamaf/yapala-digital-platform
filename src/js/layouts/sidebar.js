@@ -10,6 +10,7 @@
 import { navigation } from '../config/navigation.js';
 import { cx, escapeHtml } from '../core/dom.js';
 import { icon } from '../core/icons.js';
+import { formatDateTime } from '../core/utils.js';
 import { dropdown } from '../components/dropdown.js';
 import { brandBlock, logoMark } from './brand.js';
 
@@ -124,6 +125,22 @@ export function renderSidebarBrand({ compact }) {
     <button type="button" class="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden" data-sidebar-close aria-label="Tutup menu">${icon('x', { size: 'md' })}</button>`;
 }
 
+/**
+ * Kaki sidebar (D-130): kartu "Terakhir Pembaharuan" + hak cipta & partner.
+ * Disembunyikan saat sidebar diciutkan (ikon saja); tampil di drawer HP.
+ * lastUpdated: undefined (memuat) | null (belum ada data / gagal) | ISO string.
+ */
+export function renderSidebarFooter({ compact, lastUpdated }) {
+  if (compact) return '';
+  const value = lastUpdated === undefined ? '<span class="inline-block h-3 w-28 animate-pulse rounded bg-slate-200"></span>' : escapeHtml(lastUpdated ? formatDateTime(lastUpdated) : '-');
+  return `<div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" data-last-updated>
+      <p class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">${icon('rotate-cw', { size: 'xs' })}Terakhir Pembaharuan</p>
+      <p class="mt-1 text-xs text-slate-600" data-last-updated-value>${value}</p>
+    </div>
+    <p class="mt-3 px-1 text-left text-[11px] leading-snug font-medium text-slate-500">YAPERA PECINTA ALAM © 2026</p>
+    <p class="px-1 text-left text-[10px] leading-snug text-slate-400">Digital Experience in Partnership with Mediaine</p>`;
+}
+
 /*
  * Catatan: di ≥ 1024 px sidebar memakai `lg:translate-none` (bukan translate-x-0) karena properti
  * translate membuat elemen position: fixed di dalamnya (flyout) diposisikan relatif ke sidebar.
@@ -133,6 +150,7 @@ export function sidebarShell() {
     class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col overflow-hidden border-r border-slate-200 bg-white transition-[translate,width] duration-200 data-[open=true]:translate-x-0 lg:z-30 lg:translate-none">
     <div class="flex h-[88px] shrink-0 items-center justify-between px-5" data-sidebar-brand></div>
     <nav class="flex-1 overflow-x-hidden overflow-y-auto px-3 pb-6" data-sidebar-nav></nav>
+    <div class="shrink-0 px-3 pb-4" data-sidebar-footer></div>
   </aside>
   <div class="fixed inset-0 z-40 hidden bg-slate-900/50 data-[open=true]:block lg:hidden" data-sidebar-backdrop data-open="false"></div>`;
 }
