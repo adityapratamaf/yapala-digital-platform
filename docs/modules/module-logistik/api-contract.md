@@ -4,7 +4,7 @@
 | Informasi | Keterangan |
 |---|---|
 | Module | Logistik |
-| Versi | 1.3 |
+| Versi | 1.4 |
 | Status | Standar umum disetujui; operasi per menu diisi bertahap |
 | Requirement terkait | `module-logistik.md` (folder yang sama) |
 | Decision Log | `docs/PRD.md` §16 (D-012 s.d. D-016, D-024 s.d. D-026) |
@@ -446,7 +446,8 @@ Status   : Draft
 ```text
 Request  : { filters: { variant_id } | { equipment_id } }
 Response : data = [{ id, variant_id, variant_code,
-                     type: "INITIAL_STOCK"|"STOCK_IN"|"LOSS" (§5.3)|"DISPOSAL" (§5.4, D-094), date, notes,
+                     type: "INITIAL_STOCK"|"STOCK_IN"|"LOSS" (§5.3)|"DISPOSAL" (§5.4, D-094)
+                           |"OPNAME_ADJUSTMENT"|"FOUND" (§5.5), date, notes,
                      procurement_year: number|null, funding_source_id, funding_source: {id,name}|null,   // D-063
                      lines: [{ location, quantity, unit_id?, inventory_code? }], created_at, created_by }]
 Rules    : ledger stok (§3.5); tipe transaksi lain ditambahkan oleh menu Transaksi/Perawatan/Stock Opname
@@ -1007,7 +1008,254 @@ Pintasan frontend (tanpa operasi baru):
 Rencana penyimpanan GAS (pola D-061): sheet `MAINTENANCES`, `MAINTENANCE_LINES` (unit & hasil disimpan sebagai JSON per baris), dan `MAINTENANCE_HISTORY`; operasi tulis (`create`, `update`, `start`, `complete`, `cancel`) masuk `WRITE_OPERATIONS` dan dijalankan di bawah `LockService`. Unit `availability` bertambah `DISPOSED`; ledger bertambah type `DISPOSAL`.
 
 ## 5.5 Stock Opname
-Status: belum didefinisikan (Fase 6).
+
+Status: **Draft – Fase 6**. Keputusan: `module-logistik.md` §5.0, D-098 s.d. D-113.
+Satu entitas `stock_opname` berisi beberapa line. **Satu line = satu varian di satu lokasi** (D-107). Opname boleh mencakup beberapa lokasi.
+
+### Nilai tetap
+
+```text
+status       : "DRAFT" (Draf) | "COUNTING" (Penghitungan) | "REVIEW" (Review) | "COMPLETED" (Selesai)
+               | "CANCELLED" (Batal)                                                          – D-098
+line_state   : turunan per line –
+               "PENDING"  (Belum dihitung)   – hasil hitung belum diisi
+               "MATCH"    (Sesuai)           – fisik = sistem
+               "SHORT"    (Kurang)           – fisik < sistem, belum disesuaikan
+               "ADJUSTED" (Disesuaikan)      – kurang, sudah Penyesuaian Stok (D-102)
+               "OVER"     (Lebih)            – fisik > sistem; hanya dicatat (D-103)
+scope        : "SELECTED" (Pilih Peralatan Tertentu) | "ALL_IN_LOCATIONS" (Semua Peralatan di Lokasi)  – D-107
+number       : "SO-YYYY-NNN"; urut per tahun dari period_start; dibuat sistem, terkunci      – D-106
+stok sistem  : Non-Serialized = AVAILABLE + MAINTENANCE + QUARANTINE di lokasi line (D-108);
+               Serialized = unit AVAILABLE/MAINTENANCE/QUARANTINE di lokasi line
+```
+
+### Alur & efek ke stok
+
+| Peristiwa | Status | Efek |
+|---|---|---|
+| `create` | → DRAFT | tidak ada; stok sistem ditampilkan live, barang belum terkunci |
+| `start` (Mulai Hitung) | DRAFT → COUNTING | dicek syarat D-099; **snapshot** stok sistem per line disimpan; barang **terkunci** (D-100) |
+| `save_count` (Simpan Sementara) | COUNTING / REVIEW | menyimpan hasil hitung (boleh sebagian saat COUNTING) |
+| `submit_count` (Selesai Hitung) | COUNTING → REVIEW | semua line wajib terisi (D-109) |
+| `adjust` (Penyesuaian Stok) | REVIEW | line SHORT → ADJUSTED. Non-Serialized: stok berkurang sejumlah selisih, diambil dari AVAILABLE → QUARANTINE → MAINTENANCE (D-108). Serialized: unit tidak ditemukan → `LOST`. Ledger type `"OPNAME_ADJUSTMENT"` (jumlah negatif). Tidak dapat dibatalkan (D-112) |
+| `finalize` (Finalisasi) | REVIEW → COMPLETED | ditolak bila masih ada line SHORT (D-101); kunci barang dilepas; opname terkunci |
+| `cancel` | DRAFT / COUNTING / REVIEW → CANCELLED | ditolak bila sudah ada line ADJUSTED (D-111); kunci barang dilepas |
+
+- **Syarat `start`** (D-099): untuk setiap line, tidak ada stok/unit varian tsb. di lokasi tsb. yang sedang `BORROWED`/`IN_USE`, dan tidak ada yang dipegang perawatan `IN_PROGRESS`. Bila gagal → `VALIDATION_ERROR` path `"lines"` + `errors[].blockers`.
+- **Barang terkunci** (D-100): varian + lokasi yang ada di opname COUNTING/REVIEW ditolak oleh `transaction.create/update`, `maintenance.create/update/start`, `equipment_variant.stock_in` dan `equipment_variant.recover` (lokasi tsb.), dengan pesan "Sedang dalam Stock Opname SO-2026-001.", dan tidak muncul di `transaction.available_items` / `maintenance.available_items`.
+- Satu varian + lokasi hanya boleh ada di **satu** opname COUNTING/REVIEW sekaligus (dicek saat `start`).
+- Fisik lebih (D-103): tidak mengubah stok; ditambahkan manual lewat `equipment_variant.stock_in`.
+
+### Bentuk data
+
+```text
+StockOpnameRow (baris daftar)
+{
+  id: string,                        // "SOP-00001"
+  opname_number: string,             // "SO-2026-001"
+  name: string, status,
+  locations: [{ id, name }],         // D-107
+  organizer_name: string,            // Penyelenggara (D-105)
+  period_start: "YYYY-MM-DD", period_end: "YYYY-MM-DD",
+  started_date: "YYYY-MM-DD" | null,      // Mulai Hitung
+  completed_date: "YYYY-MM-DD" | null,    // Finalisasi
+  item_count: number,                // jumlah jenis (varian unik)
+  line_count: number,                // jumlah line (varian × lokasi)
+  counts: { system, physical, short, over, pending, adjusted },   // total unit; system/physical null saat DRAFT
+  variant_line?: { system, physical, state } | null,   // hanya bila filter variant_id / equipment_id (riwayat)
+  updated_at: string
+}
+
+StockOpnameLine
+{
+  id: string,                        // "SOL-00001"
+  variant: { id, variant_code, name, attributes, brand, uom, category, is_active },
+  tracking_type,
+  location: { id, name },
+  system_quantity: number,           // snapshot saat start; saat DRAFT = stok live
+  physical_quantity: number | null,  // Non-Serialized: hasil hitung; Serialized: banyaknya unit ditemukan
+  units: [{ id, inventory_code, serial_number, availability, found: boolean | null }],   // Serialized saja (snapshot)
+  difference: number | null,         // physical − system
+  state: line_state,
+  notes: string | null,              // catatan hitung, maks 250 (mis. "2 dibawa Budi")
+  adjustment: null | { quantity, reason, adjusted_at, adjusted_by, unit_ids? }
+}
+
+StockOpnameDetail = StockOpnameRow + {
+  description: string | null,        // maks 250
+  scope,
+  lines: StockOpnameLine[],
+  summary: { item_count, line_count, system, physical, difference, match, short, over, adjusted, pending },
+  completion_info: null | { completed_date, summary_notes, completed_at, completed_by },
+  cancel_info: null | { reason, cancelled_at, cancelled_by },
+  history: [{ action: "CREATE"|"UPDATE"|"START"|"SAVE_COUNT"|"SUBMIT_COUNT"|"ADJUST"|"FINALIZE"|"CANCEL", summary, at, by }],
+  created_at, created_by, updated_by
+}
+```
+
+### stock_opname.list
+```text
+Request  : page, page_size (10|25|50), search, sort_by, sort_order, filters
+Filter   : status ("DRAFT"|"COUNTING"|"REVIEW"|"COMPLETED"|"CANCELLED")[] – OR (D-110, pola D-077),
+           date_from / date_to (pada period_start – filter Periode),
+           location_id → opname yang mencakup lokasi tsb.,
+           variant_id | equipment_id → opname yang memuat varian / equipment tsb. (riwayat Detail Inventaris/Katalog)
+Search   : nomor, nama, penyelenggara, kode/nama varian di line
+Sort     : period_start (default desc), opname_number, name, completed_date
+Response : data = StockOpnameRow[], meta = pagination
+Error    : VALIDATION_ERROR
+Status   : Draft
+```
+
+### stock_opname.summary
+```text
+Tujuan   : 4 kartu (D-106) – mengikuti search/filter kecuali status.
+Response : data = { total, draft, counting, review, completed, cancelled }   // kartu "Berjalan" = counting + review (D-110)
+Status   : Draft
+```
+
+### stock_opname.export
+```text
+Request  : search, sort_by, sort_order, filters, ids?
+Response : data = StockOpnameRow[] + { description } (tanpa pagination); CSV dibuat frontend
+Status   : Draft
+```
+
+### stock_opname.get
+```text
+Request  : { id }
+Response : data = StockOpnameDetail
+Error    : NOT_FOUND
+Rules    : dipakai juga untuk Cetak Berita Acara (template di frontend, D-106)
+Status   : Draft
+```
+
+### stock_opname.next_number
+```text
+Request  : { period_start }
+Response : data = { opname_number }   // perkiraan; final saat create
+Status   : Draft
+```
+
+### stock_opname.available_items
+```text
+Tujuan   : Langkah 2 "Pilih Peralatan".
+Request  : page, page_size, search, filters: { location_id[] (wajib, lokasi opname), category_id, tracking_type[] },
+           all?: boolean        // true → tanpa pagination (mode "Semua Peralatan di Lokasi")
+Response : data = [{ variant: {...}, tracking_type,
+                     locations: [{ location: {id,name}, system_quantity, out_quantity, held_quantity,
+                                   locked_by: { id, opname_number } | null }],
+                     total_system }], meta
+Rules    : varian (aktif maupun nonaktif) yang punya stok/unit di salah satu lokasi terpilih;
+           out_quantity = BORROWED + IN_USE, held_quantity = dipegang perawatan Berjalan → ditampilkan
+           sebagai peringatan (akan menghalangi Mulai Hitung, D-099)
+Status   : Draft
+```
+
+### stock_opname.create
+```text
+Request  :
+  {
+    name: string,                       // wajib, maks 100
+    period_start: "YYYY-MM-DD",         // wajib
+    period_end: "YYYY-MM-DD",           // wajib, ≥ period_start
+    location_ids: string[],             // wajib, minimal 1, lokasi aktif (D-107)
+    organizer_name: string,             // wajib, maks 100 (D-105)
+    description: string|null,           // maks 250
+    scope: "SELECTED" | "ALL_IN_LOCATIONS",
+    variant_ids?: string[]              // wajib bila SELECTED, minimal 1
+  }
+Response : data = StockOpnameDetail (status DRAFT)
+Error    : VALIDATION_ERROR – "name", "period_end", "location_ids", "variant_ids"
+Rules    : line dibuat untuk setiap varian × lokasi terpilih yang punya stok/unit di lokasi tsb.
+           ALL_IN_LOCATIONS → semua varian tsb. saat create. Minimal 1 line.
+Status   : Draft
+```
+
+### stock_opname.update
+```text
+Tujuan   : Edit. DRAFT: info + lokasi + barang (line dibangun ulang). COUNTING/REVIEW: name, period_end,
+           organizer_name, description saja. COMPLETED/CANCELLED: ditolak.
+Request  : { id, updated_at, name, period_start?, period_end, organizer_name, description,
+             location_ids?, scope?, variant_ids? }     // field bertanda ? hanya DRAFT
+Response : data = StockOpnameDetail
+Error    : NOT_FOUND, CONFLICT, VALIDATION_ERROR
+Status   : Draft
+```
+
+### stock_opname.start
+```text
+Request  : { id, updated_at }
+Response : data = StockOpnameDetail (status COUNTING, started_date = hari ini)
+Error    : NOT_FOUND, CONFLICT (status bukan DRAFT),
+           VALIDATION_ERROR path "lines", errors[0].blockers = [{ variant_code, location, type: "TRANSACTION"|"MAINTENANCE"|"OPNAME",
+                                                                ref: { id, number } }]
+Rules    : syarat D-099; snapshot system_quantity & units; line yang stok sistemnya kini 0 tetap ikut (system 0)
+Status   : Draft
+```
+
+### stock_opname.save_count
+```text
+Tujuan   : Simpan Sementara (D-101) – COUNTING atau REVIEW.
+Request  : { id, updated_at,
+             lines: [{ line_id, physical_quantity?: number|null,           // Non-Serialized: bilangan bulat ≥ 0
+                       found_unit_ids?: string[],                          // Serialized: unit yang ditemukan
+                       counted?: boolean,                                  // Serialized: false = belum dihitung
+                       notes?: string|null }] }                            // boleh sebagian line
+Response : data = StockOpnameDetail
+Error    : CONFLICT (status bukan COUNTING/REVIEW), VALIDATION_ERROR (line ADJUSTED tidak bisa diubah,
+           "lines[0].physical_quantity")
+Status   : Draft
+```
+
+### stock_opname.submit_count
+```text
+Request  : { id, updated_at }
+Response : data = StockOpnameDetail (status REVIEW)
+Error    : CONFLICT (status bukan COUNTING), VALIDATION_ERROR path "lines" ("3 barang belum dihitung.")
+Status   : Draft
+```
+
+### stock_opname.adjust
+```text
+Tujuan   : Penyesuaian Stok per line SHORT (D-102).
+Request  : { id, updated_at, line_id, reason: string (wajib, maks 250) }
+Response : data = StockOpnameDetail
+Error    : CONFLICT (status bukan REVIEW), VALIDATION_ERROR (line bukan SHORT)
+Rules    : lihat tabel; ledger "OPNAME_ADJUSTMENT" dengan nomor opname + reason; tidak dapat dibatalkan
+Status   : Draft
+```
+
+### stock_opname.finalize
+```text
+Request  : { id, updated_at, summary_notes: string|null (maks 250) }
+Response : data = StockOpnameDetail (status COMPLETED, completed_date = hari ini)
+Error    : CONFLICT (status bukan REVIEW), VALIDATION_ERROR path "lines" ("2 barang kurang belum disesuaikan.")
+Status   : Draft
+```
+
+### stock_opname.cancel
+```text
+Request  : { id, updated_at, reason: string (wajib, maks 250) }
+Response : data = StockOpnameDetail (status CANCELLED)
+Error    : CONFLICT (status COMPLETED/CANCELLED, atau sudah ada line ADJUSTED – D-111)
+Status   : Draft
+```
+
+### equipment_variant.recover (Ditemukan Kembali, D-104, D-113)
+```text
+Request  : { id, updated_at, date: "YYYY-MM-DD" (≤ hari ini), notes: string (wajib, maks 250),
+             unit_ids?: string[],                         // Serialized: unit berstatus LOST
+             quantities?: [{ location_id, quantity }] }   // Non-Serialized: ≤ sisa hilang di lokasi tsb.
+Response : data = VariantDetail
+Error    : NOT_FOUND, CONFLICT, VALIDATION_ERROR ("quantities[0].quantity": "Sisa hilang di lokasi ini 2.")
+Rules    : stok/unit kembali ke AVAILABLE di lokasinya; ledger type "FOUND" (jumlah positif).
+           Sisa hilang Non-Serialized per lokasi = Σ LOSS + Σ OPNAME_ADJUSTMENT − Σ FOUND (semua sumber, D-113).
+           VariantDetail bertambah lost: [{ location: {id,name}, quantity }] (Non-Serialized).
+Status   : Draft
+```
+
+Rencana penyimpanan GAS (pola D-061): sheet `STOCK_OPNAMES`, `STOCK_OPNAME_LINES` (units & adjustment JSON), `STOCK_OPNAME_HISTORY`. Operasi tulis `stock_opname.create/update/start/save_count/submit_count/adjust/finalize/cancel` dan `equipment_variant.recover` masuk `WRITE_OPERATIONS`. Ledger bertambah type `OPNAME_ADJUSTMENT` ("Penyesuaian Opname") dan `FOUND` ("Ditemukan Kembali").
 
 ## 5.6 Laporan dan Dashboard
 Status: belum didefinisikan (Fase 7).
@@ -1068,3 +1316,4 @@ Operasi `demo_item.*` hanya dipakai halaman demo komponen (`#/dev/components`, D
 | 1.1 | 2026-12-31 | §5.3 Transaksi (Draft, Fase 4): `transaction.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `cancel`, `return`; unit `availability` `LOST`; ledger type `LOSS` (D-064 s.d. D-075). |
 | 1.2 | 2026-12-31 | D-077: filter `status` pada `transaction.list` menerima `"OVERDUE"` (Terlambat); nilai digabung OR. |
 | 1.3 | 2026-12-31 | §5.4 Perawatan (Draft, Fase 5): `maintenance.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `start`, `complete`, `cancel`; unit `availability` `DISPOSED`; ledger type `DISPOSAL` (D-080 s.d. D-096). |
+| 1.4 | 2026-12-31 | §5.5 Stock Opname (Draft, Fase 6): `stock_opname.list`, `summary`, `export`, `get`, `next_number`, `available_items`, `create`, `update`, `start`, `save_count`, `submit_count`, `adjust`, `finalize`, `cancel`; `equipment_variant.recover`; ledger type `OPNAME_ADJUSTMENT` & `FOUND`; `VariantDetail.lost`; penguncian barang selama opname berlaku di Transaksi, Perawatan, dan Tambah Stok (D-098 s.d. D-113). |

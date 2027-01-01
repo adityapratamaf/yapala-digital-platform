@@ -67,6 +67,8 @@ describe('backend GAS – eksekusi operasi', () => {
       'equipment.create', 'equipment_variant.update', 'equipment_variant.activate', 'equipment_variant.deactivate', 'equipment_variant.stock_in',
       'transaction.create', 'transaction.update', 'transaction.cancel', 'transaction.return',
       'maintenance.create', 'maintenance.update', 'maintenance.start', 'maintenance.complete', 'maintenance.cancel',
+      'stock_opname.create', 'stock_opname.update', 'stock_opname.start', 'stock_opname.save_count', 'stock_opname.submit_count',
+      'stock_opname.adjust', 'stock_opname.finalize', 'stock_opname.cancel', 'equipment_variant.recover',
     ]);
   });
 

@@ -29,6 +29,16 @@ export const WRITE_OPERATIONS = [
   'maintenance.start',
   'maintenance.complete',
   'maintenance.cancel',
+  // Fase 6 – Stock Opname
+  'stock_opname.create',
+  'stock_opname.update',
+  'stock_opname.start',
+  'stock_opname.save_count',
+  'stock_opname.submit_count',
+  'stock_opname.adjust',
+  'stock_opname.finalize',
+  'stock_opname.cancel',
+  'equipment_variant.recover',
 ];
 
 /* ---------- skema sheet (nama tabel/kolom bahasa Inggris, PRD §8) ---------- */
@@ -103,6 +113,21 @@ export const SCHEMA = {
     columns: [s('id'), s('maintenance_id'), s('variant_id'), s('location_id'), s('source'), n('quantity'), j('unit_ids'), jn('unit_sources'), s('planned_action'), jn('result')],
   },
   maintenanceHistory: { sheet: 'MAINTENANCE_HISTORY', columns: [s('id'), s('maintenance_id'), s('action'), s('summary'), s('at'), s('by')] },
+  // Fase 6 – Stock Opname (api-contract §5.5)
+  stockOpnames: {
+    sheet: 'STOCK_OPNAMES',
+    columns: [
+      s('id'), s('opname_number'), s('name'), s('status'), j('location_ids'), s('organizer_name'), s('description'), s('scope'), j('variant_ids'),
+      s('period_start'), s('period_end'), s('started_date'), s('completed_date'), s('summary_notes'), s('completed_at'), s('completed_by'),
+      s('cancel_reason'), s('cancelled_at'), s('cancelled_by'), s('created_at'), s('created_by'), s('updated_at'), s('updated_by'),
+    ],
+  },
+  stockOpnameLines: {
+    sheet: 'STOCK_OPNAME_LINES',
+    // found_unit_ids null = belum dihitung (bukan []) → jn.
+    columns: [s('id'), s('opname_id'), s('variant_id'), s('location_id'), n('system_quantity'), j('unit_ids'), n('physical_quantity'), jn('found_unit_ids'), s('notes'), jn('adjustment')],
+  },
+  stockOpnameHistory: { sheet: 'STOCK_OPNAME_HISTORY', columns: [s('id'), s('opname_id'), s('action'), s('summary'), s('at'), s('by')] },
   changeLogs: { sheet: 'CHANGE_LOGS', columns: [s('id'), s('entity_id'), s('action'), s('summary'), s('changed_at'), s('changed_by')] },
 };
 

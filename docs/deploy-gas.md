@@ -66,9 +66,9 @@ Isi `dist/gas/`:
 
 ### Menambah sheet baru tanpa menghapus data
 
-Bila versi baru menambah **sheet baru** (mis. **Fase 4**: `TRANSACTIONS`, `TRANSACTION_LINES`, `TRANSACTION_HISTORY`; **Fase 5**: `MAINTENANCES`, `MAINTENANCE_LINES`, `MAINTENANCE_HISTORY`), cukup jalankan **`setupYdp`** lagi setelah `npm run gas:push`. Sheet yang belum ada dibuat (kosong); data lain tidak diubah. Sebelum itu web app menampilkan pesan "Sheet … tidak ditemukan".
+Bila versi baru menambah **sheet baru** (mis. **Fase 4**: `TRANSACTIONS`, `TRANSACTION_LINES`, `TRANSACTION_HISTORY`; **Fase 5**: `MAINTENANCES`, `MAINTENANCE_LINES`, `MAINTENANCE_HISTORY`; **Fase 6**: `STOCK_OPNAMES`, `STOCK_OPNAME_LINES`, `STOCK_OPNAME_HISTORY`), cukup jalankan **`setupYdp`** lagi setelah `npm run gas:push`. Sheet yang belum ada dibuat (kosong); data lain tidak diubah. Sebelum itu web app menampilkan pesan "Sheet … tidak ditemukan".
 
-Data contoh transaksi (6 transaksi) dan perawatan (6 perawatan, D-096) hanya ikut terisi pada spreadsheet baru atau setelah **`resetDataContohYdp`** (menghapus seluruh data).
+Data contoh transaksi (6 transaksi), perawatan (6 perawatan, D-096), dan stock opname (5 opname, D-114) hanya ikut terisi pada spreadsheet baru atau setelah **`resetDataContohYdp`** (menghapus seluruh data).
 
 ### Reset data contoh (bila format data contoh berubah)
 
@@ -101,6 +101,8 @@ Setiap kali `npm run gas:push`, ulangi langkah ini (New version) agar URL web ap
 | 12 | Pengembalian | Kembalikan dengan 1 rusak & 1 hilang → transaksi Selesai; stok Perawatan bertambah; ledger `STOCK_TRANSACTIONS` berisi `LOSS` |
 | 13 | Perawatan (Fase 5) | Tambah perawatan status Berjalan → baris baru di `MAINTENANCES` & `MAINTENANCE_LINES`; stok Tersedia pindah ke Perawatan |
 | 14 | Selesaikan Perawatan | Hasil 1 Layak & 1 Dihapuskan → status Selesai; stok Tersedia bertambah; ledger `STOCK_TRANSACTIONS` berisi `DISPOSAL` |
+| 15 | Stock Opname (Fase 6) | Buat opname (Draf) → baris baru di `STOCK_OPNAMES` & `STOCK_OPNAME_LINES`; Mulai Hitung → barang tidak muncul di pilihan Transaksi/Perawatan |
+| 16 | Penyesuaian & Finalisasi | Isi hasil kurang 1 → Selesai Hitung → Sesuaikan Stok → Finalisasi: stok berkurang 1, ledger berisi `OPNAME_ADJUSTMENT`; Ditemukan Kembali di Detail Inventaris → ledger `FOUND`, stok kembali |
 
 Laporkan nomor yang gagal beserta screenshot / pesan di *Executions* (editor Apps Script → ▶ Executions).
 

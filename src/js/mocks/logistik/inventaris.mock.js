@@ -20,6 +20,8 @@ import { createTransaksiHandlers } from './transaksi.mock.js';
 import { sampleTransactions } from './transaksi.data.js';
 import { createPerawatanHandlers } from './perawatan.mock.js';
 import { sampleMaintenances } from './perawatan.data.js';
+import { createStockOpnameHandlers } from './stock-opname.mock.js';
+import { sampleStockOpnames } from './stock-opname.data.js';
 
 export const AVAILABILITY = ['AVAILABLE', 'IN_USE', 'BORROWED', 'MAINTENANCE', 'QUARANTINE'];
 const SORTABLE = ['variant_code', 'name', 'category', 'stock_available', 'stock_total'];
@@ -74,6 +76,7 @@ export const DB_TABLES = [
   'categories', 'brands', 'uoms', 'locations', 'fundingSources', 'equipment', 'variants', 'balances', 'units', 'stockTransactions', 'changeLogs',
   'transactions', 'transactionLines', 'transactionHistory', // Fase 4 – Transaksi
   'maintenances', 'maintenanceLines', 'maintenanceHistory', // Fase 5 – Perawatan
+  'stockOpnames', 'stockOpnameLines', 'stockOpnameHistory', // Fase 6 – Stock Opname
 ];
 
 /** Hitung nomor urut ID berikutnya dari data yang sudah ada (ID stabil, bukan nomor baris). */
@@ -91,6 +94,9 @@ function seqFromDb(db) {
     mnt: maxOf(db.maintenances ?? []),
     mnl: maxOf(db.maintenanceLines ?? []),
     mnh: maxOf(db.maintenanceHistory ?? []),
+    sop: maxOf(db.stockOpnames ?? []),
+    sol: maxOf(db.stockOpnameLines ?? []),
+    soh: maxOf(db.stockOpnameHistory ?? []),
   };
 }
 
@@ -122,7 +128,10 @@ export function createInventarisStore({ initialDb } = {}) {
         maintenances: [], // Fase 5 – lihat perawatan.mock.js
         maintenanceLines: [],
         maintenanceHistory: [],
-        seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0, trx: 0, txl: 0, txh: 0, mnt: 0, mnl: 0, mnh: 0 },
+        stockOpnames: [], // Fase 6 – lihat stock-opname.mock.js
+        stockOpnameLines: [],
+        stockOpnameHistory: [],
+        seq: { variant: 0, unit: 0, stx: 0, chg: 0, equipment: 0, trx: 0, txl: 0, txh: 0, mnt: 0, mnl: 0, mnh: 0, sop: 0, sol: 0, soh: 0 },
       };
 
   const nextId = (key, prefix, len) => {
@@ -131,6 +140,26 @@ export function createInventarisStore({ initialDb } = {}) {
   };
 
   const find = (list, id) => list.find((x) => x.id === id) ?? null;
+
+  /** D-100: opname Penghitungan/Review yang mengunci varian × lokasi, atau null. */
+  function opnameLock(variantId, locationId) {
+    const line = db.stockOpnameLines.find((l) => l.variant_id === variantId && l.location_id === locationId && ['COUNTING', 'REVIEW'].includes(find(db.stockOpnames, l.opname_id)?.status));
+    return line ? find(db.stockOpnames, line.opname_id) : null;
+  }
+
+  /**
+   * D-113: sisa hilang Non-Serialized per lokasi = Σ LOSS + Σ OPNAME_ADJUSTMENT − Σ FOUND (baris ledger tanpa unit).
+   * @returns [{ location_id, quantity }] hanya yang > 0
+   */
+  function lostByLocation(variantId) {
+    const map = new Map();
+    db.stockTransactions
+      .filter((t) => t.variant_id === variantId && ['LOSS', 'OPNAME_ADJUSTMENT', 'FOUND'].includes(t.type))
+      .forEach((t) =>
+        (t.lines ?? []).filter((l) => !l.unit_id).forEach((l) => map.set(l.location_id, (map.get(l.location_id) ?? 0) - Number(l.quantity))),
+      );
+    return [...map.entries()].filter(([, q]) => q > 0).map(([location_id, quantity]) => ({ location_id, quantity }));
+  }
 
   /** D-062: kode katalog = <kode kategori>-<3 digit>, urut per kategori. */
   function nextCatalogCode(category) {
@@ -319,6 +348,7 @@ export function createInventarisStore({ initialDb } = {}) {
         variant_count: db.variants.filter((v) => v.equipment_id === e.id).length,
       },
       locations: stock.locations,
+      lost: e.tracking_type === 'SERIALIZED' ? [] : lostByLocation(variant.id).map((l) => ({ location: pickLocation(l.location_id), quantity: l.quantity })), // D-113
       units:
         e.tracking_type === 'SERIALIZED'
           ? db.units
@@ -628,6 +658,11 @@ export function createInventarisStore({ initialDb } = {}) {
       checkLocationRefs(errors, payload.quantities ?? [], 'quantities');
       checkLocationRefs(errors, payload.units ?? [], 'units');
       checkFundingRef(errors, payload.funding_source_id, '');
+      // D-114 #3: lokasi yang sedang di-opname tidak menerima stok baru.
+      [...(payload.quantities ?? []).map((q, i) => ['quantities', q, i]), ...(payload.units ?? []).map((u, i) => ['units', u, i])].forEach(([key, r, i]) => {
+        const lock = r?.location_id ? opnameLock(variant.id, r.location_id) : null;
+        if (lock) errors.push({ field: `${key}[${i}].location_id`, message: `Lokasi ini sedang dalam Stock Opname ${lock.opname_number}.` });
+      });
       if (errors.length) return fail(ERROR_CODES.VALIDATION_ERROR, 'Periksa kembali isian formulir.', errors);
       const at = versionAfter(variant.updated_at);
       const by = user?.name ?? 'Pengguna';
@@ -851,15 +886,20 @@ export function createInventarisStore({ initialDb } = {}) {
   }
 
   // Fase 4: Transaksi memakai db yang sama (stok berpindah kelompok, D-056).
-  const transaksi = createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed });
+  const transaksi = createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed, opnameLock });
   Object.assign(handlers, transaksi.handlers);
   // Data contoh transaksi hanya untuk store dari seed (mock lokal & setupYdp/resetDataContohYdp).
   if (!fromStorage) transaksi.seed(sampleTransactions, { name: seed.SEED_USER });
 
   // Fase 5: Perawatan memakai db yang sama (Tersedia ↔ Perawatan ↔ Karantina, ledger DISPOSAL).
-  const perawatan = createPerawatanHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed });
+  const perawatan = createPerawatanHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed, opnameLock });
   Object.assign(handlers, perawatan.handlers);
   if (!fromStorage) perawatan.seed(sampleMaintenances, { name: seed.SEED_USER });
+
+  // Fase 6: Stock Opname (snapshot, kunci barang D-100, Penyesuaian Stok, Ditemukan Kembali).
+  const opname = createStockOpnameHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed, opnameLock, lostByLocation, variantDetail: detail });
+  Object.assign(handlers, opname.handlers);
+  if (!fromStorage) opname.seed(sampleStockOpnames, { name: seed.SEED_USER });
 
   return { handlers, db };
 }

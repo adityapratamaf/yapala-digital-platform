@@ -12,7 +12,9 @@ import transaksiListPage from './modules/logistik/transaksi/transaksi-list.page.
 import transaksiCreatePage from './modules/logistik/transaksi/transaksi-create.page.js';
 import transaksiDetailPage from './modules/logistik/transaksi/transaksi-detail.page.js';
 import transaksiReturnPage from './modules/logistik/transaksi/transaksi-return.page.js';
-import stockOpnamePage from './modules/logistik/stock-opname/stock-opname.page.js';
+import stockOpnameListPage from './modules/logistik/stock-opname/stock-opname-list.page.js';
+import { stockOpnameCreatePage, stockOpnameEditPage } from './modules/logistik/stock-opname/stock-opname-form.page.js';
+import stockOpnameDetailPage from './modules/logistik/stock-opname/stock-opname-detail.page.js';
 import perawatanListPage from './modules/logistik/perawatan/perawatan-list.page.js';
 import { perawatanCreatePage, perawatanEditPage } from './modules/logistik/perawatan/perawatan-form.page.js';
 import perawatanDetailPage from './modules/logistik/perawatan/perawatan-detail.page.js';
@@ -43,7 +45,10 @@ export const routes = [
   subRoute('/logistik/transaksi/tambah', 'Transaksi', '/logistik/transaksi', 'Tambah Transaksi', 'logistik.transaksi', transaksiCreatePage),
   subRoute('/logistik/transaksi/detail', 'Transaksi', '/logistik/transaksi', 'Detail Transaksi', 'logistik.transaksi', transaksiDetailPage),
   subRoute('/logistik/transaksi/kembali', 'Transaksi', '/logistik/transaksi', 'Pengembalian', 'logistik.transaksi', transaksiReturnPage),
-  logistikRoute('/logistik/stock-opname', 'Stock Opname', 'logistik.stock-opname', stockOpnamePage),
+  logistikRoute('/logistik/stock-opname', 'Stock Opname', 'logistik.stock-opname', stockOpnameListPage),
+  subRoute('/logistik/stock-opname/tambah', 'Stock Opname', '/logistik/stock-opname', 'Buat Stock Opname', 'logistik.stock-opname', stockOpnameCreatePage),
+  subRoute('/logistik/stock-opname/edit', 'Stock Opname', '/logistik/stock-opname', 'Edit Stock Opname', 'logistik.stock-opname', stockOpnameEditPage),
+  subRoute('/logistik/stock-opname/detail', 'Stock Opname', '/logistik/stock-opname', 'Detail Stock Opname', 'logistik.stock-opname', stockOpnameDetailPage),
   logistikRoute('/logistik/perawatan', 'Perawatan', 'logistik.perawatan', perawatanListPage),
   subRoute('/logistik/perawatan/tambah', 'Perawatan', '/logistik/perawatan', 'Tambah Perawatan', 'logistik.perawatan', perawatanCreatePage),
   subRoute('/logistik/perawatan/edit', 'Perawatan', '/logistik/perawatan', 'Edit Perawatan', 'logistik.perawatan', perawatanEditPage),

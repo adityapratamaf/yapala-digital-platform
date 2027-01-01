@@ -19,6 +19,9 @@ import { transaksiService } from '../../../services/logistik/transaksi.service.j
 import { transactionHistoryList } from '../transaksi/transaksi-ui.js';
 import { perawatanService } from '../../../services/logistik/perawatan.service.js';
 import { createHref as maintenanceCreateHref, maintenanceHistoryList } from '../perawatan/perawatan-ui.js';
+import { stockOpnameService } from '../../../services/logistik/stock-opname.service.js';
+import { opnameHistoryList } from '../stock-opname/stock-opname-ui.js';
+import { hasLost, openRecoverDialog } from './recover.dialog.js';
 import { changeTimeline, headerCard, priceText, statusCard, stockLedger, stockTable } from './inventaris-parts.js';
 import { categoryBadge, infoList, stockDonut, TRACKING_LABEL, uomLabel } from './inventaris-ui.js';
 import { openStockInDialog } from './stock-in.dialog.js';
@@ -35,15 +38,14 @@ const TABS = [
 ];
 const TAB_KEYS = TABS.map((t) => t.key);
 
-/** Tab yang menunggu menu lain (D-041). */
-const PENDING_TABS = {
-  opname: { title: 'Belum ada riwayat stock opname', message: 'Riwayat penghitungan fisik akan tampil di sini setelah menu Stock Opname tersedia.' },
-};
+/** Tab yang menunggu menu lain (D-041). Fase 6: semua tab riwayat sudah aktif. */
+const PENDING_TABS = {};
 
 function headerActions(d) {
   const items = [];
   if (d.is_active) items.push({ label: d.tracking_type === 'SERIALIZED' ? 'Tambah Unit' : 'Tambah Stok', icon: 'package-plus', action: 'stock-in' });
   items.push({ label: 'Buat Perawatan', icon: 'wrench', href: maintenanceCreateHref({ variant_id: d.id }) }); // D-090
+  if (hasLost(d)) items.push({ label: 'Ditemukan Kembali', icon: 'package-check', action: 'recover' }); // D-104
   items.push(
     d.is_active
       ? { label: 'Nonaktifkan', icon: 'power', action: 'deactivate', danger: true }
@@ -92,6 +94,20 @@ function infoTab(d) {
   </div>`;
 }
 
+/** D-113: barang Hilang yang belum ditemukan (Non-Serialized per lokasi; Serialized lihat label unit). */
+function lostCard(d) {
+  if (!hasLost(d)) return '';
+  const uom = uomLabel(d);
+  const text =
+    d.tracking_type === 'SERIALIZED'
+      ? `Unit hilang: ${d.units.filter((u) => u.availability === 'LOST').map((u) => u.inventory_code).join(', ')}`
+      : `Hilang (belum ditemukan): ${d.lost.map((l) => `${l.location.name} ${l.quantity} ${uom}`).join(' · ')}`;
+  return `<div class="flex flex-wrap items-center justify-between gap-3 rounded-(--radius-card) border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-lost>
+    <span class="flex items-start gap-2">${icon('triangle-alert', { size: 'sm', className: 'mt-0.5 shrink-0' })}${escapeHtml(text)}. Tidak dihitung di stok.</span>
+    ${button({ label: 'Ditemukan Kembali', icon: 'package-check', size: 'sm', variant: 'secondary', attributes: { 'data-action': 'recover' } })}
+  </div>`;
+}
+
 function createController(root, initialCtx) {
   let ctx = initialCtx;
   let detail = null;
@@ -126,6 +142,7 @@ function createController(root, initialCtx) {
     delete cache.logs;
     delete cache.trx;
     delete cache.mnt;
+    delete cache.so;
     renderPage();
   }
 
@@ -157,6 +174,7 @@ function createController(root, initialCtx) {
     if (tab === 'stok') {
       panel.innerHTML = `<div class="space-y-4">
         ${card({ title: detail.tracking_type === 'SERIALIZED' ? 'Daftar Unit' : 'Stok per Lokasi', icon: 'map-pin', padded: false, body: `<div class="pt-3">${stockTable(detail)}</div>`, actions: `<span class="text-xs text-slate-500">Stok berubah hanya melalui transaksi tercatat</span>` })}
+        ${lostCard(detail)}
         ${card({ title: 'Riwayat Stok', icon: 'history', body: '<div data-ledger>' + skeletonRows({ rows: 2 }) + '</div>' })}
       </div>`;
       if (!cache.ledger) cache.ledger = await inventarisService.stockTransactions(detail.id);
@@ -173,6 +191,16 @@ function createController(root, initialCtx) {
       target.innerHTML = cache.trx.success
         ? transactionHistoryList(cache.trx.data) || emptyState({ compact: true, icon: 'history', title: 'Belum ada riwayat transaksi', message: 'Peminjaman dan penggunaan varian ini akan tampil di sini.' })
         : errorState({ compact: true, message: cache.trx.message, retryAction: 'retry-tab' });
+      return;
+    }
+    if (tab === 'opname') {
+      panel.innerHTML = card({ title: 'Riwayat Stock Opname', icon: 'clipboard-check', body: `<div data-so>${skeletonRows({ rows: 3 })}</div>` });
+      if (!cache.so) cache.so = await stockOpnameService.historyFor({ variantId: detail.id });
+      const target = el('[data-so]');
+      if (!target) return;
+      target.innerHTML = cache.so.success
+        ? opnameHistoryList(cache.so.data) || emptyState({ compact: true, icon: 'history', title: 'Belum ada riwayat stock opname', message: 'Penghitungan fisik varian ini akan tampil di sini.' })
+        : errorState({ compact: true, message: cache.so.message, retryAction: 'retry-tab' });
       return;
     }
     if (tab === 'perawatan') {
@@ -222,10 +250,16 @@ function createController(root, initialCtx) {
           delete cache.logs;
           delete cache.trx;
           delete cache.mnt;
+          delete cache.so;
           renderTab();
           break;
         case 'stock-in': {
           const result = await openStockInDialog(detail);
+          if (result) load();
+          break;
+        }
+        case 'recover': {
+          const result = await openRecoverDialog(detail);
           if (result) load();
           break;
         }

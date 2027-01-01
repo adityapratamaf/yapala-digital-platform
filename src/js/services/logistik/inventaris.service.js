@@ -52,6 +52,11 @@ export const inventarisService = {
     return api.request('equipment_variant.stock_in', payload);
   },
 
+  /** Ditemukan Kembali (D-104, D-113): { id, updated_at, date, notes, unit_ids? | quantities? } */
+  recover(payload) {
+    return api.request('equipment_variant.recover', payload);
+  },
+
   stockTransactions(variantId) {
     return api.request('stock_transaction.list', { filters: { variant_id: variantId } });
   },

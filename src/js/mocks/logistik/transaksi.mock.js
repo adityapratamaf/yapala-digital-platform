@@ -30,11 +30,12 @@ const trimOrNull = (v) => (typeof v === 'string' ? v.trim() || null : v ?? null)
 
 /**
  * @param deps helper dari store Inventaris:
- *   { db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed }
+ *   { db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed, opnameLock? }
+ *   opnameLock(variantId, locationId) → opname COUNTING/REVIEW yang mengunci barang tsb. atau null (D-100)
  * @returns {{ handlers, seed }}
  * ctx.at (opsional, hanya dari sisi server/seed) menimpa waktu pencatatan.
  */
-export function createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed }) {
+export function createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed, opnameLock = () => null }) {
   const today = () => nowIso().slice(0, 10);
   const equipmentOf = (variant) => find(db.equipment, variant.equipment_id);
   const linesOf = (t) => db.transactionLines.filter((l) => l.transaction_id === t.id);
@@ -246,7 +247,13 @@ export function createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter
           const u = find(db.units, unitId);
           if (!u || u.variant_id !== variant.id) errors.push({ field: `${p}.unit_ids`, message: 'Unit tidak ditemukan pada inventaris ini.' });
           else if (u.availability !== 'AVAILABLE') errors.push({ field: `${p}.unit_ids`, message: `Unit ${u.inventory_code} sudah tidak tersedia.` });
+          else if (opnameLock(variant.id, u.location_id)) errors.push({ field: `${p}.unit_ids`, message: `Unit ${u.inventory_code} sedang dalam Stock Opname ${opnameLock(variant.id, u.location_id).opname_number}.` });
         });
+        return;
+      }
+      const lock = opnameLock(variant.id, item.location_id);
+      if (lock) {
+        errors.push({ field: `${p}.quantity`, message: `Sedang dalam Stock Opname ${lock.opname_number}.` });
         return;
       }
       const available = balanceOf(variant.id, item.location_id)?.quantities.AVAILABLE ?? 0;
@@ -337,13 +344,13 @@ export function createTransaksiHandlers({ db, nextId, find, nowIso, versionAfter
           const info = variantInfo(v);
           if (e.tracking_type === 'SERIALIZED') {
             const units = db.units
-              .filter((u) => u.variant_id === v.id && u.availability === 'AVAILABLE')
+              .filter((u) => u.variant_id === v.id && u.availability === 'AVAILABLE' && !opnameLock(v.id, u.location_id))
               .sort((a, b) => a.inventory_code.localeCompare(b.inventory_code))
               .map((u) => ({ id: u.id, inventory_code: u.inventory_code, serial_number: u.serial_number, location: pickLocation(u.location_id) }));
             return { variant: info, catalog_code: e.catalog_code, tracking_type: e.tracking_type, available: units.length, locations: [], units };
           }
           const locations = db.balances
-            .filter((b) => b.variant_id === v.id && b.quantities.AVAILABLE > 0)
+            .filter((b) => b.variant_id === v.id && b.quantities.AVAILABLE > 0 && !opnameLock(v.id, b.location_id))
             .map((b) => ({ location: pickLocation(b.location_id), available: b.quantities.AVAILABLE }))
             .sort((a, b) => a.location.name.localeCompare(b.location.name));
           return { variant: info, catalog_code: e.catalog_code, tracking_type: e.tracking_type, available: locations.reduce((s, l) => s + l.available, 0), locations, units: [] };

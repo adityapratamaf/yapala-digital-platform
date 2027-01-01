@@ -221,22 +221,22 @@ yapala-digital-platform/
 │       │   ├── api.js           # instance api client + pemilihan adapter
 │       │   ├── platform/        # lintas module (mis. current_user)
 │       │   ├── dev/             # khusus halaman demo (development)
-│       │   └── logistik/        # inventaris.*, master-data, katalog, transaksi.*, perawatan.service, perawatan.validation
+│       │   └── logistik/        # inventaris.*, master-data, katalog, transaksi.*, perawatan.*, stock-opname.*
 │       ├── mocks/               # mock adapter & dataset
 │       │   ├── mock-adapter.js
 │       │   ├── index.js         # kumpulan handler mock + konteks user simulasi
 │       │   ├── platform/
 │       │   ├── dev/
-│       │   └── logistik/        # *.data (seed), inventaris/transaksi/perawatan.mock (simulasi backend, dipakai GAS)
+│       │   └── logistik/        # *.data (seed), inventaris/transaksi/perawatan/stock-opname.mock (simulasi backend, dipakai GAS)
 │       └── modules/             # halaman per module/menu
 │           ├── shared/          # template halaman bersama
 │           ├── system/          # 404
 │           ├── dev/             # demo komponen (development saja, D-027)
 │           ├── dashboard/
 │           └── logistik/
-│               ├── inventaris/   # list, create (wizard), detail, edit, stock-in dialog, helper UI
+│               ├── inventaris/   # list, create (wizard), detail, edit, stock-in & ditemukan-kembali dialog, helper UI
 │               ├── transaksi/    # list, create (wizard), detail, pengembalian, edit/batal/cetak surat
-│               ├── stock-opname/
+│               ├── stock-opname/ # list, form buat/edit (wizard), detail (hitung, review, penyesuaian, finalisasi), cetak berita acara
 │               ├── perawatan/    # list, form tambah/edit (wizard), detail, selesaikan, mulai/batal/cetak laporan
 │               ├── katalog/
 │               └── laporan/

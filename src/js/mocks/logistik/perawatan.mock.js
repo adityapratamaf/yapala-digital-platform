@@ -33,11 +33,12 @@ const numOrNull = (v) => (v === '' || v === undefined || v === null ? null : Num
 const heldBucket = (source) => (source === 'QUARANTINE' ? 'QUARANTINE' : 'MAINTENANCE');
 
 /**
- * @param deps helper dari store Inventaris: { db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed }
+ * @param deps helper dari store Inventaris: { db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed, opnameLock? }
+ *   opnameLock(variantId, locationId) → opname COUNTING/REVIEW yang mengunci barang tsb. atau null (D-100)
  * @returns {{ handlers, seed }}
  * ctx.at (opsional, hanya dari sisi server/seed) menimpa waktu pencatatan.
  */
-export function createPerawatanHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed }) {
+export function createPerawatanHandlers({ db, nextId, find, nowIso, versionAfter, pickLocation, pickNamed, opnameLock = () => null }) {
   const today = () => nowIso().slice(0, 10);
   const equipmentOf = (variant) => find(db.equipment, variant.equipment_id);
   const linesOf = (m) => db.maintenanceLines.filter((l) => l.maintenance_id === m.id);
@@ -344,7 +345,13 @@ export function createPerawatanHandlers({ db, nextId, find, nowIso, versionAfter
             const why = { BORROWED: 'sedang dipinjam', IN_USE: 'sedang digunakan', LOST: 'hilang', DISPOSED: 'sudah dihapuskan' }[u.availability] ?? 'tidak dapat dirawat';
             errors.push({ field: `${p}.unit_ids`, message: `Unit ${u.inventory_code} ${why}.` });
           } else if (held.has(u.id)) errors.push({ field: `${p}.unit_ids`, message: `Unit ${u.inventory_code} sedang dirawat di perawatan lain.` });
+          else if (opnameLock(variant.id, u.location_id)) errors.push({ field: `${p}.unit_ids`, message: `Unit ${u.inventory_code} sedang dalam Stock Opname ${opnameLock(variant.id, u.location_id).opname_number}.` });
         });
+        return;
+      }
+      const lock = opnameLock(variant.id, item.location_id);
+      if (lock) {
+        errors.push({ field: `${p}.quantity`, message: `Sedang dalam Stock Opname ${lock.opname_number}.` });
         return;
       }
       const max = selectable(variant.id, item.location_id, item.source, excludeId);
@@ -506,7 +513,7 @@ export function createPerawatanHandlers({ db, nextId, find, nowIso, versionAfter
           const base = { variant: info, tracking_type: e.tracking_type, last_maintenance };
           if (e.tracking_type === 'SERIALIZED') {
             const units = db.units
-              .filter((u) => u.variant_id === v.id && MAINTAINABLE.includes(u.availability) && !held.has(u.id))
+              .filter((u) => u.variant_id === v.id && MAINTAINABLE.includes(u.availability) && !held.has(u.id) && !opnameLock(v.id, u.location_id))
               .filter((u) => !locs.length || locs.includes(u.location_id))
               .sort((a, b) => a.inventory_code.localeCompare(b.inventory_code))
               .map((u) => {
@@ -524,7 +531,7 @@ export function createPerawatanHandlers({ db, nextId, find, nowIso, versionAfter
             return { ...base, maintainable: units.length, locations: [], units };
           }
           const locations = db.balances
-            .filter((b) => b.variant_id === v.id && (!locs.length || locs.includes(b.location_id)))
+            .filter((b) => b.variant_id === v.id && (!locs.length || locs.includes(b.location_id)) && !opnameLock(v.id, b.location_id))
             .map((b) => ({
               location: pickLocation(b.location_id),
               AVAILABLE: selectable(v.id, b.location_id, 'AVAILABLE'),

@@ -126,7 +126,7 @@ export function infoList(items) {
   </dl>`;
 }
 
-export const STOCK_TX_LABEL = { INITIAL_STOCK: 'Stok Awal', STOCK_IN: 'Tambah Stok', LOSS: 'Hilang', DISPOSAL: 'Dihapuskan' }; // LOSS: Fase 4 (D-076); DISPOSAL: Fase 5 (D-094)
+export const STOCK_TX_LABEL = { INITIAL_STOCK: 'Stok Awal', STOCK_IN: 'Tambah Stok', LOSS: 'Hilang', DISPOSAL: 'Dihapuskan', OPNAME_ADJUSTMENT: 'Penyesuaian Opname', FOUND: 'Ditemukan Kembali' }; // LOSS: Fase 4 (D-076); DISPOSAL: Fase 5 (D-094); OPNAME_ADJUSTMENT/FOUND: Fase 6 (D-102, D-104)
 export const CHANGE_ACTION_LABEL = {
   CREATE: 'Penambahan data',
   UPDATE: 'Update informasi',

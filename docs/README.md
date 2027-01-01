@@ -138,6 +138,5 @@ Saat Open Question dijawab, tulis keputusannya sebagai entri Decision Log baru, 
 
 | Hal | Status |
 |---|---|
-| File `/ui/module-logistik/perawatan/YAPALA Stock Opname Dashboard (1).png` berisi step 1 Buat Stock Opname, tetapi berada di folder `perawatan/`. | Menunggu konfirmasi pengguna sebelum dipindah |
 | Folder `/ui/module-logistik/laporan/` masih kosong; mockup Laporan belum ada. | Menunggu mockup |
 | `prompts/prompt-pertama-claude.md` masih merujuk path lama `docs/modules/module-logistik.md`. | Menunggu konfirmasi pengguna sebelum diubah |

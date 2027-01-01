@@ -406,6 +406,28 @@ Database constraints yang direncanakan:
 ## 5.1 Tujuan
 Membandingkan stok sistem dengan hasil penghitungan fisik dan menghasilkan penyesuaian yang disetujui.
 
+### 5.0 Keputusan Fase 6 (2026-12-31, D-098 s.d. D-113) – ringkasan
+
+Bagian 5.2–5.3 di bawah adalah baseline konseptual. Bila berbeda, **keputusan berikut yang berlaku**:
+
+- **Status** (D-098): **Draf → Penghitungan → Review → Selesai**, atau **Batal** sebelum selesai (mengikuti mockup). Tanpa approval terpisah: **Finalisasi** = menyetujui hasil dan mengunci opname.
+- **Syarat Mulai Hitung** (D-099): semua barang di daftar opname harus sudah terkumpul – tidak ada yang sedang dipinjam/digunakan dan tidak dipegang perawatan Berjalan. Bila belum, Mulai ditolak dan sistem menunjukkan transaksi/perawatan penghalangnya. Draf boleh dibuat kapan saja.
+- **Barang terkunci** (D-100): selama Penghitungan/Review, semua barang di opname tidak bisa dipinjam/digunakan/dirawat sampai Finalisasi atau Batal (termasuk yang hasilnya sudah cocok).
+- **Simpan Sementara & selisih** (D-101): hasil hitung bisa disimpan sementara. Barang selisih yang masih dicari/dibawa orang → opname tetap terbuka dengan catatan; ketemu → hasil hitung diubah sehingga cocok; tidak ketemu → Penyesuaian Stok. Finalisasi hanya bila semua selisih kurang sudah diputuskan.
+- **Penyesuaian Stok** (D-102): tombol di Detail Stock Opname per barang yang selisih kurang, keterangan wajib. Non-Serialized → stok berkurang sejumlah selisih; Serialized → unit yang tidak ditemukan ditandai **Hilang**. Tercatat di Riwayat Stok.
+- **Fisik lebih dari sistem** (D-103): hanya dicatat; stok tidak diubah dari opname. Kelebihan ditambahkan manual lewat Tambah Stok/Inventaris.
+- **Ditemukan Kembali** (D-104): tombol di Detail Inventaris untuk mengembalikan unit/jumlah Hilang ke Tersedia + keterangan, tercatat di Riwayat Stok.
+- **Penyelenggara** (D-105): teks bebas, wajib.
+- **Fitur** (D-106): nomor **SO-YYYY-NNN**; tab = filter Status + 4 kartu (Total, Selesai, Berjalan, Draf); Export CSV; Cetak Berita Acara (A4); Edit & Batal; tab Riwayat Stock Opname di Detail Inventaris & Katalog; Lampiran ditunda (OQ-002); ±4 data contoh.
+- **Beberapa lokasi** (D-107): satu opname boleh mencakup beberapa/semua lokasi; dihitung per barang per lokasi. "Semua Peralatan di Lokasi" = semua barang di lokasi terpilih.
+- **Cara hitung** (D-108): Non-Serialized satu angka total per barang per lokasi (Tersedia + Perawatan + Karantina); Penyesuaian mengurangi Tersedia dulu, lalu Karantina, lalu Perawatan. Serialized per unit.
+- **Penghitungan vs Review** (D-109): Penghitungan = isi hasil (Simpan Sementara); "Selesai Hitung" → Review bila semua barang terisi. Review = selisih terlihat, hasil masih bisa diubah, Penyesuaian Stok aktif, lalu Finalisasi.
+- **Tab daftar** (D-110): Semua · Draf · Penghitungan · Review · Selesai · Batal (sinkron filter Status). Kartu "Berjalan" = Penghitungan + Review.
+- **Batal** (D-111): hanya bila belum ada Penyesuaian Stok.
+- **Penyesuaian tetap** (D-112): tidak bisa dibatalkan; barang yang ketemu belakangan lewat Ditemukan Kembali.
+- **Ditemukan Kembali** (D-113): berlaku untuk semua barang Hilang (dari Penyesuaian Opname maupun Pengembalian transaksi). Non-Serialized maksimal sisa hilang di lokasi tsb.
+- Kontrak API: `api-contract.md` §5.5.
+
 ## 5.2 Alur
 1. Membuat sesi.
 2. Memilih lokasi dan ruang lingkup equipment.
@@ -893,3 +915,20 @@ Status per menu: untuk **Inventaris** (Daftar & Detail), Export, Duplikasi, aksi
 | D-095 | **Biaya perawatan**: satu angka total per perawatan, opsional, bilangan bulat Rp ≥ 0; dapat diisi saat Tambah, Edit, atau Selesaikan. | §6.0. |
 | D-096 | **Data contoh Perawatan**: ±5 perawatan dengan berbagai status (Terjadwal, Berjalan, Selesai, Perlu Tindakan, Batal), memakai varian yang tidak mengganggu tes yang ada; tersedia lewat reset data contoh GAS seperti Transaksi. | §6.0. |
 | D-097 | **Detail kontrak Perawatan disetujui** (api-contract §5.4 v1.3): (1) Non-Serialized dipilih per varian + lokasi + **kelompok asal** (Tersedia/Perawatan/Karantina) + jumlah; (2) perawatan Terjadwal **tidak memesan stok** – dicek ulang saat Mulai; barang yang dipegang perawatan Berjalan terkunci dari perawatan Berjalan lain; (3) Mulai boleh lebih awal dari jadwal (tanggal mulai = hari ini); (4) varian nonaktif tetap boleh dirawat, tidak ikut pintasan kategori; (5) tindakan & hasil dicatat per hasil (Non-Serialized) / per unit (Serialized), rencana tindakan per barang opsional; (6) keterangan wajib hanya untuk Dihapuskan; (7) "Lokasi" mockup = **lokasi pelaksanaan** (teks bebas), lokasi barang tidak berubah; (8) perawatan dari pintasan Detail Transaksi menyimpan tautan transaksi asal. | §6.0; api-contract §5.4. |
+| D-098 | **Status Stock Opname**: Draf → Penghitungan → Review → Selesai, atau Batal sebelum selesai (mengikuti mockup; menggantikan status konseptual §5.3). Tanpa tingkat approval terpisah – aksi **Finalisasi** menyetujui hasil dan mengunci opname. | §5.0. |
+| D-099 | **Syarat Mulai Hitung**: semua barang di daftar opname harus sudah terkumpul – tidak sedang dipinjam/digunakan (transaksi berjalan) dan tidak dipegang perawatan Berjalan. Bila belum, Mulai ditolak dengan daftar transaksi/perawatan penghalang. Draf boleh dibuat kapan saja. | §5.0. |
+| D-100 | **Barang terkunci** selama Penghitungan/Review: semua barang di opname tidak bisa dipinjam/digunakan/dirawat sampai Finalisasi atau Batal, termasuk yang hasilnya sudah cocok. | §5.0. |
+| D-101 | **Simpan Sementara & penyelesaian selisih**: hasil hitung dapat disimpan sementara. Barang selisih yang masih dicari/dibawa orang → opname tetap terbuka dengan catatan; ketemu → hasil hitung diubah hingga cocok; tidak ketemu → Penyesuaian Stok (D-102). Finalisasi hanya bila semua selisih kurang sudah diputuskan. | §5.0. |
+| D-102 | **Penyesuaian Stok**: tombol di Detail Stock Opname per barang yang selisih kurang, keterangan wajib. Non-Serialized → stok berkurang sejumlah selisih; Serialized → unit tidak ditemukan ditandai Hilang (`LOST`). Tercatat di Riwayat Stok. | §5.0. |
+| D-103 | **Fisik lebih dari sistem**: hanya dicatat sebagai selisih lebih, stok tidak diubah dari opname, tidak menghalangi Finalisasi. Kelebihan ditambahkan manual lewat Tambah Stok/Inventaris. | §5.0. |
+| D-104 | **Ditemukan Kembali**: tombol di Detail Inventaris untuk mengembalikan unit Hilang (Serialized) atau jumlah (Non-Serialized) ke Tersedia dengan keterangan, tercatat di Riwayat Stok. | §5.0. |
+| D-105 | **Penyelenggara Stock Opname**: teks bebas, wajib (seperti D-086). | §5.0. |
+| D-106 | **Fitur Fase 6**: nomor SO-YYYY-NNN; tab = filter Status (pola D-077) + 4 kartu Total, Selesai, Berjalan, Draf; Export CSV; Cetak Berita Acara (A4, print browser); Edit & Batal; tab Riwayat Stock Opname di Detail Inventaris & Katalog; Lampiran ditunda (OQ-002); ±4 data contoh. | §5.0. |
+| D-107 | **Stock Opname beberapa lokasi**: satu opname boleh mencakup beberapa/semua lokasi (bukan satu lokasi seperti mockup); line = varian × lokasi. "Semua Peralatan di Lokasi" = semua barang di lokasi terpilih. | §5.0; api-contract §5.5. |
+| D-108 | **Cara hitung**: Non-Serialized satu angka total per varian per lokasi (Tersedia + Perawatan + Karantina); Penyesuaian Stok mengurangi Tersedia → Karantina → Perawatan. Serialized per unit (ditemukan / tidak). | §5.0; api-contract §5.5. |
+| D-109 | **Penghitungan vs Review**: Penghitungan = isi hasil hitung + Simpan Sementara; "Selesai Hitung" pindah ke Review bila semua barang terisi. Review = selisih terlihat, hasil masih bisa diubah, Penyesuaian Stok aktif, lalu Finalisasi. | §5.0; api-contract §5.5. |
+| D-110 | **Tab Daftar Stock Opname** = filter Status: Semua · Draf · Penghitungan · Review · Selesai · Batal (pola D-077). Kartu "Berjalan" = Penghitungan + Review. | §5.0. |
+| D-111 | **Batal Stock Opname** hanya bila belum ada Penyesuaian Stok; setelah ada penyesuaian opname harus diselesaikan lewat Finalisasi. | §5.0; api-contract §5.5. |
+| D-112 | **Penyesuaian Stok tidak dapat dibatalkan/diubah**; barang yang ketemu belakangan dikembalikan lewat Ditemukan Kembali (D-104). | §5.0; api-contract §5.5. |
+| D-113 | **Ditemukan Kembali** berlaku untuk semua barang Hilang (Penyesuaian Opname maupun Hilang saat Pengembalian). Serialized: unit berlabel Hilang; Non-Serialized: maksimal sisa hilang di lokasi tsb. | §5.0; api-contract §5.5. |
+| D-114 | **Detail kontrak Stock Opname disetujui** (api-contract §5.5 v1.4): (1) Mulai Hitung boleh lebih awal dari periode (tanggal mulai = hari ini); (2) stok sistem di-snapshot saat Mulai Hitung, saat Draf ditampilkan live; (3) Tambah Stok & Ditemukan Kembali ikut dikunci untuk barang yang sedang di-opname; (4) barang yang sedang dipinjam/dirawat boleh dipilih saat Draf (dengan peringatan), baru menghalangi saat Mulai; (5) varian nonaktif yang masih punya stok ikut dihitung; (6) satu varian di satu lokasi hanya boleh di satu opname Penghitungan/Review; (7) catatan per barang opsional, keterangan wajib hanya saat Penyesuaian Stok & Batal; (8) "Semua Peralatan di Lokasi" mengambil barang saat opname dibuat (bisa diubah lewat Edit selama Draf); (9) filter daftar Periode, Status, Lokasi – Penyelenggara lewat pencarian; (10) kolom Tanggal Mulai = awal periode, Tanggal Selesai = tanggal Finalisasi; (11) data contoh 5 opname (Selesai cocok, Selesai ada lebih, Review ada kurang, Draf, Batal) tanpa mengubah total stok 156. | §5.0; api-contract §5.5. |
