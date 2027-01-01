@@ -1,29 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoHorizontalOverflow } from './helpers.js';
 
-/* Dashboard & Laporan – Fase 7 (D-115 s.d. D-125). Data mock dari seed. */
-
-test.describe('Dashboard (D-116)', () => {
-  test('kartu, chart Statistik Peralatan, perlu perhatian, aktivitas', async ({ page }, testInfo) => {
-    await page.goto('/#/dashboard');
-    await expect(page.locator('[data-stats]')).toContainText('156');
-    await expect(page.locator('[data-statistic] svg')).toBeVisible();
-    await expect(page.locator('[data-attention]')).toContainText('Transaksi terlambat');
-    await expect(page.locator('[data-activity] li')).toHaveCount(10);
-    await expectNoHorizontalOverflow(page);
-    await page.screenshot({ path: testInfo.outputPath('dashboard.png'), fullPage: true });
-    await page.locator('#dash-period').selectOption('12m');
-    await expect(page).toHaveURL(/period=12m/);
-    await expect(page.locator('[data-statistic] circle[data-tip]')).toHaveCount(12);
-  });
-
-  test('tap titik chart menampilkan angka (D-124)', async ({ page }) => {
-    await page.goto('/#/dashboard');
-    await page.locator('[data-statistic] circle[data-tip]').last().click();
-    await expect(page.locator('[data-chart-tooltip]')).toBeVisible();
-    await expect(page.locator('[data-chart-tooltip]')).toContainText(/\d/);
-  });
-});
+/* Laporan – Fase 7 (D-115 s.d. D-125). Dashboard kembali placeholder (D-131). Data mock dari seed. */
 
 test.describe('Laporan (D-117 s.d. D-122)', () => {
   test('tab Inventaris: kartu, chart, tabel; ganti tab lewat URL', async ({ page }, testInfo) => {

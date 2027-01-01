@@ -563,7 +563,7 @@ Menyediakan referensi read-only mengenai definisi equipment, kategori, brand, un
 Belum ada mockup Laporan/Dashboard; tampilan mengikuti pola halaman yang sudah ada dan contoh chart dari pengguna. Bila berbeda dengan baseline di bawah, **keputusan berikut yang berlaku**:
 
 - **Cakupan** (D-115): Dashboard + Laporan; keduanya memakai data yang sama (service laporan).
-- **Dashboard** (D-116): 4 kartu (Total Stok, Tersedia, Sedang Keluar, Perawatan + Karantina); chart "Statistik Peralatan" (tren total stok, contoh pengguna); donut status stok; daftar Perlu Perhatian (transaksi terlambat, perawatan perlu tindakan, opname berjalan); Aktivitas Terbaru (10 terakhir).
+- **Dashboard** (D-116, **ditunda** – D-131: halaman kembali placeholder "sedang dikembangkan"): 4 kartu (Total Stok, Tersedia, Sedang Keluar, Perawatan + Karantina); chart "Statistik Peralatan" (tren total stok, contoh pengguna); donut status stok; daftar Perlu Perhatian (transaksi terlambat, perawatan perlu tindakan, opname berjalan); Aktivitas Terbaru (10 terakhir).
 - **Laporan** (D-117): satu halaman, tab Inventaris · Transaksi · Stock Opname · Perawatan. Tiap tab: filter, kartu ringkasan, 2–3 chart, tabel data, Download CSV & PDF.
 - **Chart per tab** (D-118): Inventaris – tren total stok (garis), stok per status (donut), stok per kategori (batang). Transaksi – jumlah per bulan Peminjaman vs Penggunaan (batang), status (donut), 5 barang paling sering keluar (batang). Stock Opname – hasil per opname sesuai/kurang/lebih (batang), status (donut). Perawatan – jumlah per bulan (batang), hasil (donut), biaya per bulan (garis).
 - **Periode** (D-119): 6 Bulan Terakhir (default), 12 Bulan Terakhir, Tahun Ini, Tahun Lalu, Pilih Tanggal; chart tren per bulan.
